@@ -1,7 +1,7 @@
 import { decodeAnswer } from './core/answer.js';
 import { isValidIsoDate, localToday } from './core/dates.js';
 import { DEFECT_TYPES, typeLabel } from './core/defect-types.js';
-import { MAX_GUESSES, gameStatus, grade } from './core/grade.js';
+import { gameStatus, grade, maxGuesses } from './core/grade.js';
 
 const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
 
@@ -52,9 +52,11 @@ function saveGuesses() {
   }
 }
 
+const limit = () => maxGuesses(puzzle.mode);
 const results = () => guesses.map((g) => grade(answer, g));
-const status = () => gameStatus(results());
+const status = () => gameStatus(results(), limit());
 const sameTarget = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const shown = (v) => (v === '' ? 'blank' : v);
 
 function describeTarget(target) {
   if (!target) return 'Whole table';
@@ -64,11 +66,15 @@ function describeTarget(target) {
   return `Column ${col}`;
 }
 
-function describeAnswerLocation() {
-  const t = answer.targets;
-  if (t.length === 0) return '';
-  if (t.every((x) => x.kind === 'row')) return ` in rows ${t.map((x) => x.row + 1).join(' and ')}`;
-  return ` at ${describeTarget(t[0]).toLowerCase()}`;
+function describeTargets(targets) {
+  if (targets.length === 0) return '';
+  if (targets.every((x) => x.kind === 'row')) return `rows ${targets.map((x) => x.row + 1).join(' and ')}`;
+  return describeTarget(targets[0]).toLowerCase();
+}
+
+function describeDecision(d) {
+  if (d.action === 'drop') return `Removed row ${d.row + 1}`;
+  return `Row ${d.row + 1}, ${puzzle.columns[d.col]}: ${shown(d.before)} → ${shown(d.after)}`;
 }
 
 function locationMark(location, small = false) {
@@ -81,64 +87,70 @@ function typeMark(type) {
 
 function renderPips() {
   pips.replaceChildren(
-    ...Array.from({ length: MAX_GUESSES }, (_, i) => h('span', { class: `pip${i < guesses.length ? ' used' : ''}` })),
+    ...Array.from({ length: limit() }, (_, i) => h('span', { class: `pip${i < guesses.length ? ' used' : ''}` })),
   );
-  pips.setAttribute('aria-label', `${guesses.length} of ${MAX_GUESSES} guesses used`);
+  pips.setAttribute('aria-label', `${guesses.length} of ${limit()} guesses used`);
 }
 
-function latestBadges() {
+// Shared table renderer. `cell(r, c, value)` returns { content, class, onclick? }.
+function renderGrid({ cell, rowClass = () => null, rowBadge = () => null, colBadge = () => null, colClass = () => null }) {
+  const head = h('tr', {}, h('th', { class: 'rownum', scope: 'col' }, '#'),
+    puzzle.columns.map((name, c) => h('th', { scope: 'col', class: colClass(c) }, name, ' ', colBadge(c))));
+  const body = puzzle.rows.map((row, r) => h('tr', { class: rowClass(r) },
+    h('th', { class: 'rownum', scope: 'row' }, r + 1, rowBadge(r)),
+    row.map((value, c) => {
+      const spec = cell(r, c, value);
+      const content = spec.onclick
+        ? h('button', { type: 'button', 'aria-label': `Row ${r + 1}, ${puzzle.columns[c]}: ${shown(value)}`, onclick: spec.onclick }, spec.content)
+        : h('div', { class: 'cell' }, spec.content);
+      return h('td', { class: spec.class || null }, content);
+    })));
+  return h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, head), h('tbody', {}, body)));
+}
+
+const blankCell = (value) => (value === '' ? h('span', { class: 'empty-cell' }, '—') : value);
+
+// ---------- find days ----------
+
+function findTable() {
+  const playing = status() === 'playing';
   const badges = new Map();
-  results().forEach((r, i) => {
+  results().forEach((res, i) => {
     const t = guesses[i].target;
-    if (t) badges.set(JSON.stringify(t), r.location);
+    if (t) badges.set(JSON.stringify(t), res.location);
   });
-  return badges;
-}
-
-function renderTable() {
-  const done = status() !== 'playing';
-  const badges = latestBadges();
   const badgeFor = (target) => {
     const loc = badges.get(JSON.stringify(target));
     return loc ? h('span', { class: 'badge' }, locationMark(loc, true)) : null;
   };
   const answerCells = new Set();
   const answerRows = new Set();
-  if (done) {
+  if (!playing) {
     for (const t of answer.targets) {
       if (t.kind === 'cell') answerCells.add(`${t.row}:${t.col}`);
-      else if (t.kind === 'row') answerRows.add(t.row);
+      else answerRows.add(t.row);
     }
   }
-
-  const head = h('tr', {}, h('th', { class: 'rownum', scope: 'col' }, '#'),
-    puzzle.columns.map((name, c) => h('th', {
-      scope: 'col',
-      class: selection?.col === c ? 'in-sel-col' : null,
-    }, name, ' ', badgeFor({ kind: 'column', col: c }))));
-
-  const body = puzzle.rows.map((row, r) => h('tr', {
-    class: [selection?.row === r ? 'in-sel-row' : '', answerRows.has(r) ? 'answer-row' : ''].join(' ').trim() || null,
-  },
-  h('th', { class: 'rownum', scope: 'row' }, r + 1, badgeFor({ kind: 'row', row: r })),
-  row.map((value, c) => {
-    const classes = [];
-    if (selection?.row === r && selection?.col === c) classes.push('selected');
-    else if (selection?.col === c) classes.push('in-sel-col');
-    if (answerCells.has(`${r}:${c}`)) classes.push('answer');
-    return h('td', { class: classes.join(' ') || null },
-      h('button', {
-        type: 'button',
-        disabled: done,
-        'aria-label': `Row ${r + 1}, ${puzzle.columns[c]}: ${value || 'blank'}`,
-        onclick: (e) => openFlagSheet(r, c, e.currentTarget),
-      }, value === '' ? h('span', { class: 'empty-cell' }, '—') : value, badgeFor({ kind: 'cell', row: r, col: c })));
-  })));
-
-  return h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, head), h('tbody', {}, body)));
+  return renderGrid({
+    colClass: (c) => (selection?.col === c ? 'in-sel-col' : null),
+    colBadge: (c) => badgeFor({ kind: 'column', col: c }),
+    rowBadge: (r) => badgeFor({ kind: 'row', row: r }),
+    rowClass: (r) => [selection?.row === r ? 'in-sel-row' : '', answerRows.has(r) ? 'answer-row' : ''].join(' ').trim() || null,
+    cell: (r, c, value) => {
+      const classes = [];
+      if (selection?.row === r && selection?.col === c) classes.push('selected');
+      else if (selection?.col === c) classes.push('in-sel-col');
+      if (answerCells.has(`${r}:${c}`)) classes.push('answer');
+      return {
+        content: [blankCell(value), badgeFor({ kind: 'cell', row: r, col: c })],
+        class: classes.join(' '),
+        onclick: playing ? (e) => openFlagSheet(r, c, e.currentTarget) : null,
+      };
+    },
+  });
 }
 
-function renderHistory() {
+function findHistory() {
   if (guesses.length === 0) return null;
   const rs = results();
   return h('section', { 'aria-label': 'Your guesses' },
@@ -151,34 +163,138 @@ function renderHistory() {
       h('span', { class: 'visually-hidden' }, `Location ${rs[i].location}, type ${rs[i].type}`)))));
 }
 
+function renderFind(playing) {
+  return [
+    h('div', { class: 'puzzle-head' },
+      h('h2', {}, puzzle.title),
+      h('p', {}, playing ? 'One thing in this table is wrong, or nothing is. Tap the cell where the problem is.' : date)),
+    findTable(),
+    playing && h('div', { class: 'actions' },
+      h('p', { class: 'hint' }, `${limit() - guesses.length} guesses left`),
+      h('button', { type: 'button', class: 'secondary', onclick: (e) => openCleanSheet(e.currentTarget) }, 'Data is clean')),
+    findHistory(),
+  ];
+}
+
+// ---------- audit and rule days (multiple choice) ----------
+
+function choiceForm({ legend, options, submitLabel }) {
+  const tried = new Map(guesses.map((g, i) => [g.choice, results()[i]]));
+  const playing = status() === 'playing';
+  const submitBtn = h('button', { type: 'submit', class: 'primary', disabled: true }, submitLabel);
+  const form = h('form', {
+    class: 'choices',
+    onchange: () => { submitBtn.disabled = !new FormData(form).get('choice'); },
+    onsubmit: (e) => {
+      e.preventDefault();
+      const choice = Number(new FormData(form).get('choice'));
+      if (!Number.isNaN(choice) && !tried.has(choice)) submit({ choice });
+    },
+  },
+  h('fieldset', { disabled: !playing },
+    h('legend', {}, legend),
+    h('div', { class: 'types' }, options.map((opt, i) => {
+      const result = tried.get(i);
+      const isAnswer = !playing && i === answer.correct;
+      return h('label', { class: `choice${result ? ' tried' : ''}${isAnswer ? ' is-answer' : ''}` },
+        h('input', { type: 'radio', name: 'choice', value: i, disabled: !!result }),
+        h('span', {}, result && typeMark(result.type), ' ', opt.title, opt.detail && h('small', {}, opt.detail)));
+    }))),
+  playing && h('div', { class: 'sheet-buttons' },
+    h('p', { class: 'hint' }, `${limit() - guesses.length} ${limit() - guesses.length === 1 ? 'guess' : 'guesses'} left`),
+    submitBtn));
+  return form;
+}
+
+function renderAudit(playing) {
+  const byCell = new Map();
+  const byRow = new Map();
+  for (const d of puzzle.decisions) {
+    if (d.action === 'drop') byRow.set(d.row, d);
+    else byCell.set(`${d.row}:${d.col}`, d);
+  }
+  const revealed = !playing ? puzzle.decisions[answer.correct] : null;
+  const tag = (d) => h('span', { class: `dtag${revealed === d ? ' wrong' : ''}` }, `#${d.id + 1}`);
+  const table = renderGrid({
+    rowClass: (r) => (byRow.has(r) ? `dropped${revealed === byRow.get(r) ? ' answer-row' : ''}` : null),
+    rowBadge: (r) => byRow.has(r) && tag(byRow.get(r)),
+    cell: (r, c, value) => {
+      const d = byCell.get(`${r}:${c}`);
+      if (!d) return { content: blankCell(value) };
+      return {
+        class: `changed${revealed === d ? ' answer' : ''}`,
+        content: [tag(d), ' ', h('s', {}, shown(d.before)), ' → ', h('strong', {}, shown(d.after))],
+      };
+    },
+  });
+  return [
+    h('div', { class: 'puzzle-head' },
+      h('h2', {}, `Audit: ${puzzle.title}`),
+      h('p', {}, playing
+        ? `A cleaning script made ${puzzle.decisions.length} changes to this table. Exactly one of them was a mistake. Which?`
+        : date)),
+    table,
+    choiceForm({
+      legend: 'The cleaning log',
+      submitLabel: 'This one was wrong',
+      options: puzzle.decisions.map((d) => ({ title: `#${d.id + 1} · ${describeDecision(d)}`, detail: d.note })),
+    }),
+  ];
+}
+
+function renderRule(playing) {
+  const cells = new Set();
+  const rows = new Set();
+  for (const t of puzzle.reveal.targets) {
+    if (t.kind === 'cell') cells.add(`${t.row}:${t.col}`);
+    else rows.add(t.row);
+  }
+  const table = renderGrid({
+    rowClass: (r) => (rows.has(r) ? 'answer-row' : null),
+    cell: (r, c, value) => ({ content: blankCell(value), class: cells.has(`${r}:${c}`) ? 'answer' : null }),
+  });
+  return [
+    h('div', { class: 'puzzle-head' },
+      h('h2', {}, `Rule day: ${puzzle.title}`),
+      h('p', {}, playing
+        ? `On ${puzzle.previousDate} this table had a ${typeLabel(puzzle.reveal.type).toLowerCase()} in ${describeTargets(puzzle.reveal.targets)} (highlighted). Which validation rule would have caught it?`
+        : date)),
+    table,
+    choiceForm({
+      legend: 'Candidate rules',
+      submitLabel: 'Choose this rule',
+      options: puzzle.options.map((text) => ({ title: text })),
+    }),
+  ];
+}
+
+// ---------- shared ----------
+
 function renderCoach() {
-  const s = status();
+  const won = status() === 'won';
   const n = guesses.length;
+  let verdict;
+  if (puzzle.mode === 'audit') verdict = `The mistake: #${answer.correct + 1} (${describeDecision(puzzle.decisions[answer.correct])}).`;
+  else if (puzzle.mode === 'rule') verdict = 'The rule that catches it is marked above.';
+  else verdict = `The answer: ${typeLabel(answer.type)}${answer.targets.length ? ` at ${describeTargets(answer.targets)}` : ''}.`;
   return h('section', { class: 'coach', 'aria-live': 'polite' },
-    h('h3', {}, s === 'won' ? `Solved in ${n} of ${MAX_GUESSES}` : 'Out of guesses'),
-    h('p', { class: 'verdict' }, `The answer: ${typeLabel(answer.type)}${describeAnswerLocation()}.`),
+    h('h3', {}, won ? `Solved in ${n} of ${limit()}` : 'Out of guesses'),
+    h('p', { class: 'verdict' }, verdict),
     h('p', {}, answer.explanation),
-    h('p', { class: 'hint' }, answer.type === 'clean' ? 'The habit:' : 'The rule that would have caught it:'),
-    h('div', { class: 'rule' }, answer.rule),
+    puzzle.mode !== 'rule' && [
+      h('p', { class: 'hint' }, answer.type === 'clean' ? 'The habit:' : 'The rule that would have caught it:'),
+      h('div', { class: 'rule' }, answer.rule),
+    ],
     h('p', { class: 'purpose' }, PURPOSE));
 }
 
 function render() {
   renderPips();
   const playing = status() === 'playing';
-  app.replaceChildren(...[
-    h('div', { class: 'puzzle-head' },
-      h('h2', {}, puzzle.title),
-      h('p', {}, playing
-        ? 'One thing in this table is wrong, or nothing is. Tap the cell where the problem is.'
-        : date)),
-    renderTable(),
-    playing && h('div', { class: 'actions' },
-      h('p', { class: 'hint' }, `${MAX_GUESSES - guesses.length} guesses left`),
-      h('button', { type: 'button', class: 'secondary', onclick: (e) => openCleanSheet(e.currentTarget) }, 'Data is clean')),
-    renderHistory(),
-    !playing && renderCoach(),
-  ].filter(Boolean));
+  const body = puzzle.mode === 'audit' ? renderAudit(playing)
+    : puzzle.mode === 'rule' ? renderRule(playing)
+      : renderFind(playing);
+  app.replaceChildren(...[...body, !playing && renderCoach()].filter(Boolean));
 }
 
 function openSheet(content, trigger) {
@@ -194,7 +310,7 @@ function closeSheet() {
   backdrop.hidden = true;
   selection = null;
   render();
-  returnFocus?.isConnected && returnFocus.focus();
+  if (returnFocus?.isConnected) returnFocus.focus();
 }
 
 function submit(guess) {
@@ -261,7 +377,7 @@ function openFlagSheet(row, col, trigger) {
 
   openSheet([
     h('h2', { id: 'sheet-title' }, 'Flag a problem'),
-    h('p', { class: 'sub' }, `${rowLabel}, ${colName}: `, h('strong', {}, value === '' ? '(blank)' : value)),
+    h('p', { class: 'sub' }, `${rowLabel}, ${colName}: `, h('strong', {}, shown(value))),
     form,
   ], trigger);
 }
@@ -294,6 +410,7 @@ async function start() {
     app.replaceChildren(h('p', { class: 'notice' }, `No puzzle is published for ${date} yet. Check back soon.`));
     return;
   }
+  puzzle.mode ??= 'find';
   answer = decodeAnswer(puzzle.answer);
   guesses = loadGuesses();
   render();

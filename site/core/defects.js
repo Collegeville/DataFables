@@ -1,7 +1,9 @@
 import { toLongForm, toUsSlash } from './dates.js';
+import { ruleText } from './rules.js';
 
 const cell = (row, col) => ({ kind: 'cell', row, col });
 const rowTarget = (row) => ({ kind: 'row', row });
+const withRule = (ruleSpec) => ({ ruleSpec, rule: ruleText(ruleSpec) });
 
 function levelFor(rng, difficulty) {
   if (difficulty <= 1) return 'easy';
@@ -9,11 +11,12 @@ function levelFor(rng, difficulty) {
   return rng.pick(['easy', 'hard']);
 }
 
-function columnsOf(domain, predicate) {
+export function columnsOf(domain, predicate) {
   return domain.columns.map((c, i) => ({ ...c, index: i })).filter(predicate);
 }
 
-const isNumeric = (c) => c.kind === 'int' || c.kind === 'decimal';
+export const isNumeric = (c) => c.kind === 'int' || c.kind === 'decimal';
+export const allSentinels = (c) => [...c.sentinels.easy, ...c.sentinels.hard];
 const isFormattable = (c) => c.kind === 'date' || c.kind === 'category' || (c.kind === 'decimal' && c.unitForms);
 
 export const INJECTORS = {
@@ -40,7 +43,7 @@ export const INJECTORS = {
         explanation:
           `Rows ${i + 1} and ${j + 1} are identical, down to ${idCol} ${rows[i][0]}. ` +
           `A duplicate record double-counts whatever the row stands for, which here inflates ${domain.noun}.`,
-        rule: `${idCol} must be unique across all rows.`,
+        ...withRule({ kind: 'unique', col: idCol }),
       };
     },
   },
@@ -54,29 +57,29 @@ export const INJECTORS = {
       const original = rows[r][col.index];
       let value;
       let explanation;
-      let rule;
+      let ruleSpec;
       if (col.kind === 'date') {
         value = level === 'easy' ? toLongForm(original) : toUsSlash(original);
         explanation =
           `Row ${r + 1} writes ${col.name} as "${value}" while every other row uses YYYY-MM-DD. ` +
           'Mixed date formats break sorting and parsing, and a form like 03/05 is ambiguous: March 5 or May 3?';
-        rule = `Every ${col.name} value must match YYYY-MM-DD.`;
+        ruleSpec = { kind: 'isoDate', col: col.name };
       } else if (col.kind === 'category') {
         value = level === 'easy' ? original.toUpperCase() : original.toLowerCase();
         explanation =
           `Row ${r + 1} has ${col.name} "${value}", which differs from "${original}" only in capitalization. ` +
           'Filters and group-bys treat them as two different categories, so counts split silently.';
-        rule = `${col.name} must be exactly one of: ${col.values.join(', ')}.`;
+        ruleSpec = { kind: 'oneOf', col: col.name, values: col.values };
       } else {
         value = rng.pick(col.unitForms)(original);
         explanation =
           `Row ${r + 1} stores ${col.name} as "${value}" with a unit attached, so it is text, not a number. ` +
           'Sums and averages will skip it or fail on it.';
-        rule = `${col.name} must be a plain number with ${col.decimals} decimal places; the unit belongs in the column name.`;
+        ruleSpec = { kind: 'plainNumber', col: col.name, decimals: col.decimals };
       }
       const out = rows.map((row) => row.slice());
       out[r][col.index] = value;
-      return { rows: out, targets: [cell(r, col.index)], explanation, rule };
+      return { rows: out, targets: [cell(r, col.index)], explanation, ...withRule(ruleSpec) };
     },
   },
 
@@ -87,7 +90,6 @@ export const INJECTORS = {
       const col = rng.pick(columnsOf(domain, isNumeric));
       const r = rng.int(0, rows.length - 1);
       const value = rng.pick(col.sentinels[level]);
-      const all = [...col.sentinels.easy, ...col.sentinels.hard];
       const out = rows.map((row) => row.slice());
       out[r][col.index] = value;
       return {
@@ -96,7 +98,7 @@ export const INJECTORS = {
         explanation:
           `Row ${r + 1} has ${col.name} = ${value}. That is a placeholder code some systems write when the real value is unknown, not a measurement. ` +
           'Taken at face value it skews averages and totals. Unlike an out-of-range value, which needs investigating, a placeholder has a known fix: convert it to missing.',
-        rule: `Treat ${col.name} values in the known placeholder set (${all.join(', ')}) as missing.`,
+        ...withRule({ kind: 'notIn', col: col.name, values: allSentinels(col) }),
       };
     },
   },
@@ -117,7 +119,7 @@ export const INJECTORS = {
         explanation:
           `Row ${r + 1} has ${col.name} = ${value}, outside the plausible range ${lo} to ${hi}. ` +
           'It is not a known placeholder code, so it is most likely an entry or conversion error. Investigate it rather than silently deleting it.',
-        rule: `${col.name} must be between ${lo} and ${hi}.`,
+        ...withRule({ kind: 'range', col: col.name, lo, hi }),
       };
     },
   },
@@ -138,7 +140,7 @@ export const INJECTORS = {
         explanation:
           `Row ${r + 1} lists ${col.name} ${value}, but no row has ${col.refersTo} ${value}. ` +
           'A join on this key will silently drop or orphan the record.',
-        rule: `Every non-empty ${col.name} must match an existing ${col.refersTo}.`,
+        ...withRule({ kind: 'refExists', col: col.name, refersTo: col.refersTo }),
       };
     },
   },
@@ -150,4 +152,5 @@ export const CLEAN_RESULT = {
     'Nothing is wrong with this table. Every ID is unique, every value is in range and consistently formatted, and every reference resolves. ' +
     'Recognizing clean data is a real skill: over-cleaning destroys good data.',
   rule: 'Run the checks; if none fire, leave the data alone.',
+  ruleSpec: null,
 };

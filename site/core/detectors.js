@@ -48,6 +48,8 @@ export function detectAll(domain, rows) {
     columns.forEach((col, c) => {
       const value = row[c];
       const target = [{ kind: 'cell', row: r, col: c }];
+      // A blank number is a missing value: the correct result of cleaning a placeholder.
+      if (value === '' && (col.kind === 'int' || col.kind === 'decimal')) return;
       if (!isWellFormatted(col, value)) {
         findings.push({ type: 'format_inconsistency', targets: target });
         return;

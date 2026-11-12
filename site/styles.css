@@ -159,6 +159,29 @@ td button .badge {
 
 .empty-cell { color: var(--muted); }
 
+td .cell { padding: 8px; min-height: 36px; }
+td.changed { background: var(--accent-soft); }
+td.changed s { color: var(--muted); }
+tr.dropped td .cell { text-decoration: line-through; color: var(--muted); }
+.dtag {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font: 700 0.7rem/1.3 system-ui, sans-serif;
+  text-decoration: none;
+  vertical-align: middle;
+}
+.dtag.wrong { background: var(--answer); }
+
+.choices { margin-top: 14px; }
+.choices fieldset { border: 0; margin: 0; padding: 0; }
+.choices legend { font-weight: 600; margin-bottom: 8px; }
+.choices .sheet-buttons { justify-content: space-between; align-items: center; margin-top: 10px; }
+.choice.tried > span { opacity: 0.6; }
+.choice.is-answer > span { border-color: var(--answer); background: var(--answer-soft); opacity: 1; }
+
 .actions {
   display: flex;
   justify-content: space-between;
@@ -264,7 +287,7 @@ button.secondary { border: 1.5px solid var(--ink); background: transparent; colo
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice { position: relative; }
 .choice input { position: absolute; opacity: 0; }
-.choice span {
+.choice > span {
   display: block;
   padding: 9px 12px;
   border: 1.5px solid var(--line);
