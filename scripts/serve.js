@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
-import { isValidIsoDate } from '../site/core/dates.js';
+import { addDays, isValidIsoDate } from '../site/core/dates.js';
 import { generatePuzzle } from '../site/core/puzzle.js';
 
 const ROOT = resolve(import.meta.dirname, '../site');
@@ -22,6 +22,11 @@ const TYPES = {
 
 createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
+  if (pathname === '/puzzles/index.json') {
+    res.writeHead(200, { 'content-type': TYPES['.json'] });
+    res.end(JSON.stringify({ first: addDays(new Date().toISOString().slice(0, 10), -45) }));
+    return;
+  }
   const puzzleMatch = /^\/puzzles\/(\d{4}-\d{2}-\d{2})\.json$/.exec(pathname);
   if (puzzleMatch && isValidIsoDate(puzzleMatch[1])) {
     res.writeHead(200, { 'content-type': TYPES['.json'] });

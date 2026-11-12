@@ -12,11 +12,16 @@
 <body>
   <header class="masthead">
     <div>
-      <h1>DataFables</h1>
+      <h1><a href="./">DataFables</a></h1>
       <p class="tagline">A daily data-cleaning puzzle</p>
     </div>
     <div class="guess-pips" id="pips" aria-label="Guesses used"></div>
   </header>
+  <nav class="tabs" aria-label="Sections">
+    <a href="./" data-view="game">Today</a>
+    <a href="./#archive" data-view="archive">Archive</a>
+    <a href="./#stats" data-view="stats">Stats</a>
+  </nav>
 
   <main id="app">
     <p class="loading">Loading today's table…</p>

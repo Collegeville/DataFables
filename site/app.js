@@ -1,14 +1,18 @@
 import { decodeAnswer } from './core/answer.js';
-import { isValidIsoDate, localToday } from './core/dates.js';
+import { addDays, dayNumber, isValidIsoDate, localToday } from './core/dates.js';
 import { DEFECT_TYPES, typeLabel } from './core/defect-types.js';
 import { gameStatus, grade, maxGuesses } from './core/grade.js';
+import { CATEGORY_LABELS, byCategory, currentStreak, shareText, strengths, summary, weekly } from './core/stats.js';
+import { loadGame, loadHistory, saveGame, saveRecord } from './store.js';
 
 const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
+const ARCHIVE_DAYS = 60;
 
+const today = localToday();
 const params = new URLSearchParams(location.search);
 const requested = params.get('date');
-const date = requested && isValidIsoDate(requested) ? requested : localToday();
-const storeKey = `datafables:game:${date}`;
+const date = requested && isValidIsoDate(requested) ? requested : today;
+const isPractice = date !== today;
 
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
@@ -18,6 +22,7 @@ const pips = document.getElementById('pips');
 let puzzle;
 let answer;
 let guesses = [];
+let scored = !isPractice;
 let selection = null;
 let returnFocus = null;
 
@@ -36,20 +41,25 @@ function h(tag, attrs = {}, ...children) {
   return node;
 }
 
-function loadGuesses() {
-  try {
-    return JSON.parse(localStorage.getItem(storeKey))?.guesses ?? [];
-  } catch {
-    return [];
-  }
+function show(...children) {
+  app.replaceChildren(...children.flat().filter((c) => c != null && c !== false));
 }
 
-function saveGuesses() {
-  try {
-    localStorage.setItem(storeKey, JSON.stringify({ guesses }));
-  } catch {
-    // Storage can be unavailable (private mode); the game still works for this visit.
-  }
+const categoryOf = (p, a) => (p.mode === 'find' ? a.type : p.mode);
+
+function recordIfDone() {
+  const s = status();
+  if (s === 'playing') return;
+  saveRecord({
+    date,
+    mode: puzzle.mode,
+    category: categoryOf(puzzle, answer),
+    solved: s === 'won',
+    guesses: guesses.length,
+    max: limit(),
+    difficulty: puzzle.difficulty,
+    scored,
+  });
 }
 
 const limit = () => maxGuesses(puzzle.mode);
@@ -270,6 +280,38 @@ function renderRule(playing) {
 
 // ---------- shared ----------
 
+async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Copied';
+  } catch {
+    button.textContent = 'Select the text above to copy';
+  }
+}
+
+function renderShare() {
+  const streak = currentStreak(Object.values(loadHistory()), today);
+  const text = shareText({
+    puzzle,
+    results: results(),
+    solved: status() === 'won',
+    max: limit(),
+    streak,
+    scored,
+    url: `${location.origin}${location.pathname}`,
+  });
+  const copyBtn = h('button', { type: 'button', class: 'primary', onclick: (e) => copyText(text, e.currentTarget) }, 'Copy result');
+  return h('section', { class: 'share', 'aria-label': 'Share your result' },
+    scored && h('p', { class: 'streak' }, `Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`),
+    h('pre', { class: 'share-text' }, text),
+    h('div', { class: 'share-buttons' },
+      copyBtn,
+      navigator.share && h('button', {
+        type: 'button', class: 'secondary', onclick: () => navigator.share({ text }).catch(() => {}),
+      }, 'Share…')),
+    h('p', { class: 'hint' }, 'No spoilers: the result shows how your guesses went, not the answer.'));
+}
+
 function renderCoach() {
   const won = status() === 'won';
   const n = guesses.length;
@@ -290,11 +332,146 @@ function renderCoach() {
 
 function render() {
   renderPips();
+  recordIfDone();
   const playing = status() === 'playing';
   const body = puzzle.mode === 'audit' ? renderAudit(playing)
     : puzzle.mode === 'rule' ? renderRule(playing)
       : renderFind(playing);
-  app.replaceChildren(...[...body, !playing && renderCoach()].filter(Boolean));
+  const banner = !scored && h('p', { class: 'practice-banner' },
+    `Practice: this is the puzzle from ${prettyDate(date)}. It doesn't affect your streak.`);
+  show(banner, body, !playing && renderCoach(), !playing && renderShare());
+}
+
+function prettyDate(iso, opts = { weekday: 'short', month: 'short', day: 'numeric' }) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { ...opts, timeZone: 'UTC' });
+}
+
+// ---------- archive ----------
+
+async function firstPuzzleDate() {
+  try {
+    const res = await fetch('puzzles/index.json', { cache: 'no-cache' });
+    if (res.ok) return (await res.json()).first;
+  } catch {
+    // fall through
+  }
+  return addDays(today, -30);
+}
+
+async function pastDates() {
+  const first = await firstPuzzleDate();
+  const dates = [];
+  for (let d = addDays(today, -1); dayNumber(d) >= dayNumber(first) && dates.length < ARCHIVE_DAYS; d = addDays(d, -1)) {
+    dates.push(d);
+  }
+  return dates;
+}
+
+async function renderArchive() {
+  pips.replaceChildren();
+  const history = loadHistory();
+  const dates = await pastDates();
+  const statusOf = (d) => {
+    const r = history[d];
+    if (r) return r.solved ? { text: `Solved ${r.guesses}/${r.max}`, cls: 'won' } : { text: 'Missed', cls: 'lost' };
+    if (loadGame(d)?.guesses?.length) return { text: 'In progress', cls: 'progress' };
+    return { text: 'Not played', cls: 'unplayed' };
+  };
+  show(
+    h('div', { class: 'puzzle-head' },
+      h('h2', {}, 'Archive'),
+      h('p', {}, 'Past puzzles are practice. They build skill but never change your streak.')),
+    dates.length === 0
+      ? h('p', { class: 'notice' }, 'No past puzzles yet.')
+      : h('ol', { class: 'archive' }, dates.map((d) => {
+        const s = statusOf(d);
+        return h('li', {}, h('a', { href: `./?date=${d}` },
+          h('span', {}, prettyDate(d)),
+          h('span', { class: `status ${s.cls}` }, s.text)));
+      })),
+  );
+}
+
+// ---------- stats ----------
+
+function bar(fraction, label) {
+  const pct = Math.max(0, Math.min(1, fraction)) * 100;
+  return h('span', { class: 'bar-track', title: label, role: 'img', 'aria-label': label },
+    pct > 0 && h('span', { class: 'bar-fill', style: `width: ${pct}%` }));
+}
+
+async function practiceWeakSpot(category, button) {
+  button.disabled = true;
+  button.textContent = 'Finding a puzzle…';
+  const history = loadHistory();
+  for (const d of await pastDates()) {
+    if (history[d] || loadGame(d)?.guesses?.length) continue;
+    try {
+      const res = await fetch(`puzzles/${d}.json`);
+      if (!res.ok) continue;
+      const p = await res.json();
+      p.mode ??= 'find';
+      if (categoryOf(p, decodeAnswer(p.answer)) === category) {
+        location.href = `./?date=${d}`;
+        return;
+      }
+    } catch {
+      // skip unreadable days
+    }
+  }
+  button.textContent = 'No unplayed puzzle of that kind in the archive yet';
+}
+
+function renderStats() {
+  pips.replaceChildren();
+  const records = Object.values(loadHistory());
+  if (records.length === 0) {
+    show(
+      h('div', { class: 'puzzle-head' }, h('h2', {}, 'Stats')),
+      h('p', { class: 'notice' }, 'Finish a puzzle and your stats will start here. They stay on this device and belong to you.'),
+    );
+    return;
+  }
+  const s = summary(records, today);
+  const week = weekly(records, today);
+  const skills = byCategory(records);
+  const { reliable, needsWork, weakest } = strengths(records);
+  const maxCount = Math.max(1, ...Object.values(s.distribution));
+  const names = (list) => list.map((c) => c.label).join(', ');
+
+  const tiles = [
+    ['Played', s.played], ['Win %', s.winRate], ['Streak', s.currentStreak], ['Best', s.maxStreak], ['Points', s.points],
+  ];
+
+  show(
+    h('div', { class: 'puzzle-head' }, h('h2', {}, 'Stats'),
+      h('p', {}, 'Daily puzzles count toward these totals. Practice games count toward skills only.')),
+    h('div', { class: 'tiles' }, tiles.map(([label, value]) => h('div', { class: 'tile' },
+      h('span', { class: 'tile-value' }, value), h('span', { class: 'tile-label' }, label)))),
+
+    h('h3', { class: 'section' }, 'This week'),
+    h('p', {}, `${week.solved} of ${week.played} daily puzzles solved${week.practice ? `, plus ${week.practice} practice` : ''}.`),
+
+    h('h3', { class: 'section' }, 'Guesses to solve'),
+    h('ol', { class: 'dist' }, [1, 2, 3, 4].map((n) => {
+      const count = s.distribution[n] ?? 0;
+      return h('li', {}, h('span', { class: 'dist-n' }, n), bar(count / maxCount, `${count} solved in ${n}`), h('span', { class: 'dist-count' }, count));
+    })),
+
+    h('h3', { class: 'section' }, 'Skills'),
+    reliable.length > 0 && h('p', {}, h('strong', {}, 'Catches reliably: '), names(reliable)),
+    needsWork.length > 0 && h('p', {}, h('strong', {}, 'Needs work: '), names(needsWork)),
+    h('table', { class: 'skills' },
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Kind'), h('th', { scope: 'col' }, 'Solved'), h('th', { scope: 'col' }, ''))),
+      h('tbody', {}, skills.map((c) => h('tr', {},
+        h('th', { scope: 'row' }, c.label),
+        h('td', { class: 'num' }, `${c.solved}/${c.attempts}`),
+        h('td', { class: 'bar-cell' }, bar(c.accuracy, `${Math.round(c.accuracy * 100)}% solved`)))))),
+    weakest && weakest.accuracy < 1 && h('p', { class: 'actions' },
+      h('span', { class: 'hint' }, `Weakest so far: ${CATEGORY_LABELS[weakest.category] ?? weakest.category}`),
+      h('button', { type: 'button', class: 'secondary', onclick: (e) => practiceWeakSpot(weakest.category, e.currentTarget) }, 'Practice it')),
+  );
 }
 
 function openSheet(content, trigger) {
@@ -315,7 +492,7 @@ function closeSheet() {
 
 function submit(guess) {
   guesses.push(guess);
-  saveGuesses();
+  saveGame(date, { guesses, scored });
   returnFocus = null;
   closeSheet();
   if (status() !== 'playing') app.querySelector('.coach')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -401,19 +578,36 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !sheet.hidden) closeSheet();
 });
 
-async function start() {
-  try {
-    const res = await fetch(`puzzles/${date}.json`, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(String(res.status));
-    puzzle = await res.json();
-  } catch {
-    app.replaceChildren(h('p', { class: 'notice' }, `No puzzle is published for ${date} yet. Check back soon.`));
-    return;
+async function startGame() {
+  if (!puzzle) {
+    try {
+      const res = await fetch(`puzzles/${date}.json`, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(String(res.status));
+      puzzle = await res.json();
+    } catch {
+      show(h('p', { class: 'notice' }, `No puzzle is published for ${date} yet. Check back soon.`));
+      return;
+    }
+    puzzle.mode ??= 'find';
+    answer = decodeAnswer(puzzle.answer);
+    const saved = loadGame(date);
+    guesses = saved?.guesses ?? [];
+    scored = saved?.scored ?? !isPractice;
   }
-  puzzle.mode ??= 'find';
-  answer = decodeAnswer(puzzle.answer);
-  guesses = loadGuesses();
   render();
 }
 
-start();
+function route() {
+  const view = location.hash === '#archive' ? 'archive' : location.hash === '#stats' ? 'stats' : 'game';
+  for (const link of document.querySelectorAll('.tabs a')) {
+    const current = link.dataset.view === view && (view !== 'game' || !isPractice);
+    if (current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (view === 'archive') renderArchive();
+  else if (view === 'stats') renderStats();
+  else startGame();
+}
+
+window.addEventListener('hashchange', route);
+route();
