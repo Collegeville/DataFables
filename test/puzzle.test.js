@@ -4,7 +4,8 @@ import { addDays } from '../site/core/dates.js';
 import { DEFECT_TYPES } from '../site/core/defect-types.js';
 import { detectAll } from '../site/core/detectors.js';
 import { DOMAINS } from '../site/core/domains.js';
-import { buildPuzzle, decodeAnswer, domainsFor, encodeAnswer, generatePuzzle } from '../site/core/puzzle.js';
+import { decodeAnswer, encodeAnswer } from '../site/core/answer.js';
+import { buildPuzzle, domainsFor, generatePuzzle } from '../site/core/puzzle.js';
 import { createRng } from '../site/core/rng.js';
 import { planForDate } from '../site/core/schedule.js';
 

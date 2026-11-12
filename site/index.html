@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="DataFables: a daily data-cleaning puzzle. Find what's wrong with the table, or decide that nothing is.">
+  <meta name="color-scheme" content="light dark">
+  <title>DataFables</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <h1>DataFables</h1>
+      <p class="tagline">A daily data-cleaning puzzle</p>
+    </div>
+    <div class="guess-pips" id="pips" aria-label="Guesses used"></div>
+  </header>
+
+  <main id="app">
+    <p class="loading">Loading today's table…</p>
+  </main>
+
+  <div class="sheet-backdrop" id="backdrop" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></section>
+</body>
+</html>
