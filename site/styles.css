@@ -6,6 +6,7 @@
   --line: #ddd6c8;
   --accent: #0e7c86;
   --accent-soft: #d5ecee;
+  --accent-ink: #0a5f67;
   --answer: #c2410c;
   --answer-soft: #fde4d6;
   --select: #fff1b8;
@@ -23,6 +24,7 @@
     --line: #313a44;
     --accent: #4fc3cc;
     --accent-soft: #19393d;
+    --accent-ink: #4fc3cc;
     --answer: #fb923c;
     --answer-soft: #42261a;
     --select: #4a3f12;
@@ -102,9 +104,14 @@ main {
 .puzzle-head p { margin: 0 0 10px; color: var(--muted); font-size: 0.92rem; }
 
 .table-hint {
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-size: 0.85rem;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
   transition: opacity 0.2s;
 }
 .table-hint.done { opacity: 0; }
