@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+// Builds the deployable site into dist/: the browser modules only (never the generator),
+// static assets, and puzzle files from config.firstPuzzle through today in config.timeZone.
+// Usage: node scripts/build.js [--out dist] [--today YYYY-MM-DD]
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { addDays, dayNumber, isValidIsoDate } from '../site/core/dates.js';
+import { generatePuzzle } from '../site/core/puzzle.js';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const SITE = join(ROOT, 'site');
+const GENERATOR_ONLY = ['audit.js', 'defects.js', 'detectors.js', 'domains.js', 'puzzle.js', 'rng.js', 'ruleday.js', 'rules.js', 'schedule.js'];
+const STATIC = ['index.html', 'styles.css', 'manifest.webmanifest', 'icons'];
+
+export function todayIn(timeZone, now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+// Every module the browser can load, found by following relative imports from the entry point.
+export function browserModules(entry = join(SITE, 'app.js')) {
+  const seen = new Set();
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const source = readFileSync(file, 'utf8');
+    for (const m of source.matchAll(/(?:import|export)\s[^'"]*?from\s+['"](\.[^'"]+)['"]|import\(\s*['"](\.[^'"]+)['"]\s*\)/g)) {
+      visit(resolve(dirname(file), m[1] ?? m[2]));
+    }
+  };
+  visit(entry);
+  return [...seen].map((f) => relative(SITE, f)).sort();
+}
+
+function shellList(swSource) {
+  const block = /const SHELL = \[([\s\S]*?)\];/.exec(swSource);
+  return [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+}
+
+export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
+  const config = JSON.parse(readFileSync(join(ROOT, 'datafables.config.json'), 'utf8'));
+  const day = today ?? todayIn(config.timeZone);
+  if (!isValidIsoDate(day)) throw new Error(`Bad date: ${day}`);
+
+  const modules = browserModules();
+  const leaked = modules.filter((m) => GENERATOR_ONLY.includes(m.split('/').pop()));
+  if (leaked.length) throw new Error(`Generator code would ship to the browser: ${leaked.join(', ')}`);
+
+  const swSource = readFileSync(join(SITE, 'sw.js'), 'utf8');
+  const cached = shellList(swSource);
+  const uncached = modules.filter((m) => !cached.includes(m));
+  if (uncached.length) throw new Error(`sw.js SHELL is missing: ${uncached.join(', ')}`);
+
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  for (const file of [...STATIC, ...modules]) {
+    mkdirSync(dirname(join(outDir, file)), { recursive: true });
+    cpSync(join(SITE, file), join(outDir, file), { recursive: true });
+  }
+
+  const hash = createHash('sha256');
+  for (const file of [...modules, 'index.html', 'styles.css', 'manifest.webmanifest']) hash.update(readFileSync(join(SITE, file)));
+  const version = hash.digest('hex').slice(0, 12);
+  writeFileSync(join(outDir, 'sw.js'), swSource.replace('__BUILD_VERSION__', version));
+
+  const puzzleDir = join(outDir, 'puzzles');
+  mkdirSync(puzzleDir, { recursive: true });
+  let count = 0;
+  for (let d = config.firstPuzzle; dayNumber(d) <= dayNumber(day); d = addDays(d, 1)) {
+    writeFileSync(join(puzzleDir, `${d}.json`), JSON.stringify(generatePuzzle(d, { salt })));
+    count++;
+  }
+  writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day }));
+  return { outDir, today: day, puzzles: count, version, modules };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { values } = parseArgs({ options: { out: { type: 'string' }, today: { type: 'string' } } });
+  const result = build({
+    outDir: values.out ? resolve(values.out) : undefined,
+    today: values.today,
+    salt: process.env.DATAFABLES_SALT ?? '',
+  });
+  console.log(`Built ${result.outDir}: ${result.puzzles} puzzle(s) through ${result.today}, shell ${result.version}`);
+}

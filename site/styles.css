@@ -322,6 +322,30 @@ button.secondary { border: 1.5px solid var(--ink); background: transparent; colo
 
 .loading, .notice { color: var(--muted); }
 
+.intro {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.intro h2 { margin: 0 0 6px; font: 600 1.15rem/1.2 var(--serif); }
+.intro p, .intro li { font-size: 0.93rem; }
+.how { padding-left: 1.2em; margin: 8px 0; }
+.how li { margin: 6px 0; }
+.purpose { font-style: italic; color: var(--muted); }
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .practice-banner {
   margin: 0 0 10px;
   padding: 8px 12px;

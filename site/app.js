@@ -2,11 +2,14 @@ import { decodeAnswer } from './core/answer.js';
 import { addDays, dayNumber, isValidIsoDate, localToday } from './core/dates.js';
 import { DEFECT_TYPES, typeLabel } from './core/defect-types.js';
 import { gameStatus, grade, maxGuesses } from './core/grade.js';
+import { reminderIcs } from './core/ics.js';
 import { CATEGORY_LABELS, byCategory, currentStreak, shareText, strengths, summary, weekly } from './core/stats.js';
-import { loadGame, loadHistory, saveGame, saveRecord } from './store.js';
+import { hasSeenIntro, loadGame, loadHistory, markIntroSeen, saveGame, saveRecord } from './store.js';
 
 const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
 const ARCHIVE_DAYS = 60;
+const REMINDER_TIME = '08:00';
+const SITE_URL = `${location.origin}${location.pathname}`;
 
 const today = localToday();
 const params = new URLSearchParams(location.search);
@@ -298,7 +301,7 @@ function renderShare() {
     max: limit(),
     streak,
     scored,
-    url: `${location.origin}${location.pathname}`,
+    url: SITE_URL,
   });
   const copyBtn = h('button', { type: 'button', class: 'primary', onclick: (e) => copyText(text, e.currentTarget) }, 'Copy result');
   return h('section', { class: 'share', 'aria-label': 'Share your result' },
@@ -309,7 +312,68 @@ function renderShare() {
       navigator.share && h('button', {
         type: 'button', class: 'secondary', onclick: () => navigator.share({ text }).catch(() => {}),
       }, 'Share…')),
-    h('p', { class: 'hint' }, 'No spoilers: the result shows how your guesses went, not the answer.'));
+    h('p', { class: 'hint' }, 'No spoilers: the result shows how your guesses went, not the answer.'),
+    h('p', { class: 'hint' }, 'A new table arrives every day. ', reminderButton()));
+}
+
+function downloadReminder() {
+  const ics = reminderIcs({ url: SITE_URL, startDate: addDays(today, 1), time: REMINDER_TIME });
+  const link = h('a', {
+    href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })),
+    download: 'datafables-daily-reminder.ics',
+  });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function reminderButton() {
+  return h('button', { type: 'button', class: 'link-button', onclick: downloadReminder }, 'Add a daily 8:00 AM reminder to your calendar');
+}
+
+function helpContent() {
+  return [
+    h('p', {}, 'Each day brings one small table. One thing in it is wrong, or nothing is.'),
+    h('ul', { class: 'how' },
+      h('li', {}, 'Tap the cell where the problem is. Say whether it is that cell, its row or its column, and what kind of problem it is.'),
+      h('li', {}, 'If nothing is wrong, press ', h('strong', {}, 'Data is clean'), '. Leaving good data alone is a skill too.'),
+      h('li', {}, 'You get 4 guesses. Each one shows where you were (',
+        locationMark('exact'), ' exact, ', locationMark('near'), ' same row or column, ', locationMark('miss'), ' miss) and whether the kind was right (',
+        typeMark('right'), ').'),
+      h('li', {}, h('strong', {}, 'Audit days:'), ' a cleaning script already changed the table. Find its one bad decision.'),
+      h('li', {}, h('strong', {}, 'Rule days:'), " pick the validation rule that would have caught yesterday's problem.")),
+    h('p', { class: 'purpose' }, PURPOSE),
+  ];
+}
+
+function introCard() {
+  if (hasSeenIntro()) return null;
+  const card = h('section', { class: 'intro', 'aria-label': 'How to play' },
+    h('h2', {}, 'How to play'),
+    helpContent(),
+    h('button', {
+      type: 'button',
+      class: 'secondary',
+      onclick: () => {
+        markIntroSeen();
+        card.remove();
+      },
+    }, 'Got it'));
+  return card;
+}
+
+function renderHelp() {
+  pips.replaceChildren();
+  show(
+    h('div', { class: 'puzzle-head' }, h('h2', {}, 'How to play')),
+    helpContent(),
+    h('h3', { class: 'section' }, 'Make it a habit'),
+    h('p', {}, 'Install DataFables to your home screen from your browser menu (Share → Add to Home Screen on iPhone) so it opens like an app.'),
+    h('p', {}, reminderButton()),
+    h('h3', { class: 'section' }, 'Your data'),
+    h('p', {}, 'Streaks and stats stay on this device. Nothing is sent anywhere, and there is no account.'),
+  );
 }
 
 function renderCoach() {
@@ -339,7 +403,7 @@ function render() {
       : renderFind(playing);
   const banner = !scored && h('p', { class: 'practice-banner' },
     `Practice: this is the puzzle from ${prettyDate(date)}. It doesn't affect your streak.`);
-  show(banner, body, !playing && renderCoach(), !playing && renderShare());
+  show(introCard(), banner, body, !playing && renderCoach(), !playing && renderShare());
 }
 
 function prettyDate(iso, opts = { weekday: 'short', month: 'short', day: 'numeric' }) {
@@ -598,7 +662,7 @@ async function startGame() {
 }
 
 function route() {
-  const view = location.hash === '#archive' ? 'archive' : location.hash === '#stats' ? 'stats' : 'game';
+  const view = { '#archive': 'archive', '#stats': 'stats', '#help': 'help' }[location.hash] ?? 'game';
   for (const link of document.querySelectorAll('.tabs a')) {
     const current = link.dataset.view === view && (view !== 'game' || !isPractice);
     if (current) link.setAttribute('aria-current', 'page');
@@ -606,8 +670,15 @@ function route() {
   }
   if (view === 'archive') renderArchive();
   else if (view === 'stats') renderStats();
+  else if (view === 'help') renderHelp();
   else startGame();
 }
 
 window.addEventListener('hashchange', route);
 route();
+
+// The dev server regenerates puzzles on demand; a service worker there would only serve stale code.
+const isDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && !params.has('sw');
+if ('serviceWorker' in navigator && !isDevHost) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

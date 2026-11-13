@@ -19,6 +19,9 @@ function write(key, value) {
   }
 }
 
+export const hasSeenIntro = () => read('datafables:intro-seen', false);
+export const markIntroSeen = () => write('datafables:intro-seen', true);
+
 export const loadGame = (date) => read(GAME(date), null);
 export const saveGame = (date, game) => write(GAME(date), game);
 export const loadHistory = () => read(HISTORY, {});
