@@ -5,7 +5,7 @@ import { ALL_ANSWER_TYPES } from '../site/core/defect-types.js';
 import { DOMAINS } from '../site/core/domains.js';
 import { grade } from '../site/core/grade.js';
 import { generatePuzzle } from '../site/core/puzzle.js';
-import { decodeAnswer } from '../site/core/answer.js';
+import { decodePuzzleAnswer } from '../site/core/answer.js';
 import { addDays } from '../site/core/dates.js';
 import {
   byCategory, currentStreak, maxStreak, points, shareText, strengths, summary, weekly,
@@ -98,7 +98,7 @@ describe('share text', () => {
 
   function playAndShare(date) {
     const puzzle = generatePuzzle(date);
-    const answer = decodeAnswer(puzzle.answer);
+    const answer = decodePuzzleAnswer(puzzle);
     const guesses = puzzle.mode === 'find'
       ? [{ type: 'out_of_range', target: { kind: 'cell', row: 0, col: 1 } }, { type: answer.type, target: answer.targets[0] ?? null }]
       : [{ choice: (answer.correct + 1) % 4 }, { choice: answer.correct }];

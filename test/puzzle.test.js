@@ -1,19 +1,25 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodeAnswer, encodeAnswer } from '../site/core/answer.js';
+import { decodeAnswer, decodePuzzleAnswer, encodeAnswer } from '../site/core/answer.js';
 import { AUDIT_MISTAKES } from '../site/core/audit.js';
 import { addDays } from '../site/core/dates.js';
 import { DEFECT_TYPES } from '../site/core/defect-types.js';
 import { detectAll } from '../site/core/detectors.js';
 import { DOMAINS } from '../site/core/domains.js';
-import { buildPuzzle, domainsFor, generatePuzzle } from '../site/core/puzzle.js';
+import { buildPuzzle, domainsFor, generatePuzzle, puzzleNumber } from '../site/core/puzzle.js';
 import { createRng } from '../site/core/rng.js';
 import { applyRule, overlaps, ruleText } from '../site/core/rules.js';
 import { CYCLE_DAYS, planForDate } from '../site/core/schedule.js';
 import { applyDecisions, judge } from './helpers/audit-judge.js';
 
 const DEFECT_IDS = DEFECT_TYPES.map((t) => t.id);
-const targetKey = (t) => (t.kind === 'row' ? `row:${t.row}` : `cell:${t.row}:${t.col}`);
+const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+const targetKey = (t) => ({ row: `row:${t.row}`, column: `col:${t.col}` }[t.kind] ?? `cell:${t.row}:${t.col}`);
+// What a per-cell rule flags for a target: a column target means every cell in that column.
+const flaggedKeys = (targets, rowCount) => targets.flatMap((t) => (t.kind === 'column'
+  ? Array.from({ length: rowCount }, (_, r) => `cell:${r}:${t.col}`)
+  : [targetKey(t)])).sort();
 
 function normalize(findings) {
   return findings
@@ -22,19 +28,19 @@ function normalize(findings) {
 }
 
 function checkFind(puzzle) {
-  const answer = decodeAnswer(puzzle.answer);
+  const answer = decodePuzzleAnswer(puzzle);
   const findings = detectAll(DOMAINS[puzzle.domain], puzzle.rows);
   const expected = answer.type === 'clean' ? [] : [{ type: answer.type, targets: answer.targets }];
   assert.deepEqual(normalize(findings), normalize(expected), `${puzzle.date} ${puzzle.domain} ${answer.type}`);
   if (answer.ruleSpec) {
     const flagged = applyRule(answer.ruleSpec, puzzle.columns, puzzle.rows);
-    assert.deepEqual(flagged.map(targetKey).sort(), answer.targets.map(targetKey).sort(), `rule for ${answer.type}`);
+    assert.deepEqual(flagged.map(targetKey).sort(), flaggedKeys(answer.targets, puzzle.rows.length), `rule for ${answer.type}`);
     assert.equal(answer.rule, ruleText(answer.ruleSpec));
   }
 }
 
 function checkAudit(puzzle) {
-  const answer = decodeAnswer(puzzle.answer);
+  const answer = decodePuzzleAnswer(puzzle);
   const domain = DOMAINS[puzzle.domain];
   const label = `${puzzle.domain} ${answer.mistake}`;
   assert.equal(puzzle.decisions.length, 4, label);
@@ -55,8 +61,8 @@ function checkAudit(puzzle) {
 }
 
 function checkRule(puzzle, previous) {
-  const answer = decodeAnswer(puzzle.answer);
-  const prev = decodeAnswer(previous.answer);
+  const answer = decodePuzzleAnswer(puzzle);
+  const prev = decodePuzzleAnswer(previous);
   assert.equal(puzzle.options.length, 4);
   assert.equal(new Set(puzzle.options).size, 4);
   assert.equal(puzzle.options[answer.correct], ruleText(prev.ruleSpec));
@@ -91,6 +97,69 @@ describe('answer encoding', () => {
   it('does not expose the answer as plain text', () => {
     const encoded = encodeAnswer({ type: 'duplicate_row' });
     assert.ok(!encoded.includes('duplicate'));
+  });
+
+  it('keys puzzle answers so plain base64 no longer reads them', () => {
+    const p = generatePuzzle('2026-11-13', { number: 2, config });
+    assert.equal(p.answerEncoding, 'xor1');
+    assert.equal(p.number, 2);
+    assert.throws(() => decodeAnswer(p.answer));
+    assert.ok(!atob(p.answer).includes('"type"'));
+    assert.equal(decodePuzzleAnswer(p).type, decodePuzzleAnswer(generatePuzzle('2026-11-13', { number: 2, config })).type);
+  });
+
+  it('changes the encoded text when the number changes', () => {
+    assert.notEqual(generatePuzzle('2026-11-13', { number: 2 }).answer, generatePuzzle('2026-11-13', { number: 3 }).answer);
+  });
+
+  it('still reads version 1 files', () => {
+    const answer = { type: 'clean', targets: [] };
+    assert.deepEqual(decodePuzzleAnswer({ version: 1, date: '2026-11-12', answer: encodeAnswer(answer) }), answer);
+  });
+});
+
+describe('published puzzles stay identical', () => {
+  // Snapshot of every date published or scheduled before this generator change; content must not move.
+  const fixture = JSON.parse(readFileSync(new URL('./fixtures/published-v1.json', import.meta.url), 'utf8'));
+  it('regenerates each snapshotted date unchanged', () => {
+    for (const [date, expected] of Object.entries(fixture)) {
+      const p = generatePuzzle(date, { number: puzzleNumber(date, config.firstPuzzle), config });
+      const actual = { ...p, answer: decodePuzzleAnswer(p) };
+      for (const key of Object.keys(expected)) assert.deepEqual(actual[key], expected[key], `${date}: ${key}`);
+    }
+  });
+
+  it('turns new generator features on only after the cutover', () => {
+    assert.ok(Object.keys(fixture).every((d) => d < config.columnWideFormatFrom));
+  });
+});
+
+describe('column-wide format defects', () => {
+  const columnPuzzles = [];
+  for (const domain of domainsFor('format_inconsistency')) {
+    it(`whole-column variants in ${domain.id} are exactly what the key claims`, () => {
+      let seen = 0;
+      for (let s = 0; s < 120; s++) {
+        const p = buildPuzzle({ seed: `cw:${s}`, date: '2026-12-05', type: 'format_inconsistency', domain: domain.id, features: { columnWideFormat: true } });
+        checkFind(p);
+        if (decodePuzzleAnswer(p).targets[0].kind === 'column') {
+          seen++;
+          columnPuzzles.push(p);
+        }
+      }
+      assert.ok(seen > 10, `only ${seen} column-wide puzzles`);
+    });
+  }
+
+  it('rule days after a column-wide defect still have exactly one catching rule', async () => {
+    const { buildRuleDay } = await import('../site/core/ruleday.js');
+    for (const [i, previous] of columnPuzzles.entries()) {
+      const prev = decodePuzzleAnswer(previous);
+      const built = buildRuleDay({ rng: createRng(`cwr:${i}`), previous });
+      built.optionSpecs.forEach((spec, j) => {
+        assert.equal(overlaps(applyRule(spec, previous.columns, previous.rows), prev.targets), j === built.answer.correct);
+      });
+    }
   });
 });
 
@@ -127,7 +196,7 @@ describe('audit days: every mistake and domain', () => {
         for (let s = 0; s < 80; s++) {
           const p = buildPuzzle({ seed: `a:${s}`, date: '2026-01-01', type: 'audit', domain: domain.id, mistake });
           checkAudit(p);
-          assert.equal(decodeAnswer(p.answer).mistake, mistake);
+          assert.equal(decodePuzzleAnswer(p).mistake, mistake);
         }
       });
     }
@@ -152,7 +221,7 @@ describe('rule days', () => {
       for (const domain of domainsFor(type)) {
         for (let s = 0; s < 40; s++) {
           const previous = buildPuzzle({ seed: `d:${s}`, date: '2026-01-01', type, domain: domain.id });
-          const prev = decodeAnswer(previous.answer);
+          const prev = decodePuzzleAnswer(previous);
           const built = buildRuleDay({ rng: createRng(`dr:${s}`), previous });
           built.optionSpecs.forEach((spec, i) => {
             const caught = overlaps(applyRule(spec, previous.columns, previous.rows), prev.targets);
@@ -174,8 +243,8 @@ describe('daily puzzles', () => {
 
   it('each date checks out against its key', () => {
     for (const d of dates) {
-      const p = generatePuzzle(d);
-      checkPuzzle(p, p.mode === 'rule' ? generatePuzzle(addDays(d, -1)) : undefined);
+      const p = generatePuzzle(d, { config });
+      checkPuzzle(p, p.mode === 'rule' ? generatePuzzle(addDays(d, -1), { config }) : undefined);
     }
   });
 

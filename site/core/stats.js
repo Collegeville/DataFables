@@ -97,16 +97,18 @@ export function weekly(records, today) {
 const MODE_LABELS = { find: 'Find day', audit: 'Audit day', rule: 'Rule day' };
 
 function describeResult(mode, result) {
-  if (mode === 'find') return `${result.location} · ${result.type === 'right' ? 'right' : 'wrong'} type`;
+  if (mode === 'find') return `${result.location} · ${result.type} type`;
   return result.solved ? 'right' : 'wrong';
 }
+
+export const puzzleName = (puzzle) => (Number.isInteger(puzzle.number) ? `DataFables #${puzzle.number}` : 'DataFables');
 
 // Spoiler-free by construction: only per-guess signals, never locations, values or type names.
 export function shareText({ puzzle, results, solved, max, streak, scored, url }) {
   const [y, m, d] = puzzle.date.split('-').map(Number);
   const dateLabel = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const lines = [
-    `DataFables · ${dateLabel} · ${MODE_LABELS[puzzle.mode] ?? 'Find day'}${scored ? '' : ' (practice)'}`,
+    `${puzzleName(puzzle)} · ${dateLabel} · ${MODE_LABELS[puzzle.mode] ?? 'Find day'}${scored ? '' : ' (practice)'}`,
     solved ? `Solved in ${results.length}/${max}` : `Not solved (${max}/${max})`,
     ...results.map((r, i) => `  guess ${i + 1}: ${describeResult(puzzle.mode, r)}`),
   ];

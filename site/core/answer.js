@@ -1,12 +1,35 @@
-// Base64 over UTF-8: only to prevent accidental spoilers, not to hide anything.
-export function encodeAnswer(answer) {
-  const bytes = new TextEncoder().encode(JSON.stringify(answer));
+import { createRng } from './rng.js';
+
+// Light obfuscation only: it stops casual peeking, not a determined player. Graded use needs server-side checking.
+export const KEYED_ENCODING = 'xor1';
+
+function toBase64(bytes) {
   let binary = '';
   for (const b of bytes) binary += String.fromCharCode(b);
   return btoa(binary);
 }
 
+const fromBase64 = (encoded) => Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
+
+function xorWithKey(bytes, date, number) {
+  const rng = createRng(`datafables-answer:${date}#${number}`);
+  return bytes.map((b) => b ^ Math.floor(rng.next() * 256));
+}
+
+// Version 1 puzzle files: plain base64 of the JSON answer.
+export function encodeAnswer(answer) {
+  return toBase64(new TextEncoder().encode(JSON.stringify(answer)));
+}
+
 export function decodeAnswer(encoded) {
-  const bytes = Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
+  return JSON.parse(new TextDecoder().decode(fromBase64(encoded)));
+}
+
+export function encodePuzzleAnswer(answer, { date, number }) {
+  return toBase64(xorWithKey(new TextEncoder().encode(JSON.stringify(answer)), date, number));
+}
+
+export function decodePuzzleAnswer(puzzle) {
+  if (puzzle.answerEncoding !== KEYED_ENCODING) return decodeAnswer(puzzle.answer);
+  return JSON.parse(new TextDecoder().decode(xorWithKey(fromBase64(puzzle.answer), puzzle.date, puzzle.number)));
 }

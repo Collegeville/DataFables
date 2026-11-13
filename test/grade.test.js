@@ -14,7 +14,12 @@ describe('grade: cell answers', () => {
   });
 
   it('right cell, wrong type is exact but unsolved', () => {
-    assert.deepEqual(g(cellAnswer, 'out_of_range', { kind: 'cell', row: 8, col: 4 }), { location: 'exact', type: 'wrong', solved: false });
+    assert.deepEqual(g(cellAnswer, 'duplicate_row', { kind: 'cell', row: 8, col: 4 }), { location: 'exact', type: 'wrong', solved: false });
+  });
+
+  it('a type in the same family is close, not right', () => {
+    assert.deepEqual(g(cellAnswer, 'out_of_range', { kind: 'cell', row: 8, col: 4 }), { location: 'exact', type: 'close', solved: false });
+    assert.equal(g(cellAnswer, 'format_inconsistency', { kind: 'cell', row: 8, col: 4 }).type, 'wrong');
   });
 
   it('same row or column is near', () => {
@@ -46,6 +51,36 @@ describe('grade: duplicate rows', () => {
 
   it('a column is a miss', () => {
     assert.equal(g(dupAnswer, 'duplicate_row', { kind: 'column', col: 0 }).location, 'miss');
+  });
+});
+
+describe('grade: column answers', () => {
+  const colAnswer = { type: 'format_inconsistency', targets: [{ kind: 'column', col: 3 }] };
+
+  it('the matching column solves', () => {
+    assert.deepEqual(g(colAnswer, 'format_inconsistency', { kind: 'column', col: 3 }), { location: 'exact', type: 'right', solved: true });
+  });
+
+  it('a cell in that column is near', () => {
+    assert.equal(g(colAnswer, 'format_inconsistency', { kind: 'cell', row: 5, col: 3 }).location, 'near');
+  });
+
+  it('another column or a row is a miss', () => {
+    assert.equal(g(colAnswer, 'format_inconsistency', { kind: 'column', col: 2 }).location, 'miss');
+    assert.equal(g(colAnswer, 'format_inconsistency', { kind: 'row', row: 5 }).location, 'miss');
+  });
+});
+
+describe('grade: type tiers', () => {
+  const refAnswer = { type: 'referential_break', targets: [{ kind: 'cell', row: 2, col: 5 }] };
+  it('rows-and-keys defects are each other\'s family', () => {
+    assert.equal(g(refAnswer, 'duplicate_row', { kind: 'cell', row: 2, col: 5 }).type, 'close');
+    assert.equal(g(dupAnswer, 'referential_break', { kind: 'row', row: 1 }).type, 'close');
+  });
+
+  it('clean is never close to a defect', () => {
+    assert.equal(g(refAnswer, 'clean', null).type, 'wrong');
+    assert.equal(g(cleanAnswer, 'duplicate_row', { kind: 'row', row: 0 }).type, 'wrong');
   });
 });
 

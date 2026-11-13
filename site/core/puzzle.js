@@ -1,13 +1,13 @@
-import { encodeAnswer } from './answer.js';
+import { KEYED_ENCODING, encodePuzzleAnswer } from './answer.js';
 import { buildAudit } from './audit.js';
-import { addDays } from './dates.js';
+import { addDays, dayNumber } from './dates.js';
 import { CLEAN_RESULT, INJECTORS } from './defects.js';
 import { DOMAINS } from './domains.js';
 import { createRng } from './rng.js';
 import { buildRuleDay } from './ruleday.js';
 import { planForDate } from './schedule.js';
 
-export const PUZZLE_VERSION = 1;
+export const PUZZLE_VERSION = 2;
 const MIN_ROWS = 10;
 const MAX_ROWS = 12;
 
@@ -16,11 +16,26 @@ export function domainsFor(type) {
   return Object.values(DOMAINS).filter((d) => INJECTORS[type].supports(d));
 }
 
-function base(date, dom, mode, difficulty) {
+// Generator changes switch on by date, so puzzles that are already published never change.
+export function featuresFor(date, config = {}) {
+  const on = (from) => !!from && dayNumber(date) >= dayNumber(from);
+  return { columnWideFormat: on(config.columnWideFormatFrom) };
+}
+
+function finish(fields, answer) {
   return {
     version: PUZZLE_VERSION,
+    answerEncoding: KEYED_ENCODING,
+    ...fields,
+    answer: encodePuzzleAnswer(answer, fields),
+  };
+}
+
+function base(date, number, dom, mode, difficulty) {
+  return {
     mode,
     date,
+    number,
     domain: dom.id,
     title: dom.title,
     difficulty,
@@ -29,13 +44,12 @@ function base(date, dom, mode, difficulty) {
 }
 
 // `previous` is required for rule days; `mistake` optionally pins an audit day's wrong decision.
-export function buildPuzzle({ seed, date, type, difficulty = 2, domain, previous, mistake }) {
+export function buildPuzzle({ seed, date, number = 0, type, difficulty = 2, domain, previous, mistake, features = {} }) {
   const rng = createRng(seed);
 
   if (type === 'rule') {
-    const built = buildRuleDay({ rng, previous });
-    const { answer, optionSpecs, ...rest } = built;
-    return { ...base(date, DOMAINS[previous.domain], 'rule', difficulty), ...rest, answer: encodeAnswer(answer) };
+    const { answer, optionSpecs, ...rest } = buildRuleDay({ rng, previous });
+    return finish({ ...base(date, number, DOMAINS[previous.domain], 'rule', difficulty), ...rest }, answer);
   }
 
   const pool = domainsFor(type);
@@ -44,29 +58,35 @@ export function buildPuzzle({ seed, date, type, difficulty = 2, domain, previous
 
   if (type === 'audit') {
     const { rows, decisions, answer } = buildAudit({ rng, domain: dom, mistake });
-    return { ...base(date, dom, 'audit', difficulty), rows, decisions, answer: encodeAnswer(answer) };
+    return finish({ ...base(date, number, dom, 'audit', difficulty), rows, decisions }, answer);
   }
 
   if (type !== 'clean' && !INJECTORS[type]) throw new Error(`Unknown puzzle type: ${type}`);
   const clean = dom.generate(rng, rng.int(MIN_ROWS, MAX_ROWS));
   const result = type === 'clean'
     ? { rows: clean, ...CLEAN_RESULT }
-    : INJECTORS[type].inject({ rng, domain: dom, rows: clean, difficulty });
-  return {
-    ...base(date, dom, 'find', difficulty),
-    rows: result.rows,
-    answer: encodeAnswer({
-      type,
-      targets: result.targets,
-      explanation: result.explanation,
-      rule: result.rule,
-      ruleSpec: result.ruleSpec,
-    }),
-  };
+    : INJECTORS[type].inject({ rng, domain: dom, rows: clean, difficulty, features });
+  return finish({ ...base(date, number, dom, 'find', difficulty), rows: result.rows }, {
+    type,
+    targets: result.targets,
+    explanation: result.explanation,
+    rule: result.rule,
+    ruleSpec: result.ruleSpec,
+  });
 }
 
-export function generatePuzzle(date, { salt = '' } = {}) {
+// `number` is the puzzle's public sequence number, assigned by whoever publishes (see scripts/build.js).
+export function generatePuzzle(date, { salt = '', number = 0, config = {} } = {}) {
   const plan = planForDate(date, salt);
-  const previous = plan.type === 'rule' ? generatePuzzle(addDays(date, -1), { salt }) : undefined;
-  return buildPuzzle({ seed: `${salt}datafables:${date}`, date, ...plan, previous });
+  const previous = plan.type === 'rule'
+    ? generatePuzzle(addDays(date, -1), { salt, number: number - 1, config })
+    : undefined;
+  return buildPuzzle({
+    seed: `${salt}datafables:${date}`, date, number, ...plan, previous, features: featuresFor(date, config),
+  });
+}
+
+// Numbers run 1, 2, 3, … from the configured first puzzle date.
+export function puzzleNumber(date, firstPuzzle) {
+  return dayNumber(date) - dayNumber(firstPuzzle) + 1;
 }

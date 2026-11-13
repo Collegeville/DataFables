@@ -44,8 +44,14 @@ export function detectAll(domain, rows) {
     }
   });
 
+  // A column where no value fits the format is one column-wide problem, not many cell problems.
+  const brokenColumns = new Set(columns.flatMap((col, c) =>
+    (rows.length > 1 && rows.every((row) => !isWellFormatted(col, row[c])) ? [c] : [])));
+  for (const c of brokenColumns) findings.push({ type: 'format_inconsistency', targets: [{ kind: 'column', col: c }] });
+
   rows.forEach((row, r) => {
     columns.forEach((col, c) => {
+      if (brokenColumns.has(c)) return;
       const value = row[c];
       const target = [{ kind: 'cell', row: r, col: c }];
       // A blank number is a missing value: the correct result of cleaning a placeholder.

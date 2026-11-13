@@ -19,6 +19,30 @@ export const isNumeric = (c) => c.kind === 'int' || c.kind === 'decimal';
 export const allSentinels = (c) => [...c.sentinels.easy, ...c.sentinels.hard];
 const isFormattable = (c) => c.kind === 'date' || c.kind === 'category' || (c.kind === 'decimal' && c.unitForms);
 
+// The whole column breaks the convention, so the defect is the column, not any one cell.
+function wholeColumnFormat({ rng, domain, rows }) {
+  const candidates = columnsOf(domain, (c) => c.kind === 'date' || (c.kind === 'decimal' && c.unitForms));
+  const col = rng.pick(candidates);
+  const out = rows.map((row) => row.slice());
+  let explanation;
+  let ruleSpec;
+  if (col.kind === 'date') {
+    for (const row of out) row[col.index] = toUsSlash(row[col.index]);
+    explanation =
+      `Every ${col.name} value is written MM/DD/YYYY instead of YYYY-MM-DD. The problem is the column, not one cell: ` +
+      'dates like 03/05 are ambiguous, and stored this way they sort as text, not as dates.';
+    ruleSpec = { kind: 'isoDate', col: col.name };
+  } else {
+    const form = rng.pick(col.unitForms);
+    for (const row of out) row[col.index] = form(row[col.index]);
+    explanation =
+      `Every ${col.name} value has a unit attached (for example "${out[0][col.index]}"), so the whole column is text, not numbers. ` +
+      'Sums and averages over it fail. The fix belongs to the column: strip the unit and keep it in the column name.';
+    ruleSpec = { kind: 'plainNumber', col: col.name, decimals: col.decimals };
+  }
+  return { rows: out, targets: [{ kind: 'column', col: col.index }], explanation, ...withRule(ruleSpec) };
+}
+
 export const INJECTORS = {
   duplicate_row: {
     supports: () => true,
@@ -50,7 +74,9 @@ export const INJECTORS = {
 
   format_inconsistency: {
     supports: (domain) => columnsOf(domain, isFormattable).length > 0,
-    inject({ rng, domain, rows, difficulty }) {
+    inject({ rng, domain, rows, difficulty, features = {} }) {
+      // Gated by date so puzzles published before the feature existed never change.
+      if (features.columnWideFormat && rng.next() < 0.35) return wholeColumnFormat({ rng, domain, rows });
       const level = levelFor(rng, difficulty);
       const col = rng.pick(columnsOf(domain, isFormattable));
       const r = rng.int(0, rows.length - 1);

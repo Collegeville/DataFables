@@ -1,3 +1,5 @@
+import { typeTier } from './defect-types.js';
+
 export const MAX_GUESSES = 4;
 const CHOICE_GUESSES = 2;
 
@@ -6,38 +8,51 @@ export function maxGuesses(mode = 'find') {
   return mode === 'find' ? MAX_GUESSES : CHOICE_GUESSES;
 }
 
+function scoreAgainst(a, target) {
+  if (a.kind === 'cell') {
+    if (target.kind === 'cell' && target.row === a.row && target.col === a.col) return 'exact';
+    const sameRow = (target.kind === 'cell' || target.kind === 'row') && target.row === a.row;
+    const sameCol = (target.kind === 'cell' || target.kind === 'column') && target.col === a.col;
+    return sameRow || sameCol ? 'near' : 'miss';
+  }
+  if (a.kind === 'row') {
+    if (target.kind === 'row' && target.row === a.row) return 'exact';
+    return target.kind === 'cell' && target.row === a.row ? 'near' : 'miss';
+  }
+  if (a.kind === 'column') {
+    if (target.kind === 'column' && target.col === a.col) return 'exact';
+    return target.kind === 'cell' && target.col === a.col ? 'near' : 'miss';
+  }
+  return 'miss';
+}
+
+const RANK = { miss: 0, near: 1, exact: 2 };
+
 function locationScore(answerTargets, target) {
   let best = 'miss';
   for (const a of answerTargets) {
-    if (a.kind === 'cell') {
-      if (target.kind === 'cell' && target.row === a.row && target.col === a.col) return 'exact';
-      const sameRow = (target.kind === 'cell' || target.kind === 'row') && target.row === a.row;
-      const sameCol = (target.kind === 'cell' || target.kind === 'column') && target.col === a.col;
-      if (sameRow || sameCol) best = 'near';
-    } else if (a.kind === 'row') {
-      if (target.kind === 'row' && target.row === a.row) return 'exact';
-      if (target.kind === 'cell' && target.row === a.row) best = 'near';
-    }
+    const score = scoreAgainst(a, target);
+    if (RANK[score] > RANK[best]) best = score;
   }
   return best;
 }
 
 // Find days: guess is { type, target }, where target is null for a "clean" guess,
-// or { kind: 'cell' | 'row' | 'column', row?, col? }.
+// or { kind: 'cell' | 'row' | 'column', row?, col? }. `type` is 'right', 'close' or 'wrong'.
 // Audit and rule days: guess is { choice }.
 export function grade(answer, guess) {
   if (answer.type === 'audit' || answer.type === 'rule') {
     const solved = guess.choice === answer.correct;
     return { location: solved ? 'exact' : 'miss', type: solved ? 'right' : 'wrong', solved };
   }
-  const typeRight = guess.type === answer.type;
+  const type = typeTier(guess.type, answer.type);
   let location;
   if (answer.type === 'clean' || guess.type === 'clean') {
-    location = typeRight ? 'exact' : 'miss';
+    location = type === 'right' ? 'exact' : 'miss';
   } else {
     location = locationScore(answer.targets, guess.target);
   }
-  return { location, type: typeRight ? 'right' : 'wrong', solved: typeRight && location === 'exact' };
+  return { location, type, solved: type === 'right' && location === 'exact' };
 }
 
 export function gameStatus(results, max = MAX_GUESSES) {

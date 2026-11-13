@@ -4,10 +4,21 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
-import { addDays, isValidIsoDate } from '../site/core/dates.js';
-import { generatePuzzle } from '../site/core/puzzle.js';
+import { addDays, dayNumber, isValidIsoDate, localToday } from '../site/core/dates.js';
+import { generatePuzzle, puzzleNumber } from '../site/core/puzzle.js';
+import { loadConfig } from './build.js';
 
 const ROOT = resolve(import.meta.dirname, '../site');
+const config = loadConfig();
+const salt = process.env.DATAFABLES_SALT ?? '';
+
+// Same shape as the published index, extended a week ahead so future dates can be previewed locally.
+function devIndex() {
+  const last = addDays(localToday(), 7);
+  const numbers = {};
+  for (let d = config.firstPuzzle; dayNumber(d) <= dayNumber(last); d = addDays(d, 1)) numbers[puzzleNumber(d, config.firstPuzzle)] = d;
+  return { first: config.firstPuzzle, last, numbers };
+}
 const PORT = Number(process.env.PORT ?? 8080);
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -24,13 +35,14 @@ createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
   if (pathname === '/puzzles/index.json') {
     res.writeHead(200, { 'content-type': TYPES['.json'] });
-    res.end(JSON.stringify({ first: addDays(new Date().toISOString().slice(0, 10), -45) }));
+    res.end(JSON.stringify(devIndex()));
     return;
   }
   const puzzleMatch = /^\/puzzles\/(\d{4}-\d{2}-\d{2})\.json$/.exec(pathname);
   if (puzzleMatch && isValidIsoDate(puzzleMatch[1])) {
+    const date = puzzleMatch[1];
     res.writeHead(200, { 'content-type': TYPES['.json'] });
-    res.end(JSON.stringify(generatePuzzle(puzzleMatch[1], { salt: process.env.DATAFABLES_SALT ?? '' })));
+    res.end(JSON.stringify(generatePuzzle(date, { salt, number: puzzleNumber(date, config.firstPuzzle), config })));
     return;
   }
   const file = normalize(join(ROOT, pathname.endsWith('/') ? `${pathname}index.html` : pathname));

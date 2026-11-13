@@ -60,6 +60,7 @@ export function applyRule(spec, columns, rows) {
 
 export function overlaps(flagged, targets) {
   return flagged.some((f) => targets.some((t) => {
+    if (t.kind === 'column') return f.kind === 'cell' && f.col === t.col;
     if (f.row !== t.row) return false;
     return f.kind === 'row' || t.kind === 'row' || f.col === t.col;
   }));

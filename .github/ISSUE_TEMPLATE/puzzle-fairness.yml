@@ -1,0 +1,36 @@
+name: Was this puzzle fair?
+description: Report a DataFables puzzle that seemed ambiguous, unfair, or wrong.
+title: "Puzzle #?: was it fair?"
+labels: ["puzzle-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for flagging this. Puzzles are generated automatically, so players are the best check on them.
+        Please don't include anything personal; the puzzle number is enough for us to reproduce it.
+  - type: input
+    id: puzzle
+    attributes:
+      label: Puzzle number
+      description: Shown as "DataFables #47" at the top of the puzzle.
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Puzzle date
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Kind of day
+      options:
+        - find
+        - audit
+        - rule
+  - type: textarea
+    id: what
+    attributes:
+      label: What seemed unfair?
+      description: For example, a second cell that also looked wrong, an answer you disagree with, or an explanation that didn't make sense.
+    validations:
+      required: true

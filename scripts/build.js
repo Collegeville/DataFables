@@ -8,11 +8,13 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { addDays, dayNumber, isValidIsoDate } from '../site/core/dates.js';
-import { generatePuzzle } from '../site/core/puzzle.js';
+import { generatePuzzle, puzzleNumber } from '../site/core/puzzle.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const SITE = join(ROOT, 'site');
-const GENERATOR_ONLY = ['audit.js', 'defects.js', 'detectors.js', 'domains.js', 'puzzle.js', 'rng.js', 'ruleday.js', 'rules.js', 'schedule.js'];
+const GENERATOR_ONLY = ['audit.js', 'defects.js', 'detectors.js', 'domains.js', 'puzzle.js', 'ruleday.js', 'rules.js', 'schedule.js'];
+
+export const loadConfig = () => JSON.parse(readFileSync(join(ROOT, 'datafables.config.json'), 'utf8'));
 const STATIC = ['index.html', 'styles.css', 'manifest.webmanifest', 'icons'];
 
 export function todayIn(timeZone, now = new Date()) {
@@ -40,7 +42,7 @@ function shellList(swSource) {
 }
 
 export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
-  const config = JSON.parse(readFileSync(join(ROOT, 'datafables.config.json'), 'utf8'));
+  const config = loadConfig();
   const day = today ?? todayIn(config.timeZone);
   if (!isValidIsoDate(day)) throw new Error(`Bad date: ${day}`);
 
@@ -61,19 +63,20 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
   }
 
   const hash = createHash('sha256');
-  for (const file of [...modules, 'index.html', 'styles.css', 'manifest.webmanifest']) hash.update(readFileSync(join(SITE, file)));
+  for (const file of [...modules, 'index.html', 'styles.css', 'manifest.webmanifest', 'sw.js']) hash.update(readFileSync(join(SITE, file)));
   const version = hash.digest('hex').slice(0, 12);
   writeFileSync(join(outDir, 'sw.js'), swSource.replace('__BUILD_VERSION__', version));
 
   const puzzleDir = join(outDir, 'puzzles');
   mkdirSync(puzzleDir, { recursive: true });
-  let count = 0;
+  const numbers = {};
   for (let d = config.firstPuzzle; dayNumber(d) <= dayNumber(day); d = addDays(d, 1)) {
-    writeFileSync(join(puzzleDir, `${d}.json`), JSON.stringify(generatePuzzle(d, { salt })));
-    count++;
+    const number = puzzleNumber(d, config.firstPuzzle);
+    writeFileSync(join(puzzleDir, `${d}.json`), JSON.stringify(generatePuzzle(d, { salt, number, config })));
+    numbers[number] = d;
   }
-  writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day }));
-  return { outDir, today: day, puzzles: count, version, modules };
+  writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day, numbers }));
+  return { outDir, today: day, puzzles: Object.keys(numbers).length, version, modules };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

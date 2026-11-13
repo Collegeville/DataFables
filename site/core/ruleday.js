@@ -1,4 +1,4 @@
-import { decodeAnswer } from './answer.js';
+import { decodePuzzleAnswer } from './answer.js';
 import { DOMAINS } from './domains.js';
 import { applyRule, overlaps, rulePool, ruleText } from './rules.js';
 
@@ -7,12 +7,13 @@ const OPTIONS = 4;
 function describe(previous, targets) {
   if (targets.every((t) => t.kind === 'row')) return `the duplicate in rows ${targets.map((t) => t.row + 1).join(' and ')}`;
   const t = targets[0];
+  if (t.kind === 'column') return `every value in ${previous.columns[t.col]}`;
   return `row ${t.row + 1}'s ${previous.columns[t.col]} (${previous.rows[t.row][t.col]})`;
 }
 
 // Builds a rule-day puzzle from a find-mode puzzle (normally yesterday's).
 export function buildRuleDay({ rng, previous }) {
-  const prev = decodeAnswer(previous.answer);
+  const prev = decodePuzzleAnswer(previous);
   if (!prev.ruleSpec) throw new Error(`Rule day needs a defect day before it; ${previous.date} has none`);
   const correct = prev.ruleSpec;
   const correctText = ruleText(correct);
@@ -37,6 +38,7 @@ export function buildRuleDay({ rng, previous }) {
   return {
     rows: previous.rows,
     previousDate: previous.date,
+    ...(previous.number !== undefined && { previousNumber: previous.number }),
     reveal: { type: prev.type, targets: prev.targets },
     options: options.map((spec) => ruleText(spec)),
     optionSpecs: options,

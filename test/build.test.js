@@ -14,7 +14,7 @@ describe('build', () => {
 
   it('ships no generator code to the browser', () => {
     const shipped = readdirSync(join(out, 'core'));
-    for (const file of ['puzzle.js', 'domains.js', 'defects.js', 'rng.js', 'schedule.js', 'audit.js', 'rules.js', 'ruleday.js', 'detectors.js']) {
+    for (const file of ['puzzle.js', 'domains.js', 'defects.js', 'schedule.js', 'audit.js', 'rules.js', 'ruleday.js', 'detectors.js']) {
       assert.ok(!shipped.includes(file), `${file} must not ship`);
     }
     assert.ok(browserModules().every((m) => existsSync(join(out, m))));
@@ -26,7 +26,20 @@ describe('build', () => {
     assert.ok(files.includes('2026-11-20.json'));
     assert.ok(!files.includes('2026-11-21.json'));
     assert.equal(result.puzzles, files.length - 1);
-    assert.deepEqual(JSON.parse(readFileSync(join(out, 'puzzles/index.json'), 'utf8')), { first: config.firstPuzzle, last: '2026-11-20' });
+    const index = JSON.parse(readFileSync(join(out, 'puzzles/index.json'), 'utf8'));
+    assert.equal(index.first, config.firstPuzzle);
+    assert.equal(index.last, '2026-11-20');
+  });
+
+  it('numbers every puzzle from 1 and maps numbers to dates', () => {
+    const { numbers } = JSON.parse(readFileSync(join(out, 'puzzles/index.json'), 'utf8'));
+    assert.equal(numbers[1], config.firstPuzzle);
+    for (const [n, date] of Object.entries(numbers)) {
+      const p = JSON.parse(readFileSync(join(out, `puzzles/${date}.json`), 'utf8'));
+      assert.equal(p.number, Number(n), date);
+      assert.equal(p.version, 2);
+    }
+    assert.equal(numbers[9], '2026-11-20');
   });
 
   it('stamps the service worker with a shell version', () => {

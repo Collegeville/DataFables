@@ -44,3 +44,17 @@ One-time setup:
 2. Under **Secrets and variables > Actions**, add a `DATAFABLES_SALT` secret with a long random value. It is mixed into every puzzle seed so the generator code alone cannot reproduce future puzzles.
 
 Set the salt before launch and never change it afterwards: changing it changes every puzzle, past ones included, and breaks players' archives and history.
+
+## Puzzle numbers and published puzzles
+
+Each puzzle file carries an integer `number` (DataFables #1 is 2026-11-12), and `puzzles/index.json` maps numbers to dates so `?n=47` works. The app never computes numbers from dates.
+
+Puzzles that are already published must never change, because players have saved guesses and history against them. A generator change that would alter output is switched on by date in `datafables.config.json` (for example `columnWideFormatFrom`), and `test/fixtures/published-v1.json` fails the build if any earlier date's table or answer moves. When you add such a feature, set its start date after the day the change ships.
+
+## Answers and graded use
+
+The answer to each puzzle ships inside its file, lightly obfuscated (XOR with a key from the date and number, then base64). That only stops casual peeking: anyone who reads the code can decode it. Fine for a daily habit game; any graded classroom use would need answers checked on a server instead.
+
+## Player data
+
+Everything a player has is in their browser's local storage: history, in-progress games and settings. `site/core/migrate.js` upgrades stored data one schema version at a time at startup; every future storage change belongs there as one new step. It never renames or clears an existing key and keeps a backup copy before writing. Players can export and import their stats from the Help page.
