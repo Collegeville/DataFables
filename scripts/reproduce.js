@@ -82,9 +82,10 @@ async function checkLive(base, sample, strict, salt, config) {
   }
   const targets = [
     ...spread(Object.entries(index?.numbers ?? {}), sample).map(([n, date]) => ({ label: `#${n} (${date})`, path: `puzzles/${date}.json`, build: () => generateDay(date, { salt, number: Number(n), config }) })),
-    ...spread(Array.from({ length: unlimited?.count ?? 0 }, (_, i) => i + 1), sample).map((n) => ({ label: `U-${n}`, path: `puzzles/unlimited/U-${n}.json`, build: () => generateUnlimited(n, { salt, config }) })),
+    ...spread(Array.from({ length: unlimited?.count ?? 0 }, (_, i) => i + 1), sample).map((n) => ({ label: `U-${n}`, path: `puzzles/unlimited/U-${n}.json`, build: () => generateUnlimited(n, { salt, config }), retired: n <= (config.unlimitedV1RetiredThrough ?? 0) })),
   ];
   let failures = 0;
+  let replaced = 0;
   for (const t of targets) {
     let published;
     try {
@@ -95,13 +96,20 @@ async function checkLive(base, sample, strict, salt, config) {
       continue;
     }
     if (!published) continue;
-    const problems = diffPublished(t.build(), published);
+    const rebuilt = t.build();
+    if (t.retired && (published.generatorVersion ?? 1) < (rebuilt.generatorVersion ?? 1)) {
+      console.log(`${t.label}: live copy is the retired version ${published.generatorVersion ?? 1}; this deploy replaces it`);
+      replaced++;
+      continue;
+    }
+    const problems = diffPublished(rebuilt, published);
     if (problems.length) {
       failures++;
       console.error(`CHANGED ${t.label}: ${problems.join('; ')}`);
     }
   }
-  console.log(`Reproducibility: ${targets.length - failures} of ${targets.length} sampled puzzles rebuild exactly.`);
+  const checked = targets.length - replaced;
+  console.log(`Reproducibility: ${checked - failures} of ${checked} sampled puzzles rebuild exactly${replaced ? ` (${replaced} retired copies being replaced)` : ''}.`);
   return failures ? 1 : 0;
 }
 

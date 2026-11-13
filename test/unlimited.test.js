@@ -75,19 +75,27 @@ describe('Unlimited puzzles', () => {
 });
 
 describe('stored Unlimited puzzles never change', () => {
-  // Players share ?u= links and keep history against these, so a snapshot pins them.
-  const fixtureUrl = new URL('./fixtures/unlimited-v1.json', import.meta.url);
-  const snapshot = (n) => {
-    const p = generateUnlimited(n);
+  // Players share ?u= links and keep history against these, so snapshots pin them.
+  // unlimited-v1.json pins the retired version 1 pool (U-1 to U-500 as first published);
+  // unlimited-v2.json pins the live pool, which reissued U-1 to U-500 with generator version 2.
+  const liveConfig = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+  const snapshot = (n, config) => {
+    const p = generateUnlimited(n, { config });
     return { rows: p.rows, domain: p.domain, tier: p.tier, answer: decodePuzzleAnswer(p) };
   };
   const sample = [1, 2, 3, 4, 5, 6, 17, 42, 99, 100, 250, 312, 499, 500];
 
-  it('match the snapshot', () => {
-    assert.ok(existsSync(fixtureUrl), 'test/fixtures/unlimited-v1.json is missing');
-    const fixture = JSON.parse(readFileSync(fixtureUrl, 'utf8'));
-    for (const n of sample) assert.deepEqual(snapshot(n), fixture[n], `U-${n} changed`);
-  });
+  for (const [name, config, numbers] of [
+    ['unlimited-v1.json', {}, sample],
+    ['unlimited-v2.json', liveConfig, [...sample, 501, 777, 1000]],
+  ]) {
+    it(`match ${name}`, () => {
+      const fixtureUrl = new URL(`./fixtures/${name}`, import.meta.url);
+      assert.ok(existsSync(fixtureUrl), `test/fixtures/${name} is missing`);
+      const fixture = JSON.parse(readFileSync(fixtureUrl, 'utf8'));
+      for (const n of numbers) assert.deepEqual(snapshot(n, config), fixture[n], `U-${n} changed`);
+    });
+  }
 });
 
 const rec = (number, solved, minute) => ({

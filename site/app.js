@@ -910,7 +910,7 @@ function closeSheet() {
 
 function submit(guess) {
   guesses.push(guess);
-  saveGame(gameKey(), { guesses, scored });
+  saveGame(gameKey(), { guesses, scored, ...(isUnlimited() && { generatorVersion: puzzle.generatorVersion ?? 1 }) });
   returnFocus = null;
   const finished = status() !== 'playing';
   revealNow = finished;
@@ -1112,8 +1112,11 @@ async function startUnlimited({ next = false } = {}) {
   tables = [file];
   puzzle = file;
   answer = decodePuzzleAnswer(file);
+  // U-1 to U-500 were reissued with generator version 2; guesses saved against an older table
+  // no longer point at the same rows, so that puzzle starts fresh (the stored game is left alone).
   const saved = loadGame(unlimitedKey(number));
-  guesses = saved?.guesses ?? [];
+  const sameTable = (saved?.generatorVersion ?? 1) === (file.generatorVersion ?? 1);
+  guesses = sameTable ? saved?.guesses ?? [] : [];
   scored = false;
   selection = null;
   loadedKind = 'unlimited';
