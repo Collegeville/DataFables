@@ -14,7 +14,7 @@ describe('build', () => {
 
   it('ships no generator code to the browser', () => {
     const shipped = readdirSync(join(out, 'core'));
-    for (const file of ['puzzle.js', 'domains.js', 'defects.js', 'schedule.js', 'audit.js', 'rules.js', 'ruleday.js', 'detectors.js']) {
+    for (const file of ['puzzle.js', 'domains.js', 'defects.js', 'schedule.js', 'audit.js', 'rules.js', 'ruleday.js', 'detectors.js', 'checks.js', 'phrasing.js']) {
       assert.ok(!shipped.includes(file), `${file} must not ship`);
     }
     assert.ok(browserModules().every((m) => existsSync(join(out, m))));

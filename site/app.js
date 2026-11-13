@@ -13,8 +13,8 @@ import {
 import { exportData, mergeData, parseImport } from './core/transfer.js';
 import { isUnlimitedRecord, pickNext, runs, tierForRun, unlimitedKey } from './core/unlimited.js';
 import {
-  hasSeenIntro, loadGame, loadHistory, loadSettings, markIntroSeen, readAll, runMigrations,
-  saveGame, saveRecord, saveSettings, writeAll,
+  clearCalibration, hasSeenIntro, loadCalibration, loadGame, loadHistory, loadSettings, logCalibration, markIntroSeen,
+  readAll, runMigrations, saveGame, saveRecord, saveSettings, writeAll,
 } from './store.js';
 
 const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
@@ -97,7 +97,21 @@ function setDone() {
 function recordIfDone() {
   const s = status();
   if (s === 'playing') return;
-  const { classCode } = loadSettings();
+  const { classCode, calibrate } = loadSettings();
+  if (calibrate) {
+    logCalibration(gameKey(), {
+      puzzle: puzzleTag(puzzle) || date,
+      mode: puzzle.mode,
+      generatorVersion: puzzle.generatorVersion ?? 1,
+      knobs: puzzle.knobs ?? null,
+      difficulty: puzzle.difficulty,
+      tier: puzzle.tier ?? null,
+      solved: s === 'won',
+      guesses: guesses.length,
+      max: limit(),
+      at: new Date().toISOString(),
+    });
+  }
   if (isUnlimited()) {
     // Unlimited never counts toward the daily streak or points (scored: false); it feeds skill stats.
     saveRecord({
@@ -610,6 +624,35 @@ function renderHelp() {
         },
       }, 'Clear class code'),
     ],
+    h('h3', { class: 'section' }, 'Difficulty log'),
+    h('label', { class: 'toggle' },
+      h('input', {
+        type: 'checkbox',
+        checked: settings.calibrate,
+        onchange: (e) => {
+          saveSettings({ ...loadSettings(), calibrate: e.currentTarget.checked });
+          renderHelp();
+        },
+      }),
+      ' Keep a private log of how many guesses each puzzle took'),
+    h('p', { class: 'hint' }, 'It records each finished table with its size and difficulty settings, to help tune future puzzles. ',
+      'It stays on this device and is never sent anywhere; download it only if you choose to share it.'),
+    (settings.calibrate || Object.keys(loadCalibration()).length > 0) && h('div', { class: 'share-buttons' },
+      h('button', {
+        type: 'button',
+        class: 'secondary',
+        onclick: () => download(`datafables-difficulty-log-${today}.json`, JSON.stringify({
+          format: 'datafables-difficulty-log', exportedAt: new Date().toISOString(), tables: Object.values(loadCalibration()),
+        }, null, 2), 'application/json'),
+      }, `Download log (${Object.keys(loadCalibration()).length})`),
+      h('button', {
+        type: 'button',
+        class: 'secondary',
+        onclick: () => {
+          clearCalibration();
+          renderHelp();
+        },
+      }, 'Clear log')),
     h('h3', { class: 'section' }, 'Your data'),
     h('p', {}, 'Streaks and stats stay on this device. Nothing is sent anywhere, and there is no account.'),
     h('p', {}, 'Export your stats to keep a backup or move to another device. Importing merges by date and never replaces a solved day with an unsolved one.'),
@@ -867,7 +910,7 @@ function closeSheet() {
 
 function submit(guess) {
   guesses.push(guess);
-  saveGame(gameKey(), { guesses, scored });
+  saveGame(gameKey(), { guesses, scored, ...(isUnlimited() && { generatorVersion: puzzle.generatorVersion ?? 1 }) });
   returnFocus = null;
   const finished = status() !== 'playing';
   revealNow = finished;
@@ -1069,8 +1112,11 @@ async function startUnlimited({ next = false } = {}) {
   tables = [file];
   puzzle = file;
   answer = decodePuzzleAnswer(file);
+  // U-1 to U-500 were reissued with generator version 2; guesses saved against an older table
+  // no longer point at the same rows, so that puzzle starts fresh (the stored game is left alone).
   const saved = loadGame(unlimitedKey(number));
-  guesses = saved?.guesses ?? [];
+  const sameTable = (saved?.generatorVersion ?? 1) === (file.generatorVersion ?? 1);
+  guesses = sameTable ? saved?.guesses ?? [] : [];
   scored = false;
   selection = null;
   loadedKind = 'unlimited';

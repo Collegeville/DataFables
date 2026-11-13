@@ -5,8 +5,9 @@ import { decodePuzzleAnswer } from '../site/core/answer.js';
 import { addDays, dayNumber, fromDayNumber } from '../site/core/dates.js';
 import { DEFECT_TYPES } from '../site/core/defect-types.js';
 import { detectAll } from '../site/core/detectors.js';
-import { DOMAINS } from '../site/core/domains.js';
+import { DOMAINS, domainOf } from '../site/core/domains.js';
 import { generateDay, generatePuzzle, generateSet, puzzleNumber } from '../site/core/puzzle.js';
+import { QUIET_RULE_MORALS } from '../site/core/phrasing.js';
 import { applyRule, overlaps, ruleText } from '../site/core/rules.js';
 import { SET_CYCLE_DAYS, planSetForDate } from '../site/core/schedule.js';
 import {
@@ -44,7 +45,7 @@ describe('daily set files', () => {
       assert.equal(rule.previousDate, d);
       assert.deepEqual(rule.reveal, { type: findAnswer.type, targets: findAnswer.targets });
       if (findAnswer.type === 'clean') {
-        assert.equal(ruleAnswer.rule, 'A good rule stays quiet on good data.');
+        assert.ok(QUIET_RULE_MORALS.includes(ruleAnswer.rule), ruleAnswer.rule);
       } else {
         assert.equal(rule.options[ruleAnswer.correct], ruleText(findAnswer.ruleSpec));
       }
@@ -55,7 +56,7 @@ describe('daily set files', () => {
     for (const d of setDates) {
       const { tables: [find] } = generateSet(d, { config });
       const answer = decodePuzzleAnswer(find);
-      const findings = detectAll(DOMAINS[find.domain], find.rows);
+      const findings = detectAll(domainOf(find), find.rows);
       if (answer.type === 'clean') assert.deepEqual(findings, [], d);
       else assert.equal(findings.length, 1, d);
     }

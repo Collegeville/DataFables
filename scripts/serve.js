@@ -46,7 +46,7 @@ createServer(async (req, res) => {
   const unlimitedMatch = /^\/puzzles\/unlimited\/U-(\d+)\.json$/.exec(pathname);
   if (unlimitedMatch && Number(unlimitedMatch[1]) >= 1 && Number(unlimitedMatch[1]) <= (config.unlimitedPoolSize ?? 0)) {
     res.writeHead(200, { 'content-type': TYPES['.json'] });
-    res.end(JSON.stringify(generateUnlimited(Number(unlimitedMatch[1]), { salt })));
+    res.end(JSON.stringify(generateUnlimited(Number(unlimitedMatch[1]), { salt, config })));
     return;
   }
   const puzzleMatch = /^\/puzzles\/(\d{4}-\d{2}-\d{2})\.json$/.exec(pathname);
