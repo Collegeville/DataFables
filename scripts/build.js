@@ -8,7 +8,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { addDays, dayNumber, isValidIsoDate } from '../site/core/dates.js';
-import { generatePuzzle, puzzleNumber } from '../site/core/puzzle.js';
+import { generateDay, puzzleNumber } from '../site/core/puzzle.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const SITE = join(ROOT, 'site');
@@ -72,7 +72,7 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
   const numbers = {};
   for (let d = config.firstPuzzle; dayNumber(d) <= dayNumber(day); d = addDays(d, 1)) {
     const number = puzzleNumber(d, config.firstPuzzle);
-    writeFileSync(join(puzzleDir, `${d}.json`), JSON.stringify(generatePuzzle(d, { salt, number, config })));
+    writeFileSync(join(puzzleDir, `${d}.json`), JSON.stringify(generateDay(d, { salt, number, config })));
     numbers[number] = d;
   }
   writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day, numbers }));

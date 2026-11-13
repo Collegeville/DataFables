@@ -18,6 +18,7 @@ const SHELL = [
   'core/ics.js',
   'core/locate.js',
   'core/migrate.js',
+  'core/sets.js',
   'core/stats.js',
   'core/transfer.js',
   'manifest.webmanifest',

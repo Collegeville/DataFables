@@ -1,19 +1,26 @@
 # DataFables
 
-A daily data-cleaning puzzle. Each day brings one small table: find the one thing that is wrong, or decide that nothing is. Short daily reps build the instinct needed to judge a machine's cleaning.
+A daily data-cleaning puzzle. Each day brings a small set of tables: find what is wrong (or decide that nothing is), audit a cleaning script, and pick the rule that would have caught the problem. Short daily reps build the instinct needed to judge a machine's cleaning.
 
 The full design is in [docs/SPEC.md](docs/SPEC.md).
 
-## Puzzle types
+## Daily sets
 
-| Day | What the player does |
+From `dailySetFrom` in `datafables.config.json` (2026-12-01), each date publishes three tables played in order, labeled #47a, #47b, #47c:
+
+| Table | What the player does |
 | --- | --- |
-| Find | Locate one defect (duplicate row, format inconsistency, sentinel value, out-of-range value, referential break) and name its type. 4 guesses. |
-| Clean | Same table view, but nothing is wrong; the answer is "Data is clean". |
-| Audit | A cleaning script changed the table; find its one wrong decision. 2 guesses. |
-| Rule | Pick the validation rule that would have caught yesterday's defect. 2 guesses. |
+| a. Find | Locate one defect (duplicate row, format inconsistency, sentinel value, out-of-range value, referential break) and name its type, or answer "Data is clean". 4 guesses. |
+| b. Audit | A cleaning script changed a table; find its one wrong decision. 2 guesses. |
+| c. Rule | Back to table a: pick the validation rule that would have caught its defect. If table a was clean, pick the one rule that would not flag any of its good data. 2 guesses. |
 
-Every 8-day cycle contains each type once, in a date-seeded order. This is a placeholder until a semester-aware schedule replaces `site/core/schedule.js`.
+Each table unlocks when the previous one is finished. A day counts toward the streak when all three tables are played, solved or not; points count solves. Days from before daily sets keep the rule they had: a solved puzzle counts.
+
+Table a's answer cycles through every defect type plus one clean table per six days, in a date-seeded order. This is a placeholder until a semester-aware schedule replaces `planSetForDate` in `site/core/schedule.js`.
+
+Before `dailySetFrom`, each date has a single table (find, clean, audit or rule) on an 8-day cycle; those files never change.
+
+An instructor can share a link with `?class=CODE`. The code is stored on the player's device, tagged onto their results, shown on Stats and included in exported stats. Players clear it on the Help page. Nothing is sent to a server.
 
 ## Development
 
@@ -49,7 +56,7 @@ Set the salt before launch and never change it afterwards: changing it changes e
 
 Each puzzle file carries an integer `number` (DataFables #1 is 2026-11-12), and `puzzles/index.json` maps numbers to dates so `?n=47` works. The app never computes numbers from dates.
 
-Puzzles that are already published must never change, because players have saved guesses and history against them. A generator change that would alter output is switched on by date in `datafables.config.json` (for example `columnWideFormatFrom`), and `test/fixtures/published-v1.json` fails the build if any earlier date's table or answer moves. When you add such a feature, set its start date after the day the change ships.
+Puzzles that are already published must never change, because players have saved guesses and history against them. A generator change that would alter output is switched on by date in `datafables.config.json` (for example `columnWideFormatFrom` and `dailySetFrom`), and `test/fixtures/published-v1.json` fails the build if any earlier date's table or answer moves. When you add such a feature, set its start date after the day the change ships.
 
 ## Answers and graded use
 

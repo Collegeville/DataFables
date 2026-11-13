@@ -1,4 +1,5 @@
 import { KEYS, SCHEMA_VERSION, migrateStorage, readData, writeData } from './core/migrate.js';
+import { recordKey } from './core/sets.js';
 
 // localStorage can be missing or throw (private mode, blocked storage); the game still works for the visit.
 const storage = {
@@ -40,18 +41,20 @@ export function runMigrations() {
 export const hasSeenIntro = () => read(KEYS.introSeen, false);
 export const markIntroSeen = () => write(KEYS.introSeen, true);
 
-export const loadGame = (date) => read(`${KEYS.gamePrefix}${date}`, null);
-export const saveGame = (date, game) => write(`${KEYS.gamePrefix}${date}`, { ...game, schemaVersion: SCHEMA_VERSION });
+// `key` is a date for single-table days or "date/slot" for daily-set tables (see core/sets.js).
+export const loadGame = (key) => read(`${KEYS.gamePrefix}${key}`, null);
+export const saveGame = (key, game) => write(`${KEYS.gamePrefix}${key}`, { ...game, schemaVersion: SCHEMA_VERSION });
 export const loadHistory = () => read(KEYS.history, {});
 
 export function saveRecord(record) {
   const history = loadHistory();
-  if (history[record.date]) return;
-  history[record.date] = { ...record, schemaVersion: SCHEMA_VERSION };
+  const key = recordKey(record.date, record.slot);
+  if (history[key]) return;
+  history[key] = { ...record, schemaVersion: SCHEMA_VERSION };
   write(KEYS.history, history);
 }
 
-const DEFAULT_SETTINGS = { sound: false };
+const DEFAULT_SETTINGS = { sound: false, classCode: null };
 export const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) });
 export const saveSettings = (settings) => write(KEYS.settings, settings);
 

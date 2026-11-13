@@ -11,9 +11,72 @@ function describe(previous, targets) {
   return `row ${t.row + 1}'s ${previous.columns[t.col]} (${previous.rows[t.row][t.col]})`;
 }
 
-// Builds a rule-day puzzle from a find-mode puzzle (normally yesterday's).
+const linkTo = (previous) => ({
+  previousDate: previous.date,
+  ...(previous.number !== undefined && { previousNumber: previous.number }),
+  ...(previous.slot && { previousSlot: previous.slot }),
+});
+
+// Rules that sound reasonable but fire on this clean table's good data.
+function overStrictRules(domain, rows) {
+  const out = [];
+  domain.columns.forEach((col, c) => {
+    const values = rows.map((r) => r[c]);
+    if (col.kind === 'category' || col.kind === 'name') {
+      out.push({ kind: 'unique', col: col.name });
+    }
+    if (col.kind === 'category') {
+      const present = [...new Set(values)];
+      if (present.length >= 2) out.push({ kind: 'oneOf', col: col.name, values: col.values.filter((v) => v !== present[0]) });
+    }
+    if (col.kind === 'int' || col.kind === 'decimal') {
+      const nums = values.filter((v) => v !== '').map(Number).sort((a, b) => a - b);
+      const [lo, hi] = col.valid;
+      out.push({ kind: 'range', col: col.name, lo, hi: nums[nums.length - 2] });
+      out.push({ kind: 'range', col: col.name, lo: nums[1], hi });
+    }
+    if (col.kind === 'ref' && col.optional) out.push({ kind: 'notBlank', col: col.name });
+  });
+  return out;
+}
+
+// When the find table was clean there is no defect to catch, so the question becomes:
+// which rule can run on this table without flagging good data?
+function buildCleanRuleDay({ rng, previous }) {
+  const domain = DOMAINS[previous.domain];
+  const flags = (spec) => applyRule(spec, previous.columns, previous.rows).length;
+  const quiet = rulePool(domain).filter((s) => flags(s) === 0);
+  const seen = new Set();
+  const noisy = rng.shuffle(overStrictRules(domain, previous.rows)).filter((spec) => {
+    const text = ruleText(spec);
+    if (seen.has(text) || flags(spec) === 0) return false;
+    seen.add(text);
+    return true;
+  });
+  if (quiet.length === 0 || noisy.length < OPTIONS - 1) throw new Error('Not enough rules for a clean rule day');
+  const correct = rng.pick(quiet);
+  const options = rng.shuffle([correct, ...noisy.slice(0, OPTIONS - 1)]);
+  return {
+    rows: previous.rows,
+    ...linkTo(previous),
+    reveal: { type: 'clean', targets: [] },
+    options: options.map((spec) => ruleText(spec)),
+    optionSpecs: options,
+    answer: {
+      type: 'rule',
+      correct: options.indexOf(correct),
+      explanation:
+        `"${ruleText(correct)}" passes every row of this clean table. Each of the other three would have flagged good data. ` +
+        'A rule that fires on clean data teaches people to ignore its alarms.',
+      rule: 'A good rule stays quiet on good data.',
+    },
+  };
+}
+
+// Builds a rule puzzle from a find puzzle: yesterday's on single-table days, or table a of a daily set.
 export function buildRuleDay({ rng, previous }) {
   const prev = decodePuzzleAnswer(previous);
+  if (prev.type === 'clean' && previous.slot) return buildCleanRuleDay({ rng, previous });
   if (!prev.ruleSpec) throw new Error(`Rule day needs a defect day before it; ${previous.date} has none`);
   const correct = prev.ruleSpec;
   const correctText = ruleText(correct);
@@ -37,8 +100,7 @@ export function buildRuleDay({ rng, previous }) {
   const options = rng.shuffle([correct, ...distractors]);
   return {
     rows: previous.rows,
-    previousDate: previous.date,
-    ...(previous.number !== undefined && { previousNumber: previous.number }),
+    ...linkTo(previous),
     reveal: { type: prev.type, targets: prev.targets },
     options: options.map((spec) => ruleText(spec)),
     optionSpecs: options,

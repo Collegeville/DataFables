@@ -1,10 +1,12 @@
 import { addDays, dayNumber } from './dates.js';
 import { ALL_ANSWER_TYPES } from './defect-types.js';
+import { SET_SLOTS, SLOT_LABELS, SLOT_LETTERS } from './sets.js';
 
-// A record is written once per finished game:
-// { date, mode, category, solved, guesses, max, difficulty, scored }
-// `category` is the answer type on find days, or 'audit' / 'rule'.
-// `scored` is true only for a puzzle finished as that day's puzzle (not from the archive).
+// A record is written once per finished table:
+// { date, mode, category, solved, guesses, max, difficulty, scored, slot?, number?, classCode? }
+// `category` is the answer type on find tables, or 'audit' / 'rule'.
+// `scored` is true only for a table finished as that day's puzzle (not from the archive).
+// `slot` exists only on daily-set tables; records without it come from single-table days.
 
 export const CATEGORY_LABELS = {
   ...Object.fromEntries(ALL_ANSWER_TYPES.map((t) => [t.id, t.label])),
@@ -17,14 +19,34 @@ export function points(record) {
   return record.solved ? (record.max - record.guesses + 1) * (record.difficulty ?? 2) : 0;
 }
 
-const scoredSolved = (records) => new Set(records.filter((r) => r.scored && r.solved).map((r) => r.date));
+// Days that keep a streak going. A daily set counts once all three tables were played that day,
+// solved or not. A single-table day (no slot) counts exactly as it always did: solved that day.
+export function streakDays(records) {
+  const slotsByDate = new Map();
+  const days = new Set();
+  for (const r of records) {
+    if (!r.scored) continue;
+    if (!r.slot) {
+      if (r.solved) days.add(r.date);
+      continue;
+    }
+    const slots = slotsByDate.get(r.date) ?? new Set();
+    slots.add(r.slot);
+    slotsByDate.set(r.date, slots);
+  }
+  for (const [date, slots] of slotsByDate) if (SET_SLOTS.every((s) => slots.has(s))) days.add(date);
+  return days;
+}
 
-// Today's puzzle still counts as pending, so an unplayed today does not break the streak.
+export const setsCompleted = (records) => [...streakDays(records)]
+  .filter((date) => records.some((r) => r.date === date && r.slot)).length;
+
+// Today still counts as pending, so an unfinished today does not break the streak.
 export function currentStreak(records, today) {
-  const solved = scoredSolved(records);
-  let day = solved.has(today) ? today : addDays(today, -1);
+  const counted = streakDays(records);
+  let day = counted.has(today) ? today : addDays(today, -1);
   let streak = 0;
-  while (solved.has(day)) {
+  while (counted.has(day)) {
     streak++;
     day = addDays(day, -1);
   }
@@ -32,7 +54,7 @@ export function currentStreak(records, today) {
 }
 
 export function maxStreak(records) {
-  const days = [...scoredSolved(records)].map(dayNumber).sort((a, b) => a - b);
+  const days = [...streakDays(records)].map(dayNumber).sort((a, b) => a - b);
   let best = 0;
   let run = 0;
   days.forEach((d, i) => {
@@ -54,6 +76,7 @@ export function summary(records, today) {
     currentStreak: currentStreak(records, today),
     maxStreak: maxStreak(records),
     points: scored.reduce((sum, r) => sum + points(r), 0),
+    setsCompleted: setsCompleted(records),
     distribution,
   };
 }
@@ -90,6 +113,7 @@ export function weekly(records, today) {
     played: scored.length,
     solved: scored.filter((r) => r.solved).length,
     practice: week.length - scored.length,
+    setsCompleted: setsCompleted(week),
     ...strengths(week),
   };
 }
@@ -101,17 +125,41 @@ function describeResult(mode, result) {
   return result.solved ? 'right' : 'wrong';
 }
 
-export const puzzleName = (puzzle) => (Number.isInteger(puzzle.number) ? `DataFables #${puzzle.number}` : 'DataFables');
+// "#47" for a single-table day; "#47a" for the first table of a daily set.
+export function puzzleTag(puzzle) {
+  if (!Number.isInteger(puzzle.number)) return '';
+  return `#${puzzle.number}${puzzle.slot ? SLOT_LETTERS[puzzle.slot] : ''}`;
+}
+
+export const puzzleName = (puzzle) => (puzzleTag(puzzle) ? `DataFables ${puzzleTag(puzzle)}` : 'DataFables');
+
+function shortDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
 
 // Spoiler-free by construction: only per-guess signals, never locations, values or type names.
 export function shareText({ puzzle, results, solved, max, streak, scored, url }) {
-  const [y, m, d] = puzzle.date.split('-').map(Number);
-  const dateLabel = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const dateLabel = shortDate(puzzle.date);
   const lines = [
     `${puzzleName(puzzle)} · ${dateLabel} · ${MODE_LABELS[puzzle.mode] ?? 'Find day'}${scored ? '' : ' (practice)'}`,
     solved ? `Solved in ${results.length}/${max}` : `Not solved (${max}/${max})`,
     ...results.map((r, i) => `  guess ${i + 1}: ${describeResult(puzzle.mode, r)}`),
   ];
+  if (scored) lines.push(`Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`);
+  if (url) lines.push(url);
+  return lines.join('\n');
+}
+
+// One header line, one line per table, then the streak. `tables` is [{ slot, solved, guesses, max }].
+export function setShareText({ date, number, tables, streak, scored, url }) {
+  const name = Number.isInteger(number) ? `DataFables #${number}` : 'DataFables';
+  const lines = [`${name} · ${shortDate(date)} · Daily set${scored ? '' : ' (practice)'}`];
+  for (const t of tables) {
+    const tag = Number.isInteger(number) ? `${number}${SLOT_LETTERS[t.slot]}` : SLOT_LETTERS[t.slot];
+    const result = t.solved ? `solved in ${t.guesses}/${t.max}` : `missed (${t.max}/${t.max})`;
+    lines.push(`  ${tag.padEnd(4)} ${SLOT_LABELS[t.slot].padEnd(5)}  ${result}`);
+  }
   if (scored) lines.push(`Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`);
   if (url) lines.push(url);
   return lines.join('\n');

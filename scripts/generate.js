@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { addDays, dayNumber, isValidIsoDate } from '../site/core/dates.js';
-import { generatePuzzle, puzzleNumber } from '../site/core/puzzle.js';
+import { generateDay, puzzleNumber } from '../site/core/puzzle.js';
 import { loadConfig } from './build.js';
 
 const { values } = parseArgs({
@@ -35,7 +35,7 @@ const config = loadConfig();
 mkdirSync(values.out, { recursive: true });
 let count = 0;
 for (let d = from; dayNumber(d) <= dayNumber(to); d = addDays(d, 1)) {
-  const puzzle = generatePuzzle(d, { salt, number: puzzleNumber(d, config.firstPuzzle), config });
+  const puzzle = generateDay(d, { salt, number: puzzleNumber(d, config.firstPuzzle), config });
   writeFileSync(join(values.out, `${d}.json`), `${JSON.stringify(puzzle, null, 2)}\n`);
   count++;
 }

@@ -498,6 +498,40 @@ td.answer.reveal, tr.answer-row.reveal td { animation: reveal-pulse 600ms ease-o
 
 .archive-number { margin-right: 8px; }
 
+/* Daily set progress in the tab bar. State is carried by glyph and label, not color alone. */
+.tabs { align-items: center; }
+.set-steps { display: flex; gap: 6px; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 44px;
+  min-height: 36px;
+  justify-content: center;
+  padding: 4px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 0.85rem/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.step-letter { text-transform: lowercase; }
+.step.solved { border-color: var(--accent); color: var(--ink); }
+.step.solved .step-glyph { color: var(--accent); }
+.step.missed { border-color: var(--answer); color: var(--ink); }
+.step.missed .step-glyph { color: var(--answer); }
+.step.current { border-color: var(--ink); color: var(--ink); }
+.step.viewing { background: var(--accent-soft); }
+.step:disabled { cursor: default; opacity: 0.5; border-style: dashed; }
+
+.result { flex-wrap: wrap; }
+.result-body { flex: 1 1 200px; }
+.next-table { margin-left: auto; }
+
+.class-code, .rules-of-play { font-size: 0.9rem; }
+.rules-of-play { color: var(--muted); }
+
 .update-notice {
   position: fixed;
   left: 50%;

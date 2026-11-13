@@ -5,7 +5,10 @@ import { gameStatus, grade, maxGuesses } from './core/grade.js';
 import { reminderIcs } from './core/ics.js';
 import { numberForDate, resolveRequest } from './core/locate.js';
 import {
-  CATEGORY_LABELS, byCategory, currentStreak, puzzleName, shareText, strengths, summary, weekly,
+  SET_SLOTS, SLOT_LABELS, SLOT_LETTERS, nextSlot, parseClassCode, recordKey, setProgress, slotFromLetter,
+} from './core/sets.js';
+import {
+  CATEGORY_LABELS, byCategory, currentStreak, puzzleName, puzzleTag, setShareText, shareText, strengths, summary, weekly,
 } from './core/stats.js';
 import { exportData, mergeData, parseImport } from './core/transfer.js';
 import {
@@ -16,7 +19,8 @@ import {
 const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
 const ARCHIVE_DAYS = 60;
 const REMINDER_TIME = '08:00';
-const SUPPORTED_PUZZLE_VERSION = 2;
+// Single-table files are version 1 or 2; daily-set files are version 3.
+const SUPPORTED_PUZZLE_VERSION = 3;
 const SITE_URL = `${location.origin}${location.pathname}`;
 const REPO_URL = 'https://github.com/Collegeville/DataFables';
 
@@ -33,6 +37,9 @@ const pips = document.getElementById('pips');
 let date = null;
 let isPractice = false;
 let requestError = null;
+let day = null;
+let tables = [];
+let isSet = false;
 let puzzle;
 let answer;
 let guesses = [];
@@ -69,13 +76,26 @@ function loadIndex() {
 }
 
 const categoryOf = (p, a) => (p.mode === 'find' ? a.type : p.mode);
+const gameKey = () => recordKey(date, puzzle.slot);
+
+// Finished tables of the loaded set, from history: slot -> { solved }.
+function setDone() {
+  const history = loadHistory();
+  return Object.fromEntries(SET_SLOTS.flatMap((slot) => {
+    const r = history[recordKey(date, slot)];
+    return r ? [[slot, { solved: r.solved }]] : [];
+  }));
+}
 
 function recordIfDone() {
   const s = status();
   if (s === 'playing') return;
+  const { classCode } = loadSettings();
   saveRecord({
     date,
     ...(Number.isInteger(puzzle.number) && { number: puzzle.number }),
+    ...(puzzle.slot && { slot: puzzle.slot }),
+    ...(classCode && { classCode }),
     mode: puzzle.mode,
     category: categoryOf(puzzle, answer),
     solved: s === 'won',
@@ -129,8 +149,9 @@ function renderPips() {
 }
 
 function puzzleHead(kicker, prompt) {
+  const where = puzzle.slot ? `Table ${SLOT_LETTERS[puzzle.slot]} of 3 · ` : '';
   return h('div', { class: 'puzzle-head' },
-    h('p', { class: 'kicker' }, kicker),
+    h('p', { class: 'kicker' }, where, kicker),
     h('h2', {}, puzzleName(puzzle)),
     h('p', {}, prompt));
 }
@@ -309,13 +330,20 @@ function renderRule(playing) {
     colClass: (c) => hl.col(c),
     cell: (r, c, value) => ({ content: blankCell(value), class: hl.cell(r, c).replace(' reveal', '') }),
   });
-  const earlier = Number.isInteger(puzzle.previousNumber)
-    ? `DataFables #${puzzle.previousNumber} (${prettyDate(puzzle.previousDate)})`
-    : prettyDate(puzzle.previousDate);
+  let prompt;
+  if (puzzle.previousSlot) {
+    const earlier = `table ${SLOT_LETTERS[puzzle.previousSlot]} (${puzzleTag({ number: puzzle.number, slot: puzzle.previousSlot })})`;
+    prompt = puzzle.reveal.type === 'clean'
+      ? `This is ${earlier} again, and it was clean. Which validation rule could you run on it without flagging good data?`
+      : `This is ${earlier} again. Its ${typeLabel(puzzle.reveal.type).toLowerCase()} is highlighted in ${describeTargets(puzzle.reveal.targets)}. Which validation rule would have caught it?`;
+  } else {
+    const earlier = Number.isInteger(puzzle.previousNumber)
+      ? `DataFables #${puzzle.previousNumber} (${prettyDate(puzzle.previousDate)})`
+      : prettyDate(puzzle.previousDate);
+    prompt = `In ${earlier} this table had a ${typeLabel(puzzle.reveal.type).toLowerCase()} in ${describeTargets(puzzle.reveal.targets)} (highlighted). Which validation rule would have caught it?`;
+  }
   return {
-    head: puzzleHead(`${puzzle.title} · Rule day`, playing
-      ? `In ${earlier} this table had a ${typeLabel(puzzle.reveal.type).toLowerCase()} in ${describeTargets(puzzle.reveal.targets)} (highlighted). Which validation rule would have caught it?`
-      : prettyDate(date)),
+    head: puzzleHead(`${puzzle.title} · Rule`, playing ? prompt : prettyDate(date)),
     table,
     rest: [choiceForm({
       legend: 'Candidate rules',
@@ -329,13 +357,16 @@ function renderRule(playing) {
 
 function resultBanner() {
   const won = status() === 'won';
+  const next = isSet && nextSlot(puzzle.slot);
   return h('section', { class: `result ${won ? 'won' : 'lost'}`, role: 'status', 'aria-live': 'polite', tabindex: '-1' },
     h('span', { class: 'result-icon', 'aria-hidden': 'true' }, won ? '✓' : '✗'),
-    h('div', {},
+    h('div', { class: 'result-body' },
       h('p', { class: 'result-verdict' }, won ? 'Solved' : 'Missed', h('span', { class: 'result-count' }, ` · ${guesses.length} of ${limit()}`)),
       h('p', { class: 'result-sub' }, won
         ? `${puzzleName(puzzle)} is done. The answer is highlighted in the table.`
-        : `Out of guesses on ${puzzleName(puzzle)}. The answer is highlighted in the table.`)));
+        : `Out of guesses on ${puzzleName(puzzle)}. The answer is highlighted in the table.`)),
+    next && h('button', { type: 'button', class: 'primary next-table', onclick: () => goToTable(next) },
+      `Next table: ${SLOT_LETTERS[next]} →`));
 }
 
 function playSolveSound() {
@@ -401,17 +432,29 @@ async function copyText(text, button) {
   }
 }
 
-function renderShare() {
-  const streak = currentStreak(Object.values(loadHistory()), today);
-  const text = shareText({
-    puzzle,
-    results: results(),
-    solved: status() === 'won',
-    max: limit(),
-    streak,
-    scored,
-    url: SITE_URL,
+function setShareInput() {
+  const history = loadHistory();
+  return SET_SLOTS.map((slot) => {
+    const r = history[recordKey(date, slot)];
+    return { slot, solved: r.solved, guesses: r.guesses, max: r.max };
   });
+}
+
+function renderShare() {
+  // A daily set is shared once, after its last table.
+  if (isSet && !setProgress(setDone()).complete) return null;
+  const streak = currentStreak(Object.values(loadHistory()), today);
+  const text = isSet
+    ? setShareText({ date, number: day.number, tables: setShareInput(), streak, scored, url: SITE_URL })
+    : shareText({
+      puzzle,
+      results: results(),
+      solved: status() === 'won',
+      max: limit(),
+      streak,
+      scored,
+      url: SITE_URL,
+    });
   const copyBtn = h('button', { type: 'button', class: 'primary', onclick: (e) => copyText(text, e.currentTarget) }, 'Copy result');
   return h('section', { class: 'share', 'aria-label': 'Share your result' },
     scored && h('p', { class: 'streak' }, `Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`),
@@ -453,8 +496,10 @@ function helpContent() {
         typeMark('right'), ' right, ', typeMark('close'), ' same family, ', typeMark('wrong'), ' wrong).'),
       h('li', {}, 'Families: ', h('em', {}, 'values'), ' (sentinel, out of range), ', h('em', {}, 'rows and keys'),
         ' (duplicate row, referential break), and ', h('em', {}, 'formatting'), '.'),
-      h('li', {}, h('strong', {}, 'Audit days:'), ' a cleaning script already changed the table. Find its one bad decision.'),
-      h('li', {}, h('strong', {}, 'Rule days:'), " pick the validation rule that would have caught yesterday's problem.")),
+      h('li', {}, h('strong', {}, 'Audit tables:'), ' a cleaning script already changed the table. Find its one bad decision.'),
+      h('li', {}, h('strong', {}, 'Rule tables:'), ' pick the validation rule that would have caught the problem you just saw.'),
+      h('li', {}, h('strong', {}, 'Daily sets:'), ' three tables played in order, a (find), b (audit), c (rule). ',
+        'Table c returns to table a, so together they tell one small story. Play all three to keep your streak.')),
     h('p', { class: 'purpose' }, PURPOSE),
   ];
 }
@@ -516,6 +561,21 @@ function renderHelp() {
         onchange: (e) => saveSettings({ ...loadSettings(), sound: e.currentTarget.checked }),
       }),
       ' Play a short sound when I solve a puzzle'),
+    settings.classCode && [
+      h('p', {}, 'Class code: ', h('strong', {}, settings.classCode),
+        '. Your results are tagged with it so you can export them for your instructor.'),
+      h('button', {
+        type: 'button',
+        class: 'secondary',
+        onclick: () => {
+          saveSettings({ ...loadSettings(), classCode: null });
+          const url = new URL(location.href);
+          url.searchParams.delete('class');
+          history.replaceState(null, '', url);
+          renderHelp();
+        },
+      }, 'Clear class code'),
+    ],
     h('h3', { class: 'section' }, 'Your data'),
     h('p', {}, 'Streaks and stats stay on this device. Nothing is sent anywhere, and there is no account.'),
     h('p', {}, 'Export your stats to keep a backup or move to another device. Importing merges by date and never replaces a solved day with an unsolved one.'),
@@ -527,9 +587,48 @@ function renderHelp() {
   );
 }
 
+// Progress through the daily set, shown in the tab bar: a, b, c with solved / missed / current / locked.
+function renderSteps() {
+  document.getElementById('set-steps')?.remove();
+  if (!isSet) return;
+  const { steps } = setProgress(setDone());
+  const STATE_TEXT = { solved: 'solved', missed: 'missed', current: 'playing now', locked: 'locked until the previous table is done' };
+  const GLYPH = { solved: '✓', missed: '✗', current: '•', locked: '' };
+  document.querySelector('.tabs').append(h('ol', { class: 'set-steps', id: 'set-steps', 'aria-label': `${puzzleName({ number: day.number })} tables` },
+    steps.map((s) => h('li', {},
+      h('button', {
+        type: 'button',
+        class: `step ${s.state}${s.slot === puzzle.slot ? ' viewing' : ''}`,
+        disabled: !s.open,
+        'aria-current': s.slot === puzzle.slot ? 'step' : null,
+        'aria-label': `Table ${s.letter}, ${s.label}: ${STATE_TEXT[s.state]}`,
+        onclick: () => goToTable(s.slot),
+      }, h('span', { class: 'step-letter' }, s.letter), h('span', { class: 'step-glyph', 'aria-hidden': 'true' }, GLYPH[s.state]))))));
+}
+
+function selectTable(slot) {
+  puzzle = tables.find((t) => t.slot === slot) ?? tables[0];
+  answer = decodePuzzleAnswer(puzzle);
+  const saved = loadGame(gameKey());
+  guesses = saved?.guesses ?? [];
+  scored = saved?.scored ?? !isPractice;
+  selection = null;
+}
+
+function goToTable(slot) {
+  selectTable(slot);
+  const url = new URL(location.href);
+  url.searchParams.set('t', SLOT_LETTERS[slot]);
+  history.replaceState(null, '', url);
+  render();
+  window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  app.querySelector('.puzzle-head h2')?.focus?.();
+}
+
 function render() {
   renderPips();
   recordIfDone();
+  renderSteps();
   const playing = status() === 'playing';
   const view = puzzle.mode === 'audit' ? renderAudit(playing)
     : puzzle.mode === 'rule' ? renderRule(playing)
@@ -573,7 +672,14 @@ async function renderArchive() {
   const statusOf = (d) => {
     const r = history[d];
     if (r) return r.solved ? { text: `Solved ${r.guesses}/${r.max}`, cls: 'won' } : { text: 'Missed', cls: 'lost' };
-    if (loadGame(d)?.guesses?.length) return { text: 'In progress', cls: 'progress' };
+    const done = SET_SLOTS.map((s) => history[recordKey(d, s)]).filter(Boolean);
+    if (done.length === SET_SLOTS.length) {
+      const solved = done.filter((x) => x.solved).length;
+      return { text: `Set played · ${solved} of 3 solved`, cls: solved ? 'won' : 'lost' };
+    }
+    if (done.length) return { text: `${done.length} of 3 played`, cls: 'progress' };
+    const started = [d, ...SET_SLOTS.map((s) => recordKey(d, s))].some((k) => loadGame(k)?.guesses?.length);
+    if (started) return { text: 'In progress', cls: 'progress' };
     return { text: 'Not played', cls: 'unplayed' };
   };
   show(
@@ -605,15 +711,18 @@ async function practiceWeakSpot(category, button) {
   button.textContent = 'Finding a puzzle…';
   const history = loadHistory();
   for (const d of await pastDates()) {
-    if (history[d] || loadGame(d)?.guesses?.length) continue;
     try {
       const res = await fetch(`puzzles/${d}.json`);
       if (!res.ok) continue;
-      const p = await res.json();
-      p.mode ??= 'find';
-      if (categoryOf(p, decodePuzzleAnswer(p)) === category) {
-        location.href = `./?date=${d}`;
-        return;
+      const file = await res.json();
+      for (const t of file.kind === 'set' ? file.tables : [file]) {
+        const key = recordKey(d, t.slot);
+        if (history[key] || loadGame(key)?.guesses?.length) continue;
+        t.mode ??= 'find';
+        if (categoryOf(t, decodePuzzleAnswer(t)) === category) {
+          location.href = t.slot ? `./?date=${d}&t=${SLOT_LETTERS[t.slot]}` : `./?date=${d}`;
+          return;
+        }
       }
     } catch {
       // skip unreadable days
@@ -640,17 +749,24 @@ function renderStats() {
   const names = (list) => list.map((c) => c.label).join(', ');
 
   const tiles = [
-    ['Played', s.played], ['Win %', s.winRate], ['Streak', s.currentStreak], ['Best', s.maxStreak], ['Points', s.points],
+    ['Tables played', s.played], ['Win %', s.winRate], ['Streak', s.currentStreak], ['Best', s.maxStreak], ['Points', s.points],
   ];
+  const { classCode } = loadSettings();
 
   show(
     h('div', { class: 'puzzle-head' }, h('h2', {}, 'Stats'),
       h('p', {}, 'Daily puzzles count toward these totals. Practice games count toward skills only.')),
+    classCode && h('p', { class: 'class-code' }, 'Class code: ', h('strong', {}, classCode),
+      '. It is saved with your results and included when you export your stats.'),
     h('div', { class: 'tiles' }, tiles.map(([label, value]) => h('div', { class: 'tile' },
       h('span', { class: 'tile-value' }, value), h('span', { class: 'tile-label' }, label)))),
+    h('p', { class: 'rules-of-play' },
+      h('strong', {}, 'Your streak'), ' counts days you play all three tables of the daily set, solved or not. ',
+      h('strong', {}, 'Points'), ' count solves: fewer guesses earn more. Days from before daily sets count as they always did.'),
 
     h('h3', { class: 'section' }, 'This week'),
-    h('p', {}, `${week.solved} of ${week.played} daily puzzles solved${week.practice ? `, plus ${week.practice} practice` : ''}.`),
+    h('p', {}, `${week.setsCompleted} of 7 daily sets completed. `,
+      `${week.solved} of ${week.played} tables solved${week.practice ? `, plus ${week.practice} practice` : ''}.`),
 
     h('h3', { class: 'section' }, 'Guesses to solve'),
     h('ol', { class: 'dist' }, [1, 2, 3, 4].map((n) => {
@@ -693,7 +809,7 @@ function closeSheet() {
 
 function submit(guess) {
   guesses.push(guess);
-  saveGame(date, { guesses, scored });
+  saveGame(gameKey(), { guesses, scored });
   returnFocus = null;
   const finished = status() !== 'playing';
   revealNow = finished;
@@ -811,22 +927,33 @@ async function startGame() {
     }
     try {
       if ((loaded.version ?? 1) > SUPPORTED_PUZZLE_VERSION) throw new Error('newer puzzle format');
-      loaded.mode ??= 'find';
-      answer = decodePuzzleAnswer(loaded);
-      puzzle = loaded;
+      day = loaded;
+      isSet = loaded.kind === 'set';
+      tables = isSet ? loaded.tables : [loaded];
+      for (const t of tables) {
+        t.mode ??= 'find';
+        decodePuzzleAnswer(t);
+      }
     } catch {
       needsUpdate('This puzzle needs a newer version of DataFables. Refresh to update; your progress is saved.');
       return;
     }
-    const saved = loadGame(date);
-    guesses = saved?.guesses ?? [];
-    scored = saved?.scored ?? !isPractice;
+    // Open the table the URL asks for if it is unlocked, else the first unfinished one.
+    let slot = null;
+    if (isSet) {
+      const progress = setProgress(setDone());
+      const asked = slotFromLetter(params.get('t'));
+      const open = progress.steps.filter((s) => s.open).map((s) => s.slot);
+      slot = open.includes(asked) ? asked : progress.current ?? SET_SLOTS[SET_SLOTS.length - 1];
+    }
+    selectTable(slot);
   }
   render();
 }
 
 function route() {
   const view = { '#archive': 'archive', '#stats': 'stats', '#help': 'help' }[location.hash] ?? 'game';
+  if (view !== 'game') document.getElementById('set-steps')?.remove();
   for (const link of document.querySelectorAll('.tabs a')) {
     const current = link.dataset.view === view && (view !== 'game' || !isPractice);
     if (current) link.setAttribute('aria-current', 'page');
@@ -839,6 +966,9 @@ function route() {
 }
 
 async function init() {
+  // ?class=CODE from an instructor's link tags every later record until cleared on Help.
+  const classCode = parseClassCode(params.get('class'));
+  if (classCode) saveSettings({ ...loadSettings(), classCode });
   const resolved = resolveRequest(params, params.has('n') ? await loadIndex() : null, today);
   date = resolved.date ?? today;
   requestError = resolved.error ?? null;

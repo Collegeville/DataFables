@@ -11,8 +11,9 @@ function toBase64(bytes) {
 
 const fromBase64 = (encoded) => Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
 
-function xorWithKey(bytes, date, number) {
-  const rng = createRng(`datafables-answer:${date}#${number}`);
+// Each table in a daily set gets its own key; single-table files (no slot) keep their original key.
+function xorWithKey(bytes, date, number, slot) {
+  const rng = createRng(`datafables-answer:${date}#${number}${slot ? `/${slot}` : ''}`);
   return bytes.map((b) => b ^ Math.floor(rng.next() * 256));
 }
 
@@ -25,11 +26,11 @@ export function decodeAnswer(encoded) {
   return JSON.parse(new TextDecoder().decode(fromBase64(encoded)));
 }
 
-export function encodePuzzleAnswer(answer, { date, number }) {
-  return toBase64(xorWithKey(new TextEncoder().encode(JSON.stringify(answer)), date, number));
+export function encodePuzzleAnswer(answer, { date, number, slot }) {
+  return toBase64(xorWithKey(new TextEncoder().encode(JSON.stringify(answer)), date, number, slot));
 }
 
 export function decodePuzzleAnswer(puzzle) {
   if (puzzle.answerEncoding !== KEYED_ENCODING) return decodeAnswer(puzzle.answer);
-  return JSON.parse(new TextDecoder().decode(xorWithKey(fromBase64(puzzle.answer), puzzle.date, puzzle.number)));
+  return JSON.parse(new TextDecoder().decode(xorWithKey(fromBase64(puzzle.answer), puzzle.date, puzzle.number, puzzle.slot)));
 }
