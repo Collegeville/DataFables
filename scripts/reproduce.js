@@ -81,7 +81,7 @@ async function checkLive(base, sample, strict, salt, config) {
     return strict ? 1 : 0;
   }
   const targets = [
-    ...spread(Object.entries(index?.numbers ?? {}), sample).map(([n, date]) => ({ label: `#${n} (${date})`, path: `puzzles/${date}.json`, build: () => generateDay(date, { salt, number: Number(n), config }) })),
+    ...spread(Object.entries(index?.numbers ?? {}), sample).map(([n, date]) => ({ label: `#${n} (${date})`, path: `puzzles/${date}.json`, build: () => generateDay(date, { salt, number: Number(n), config }), retired: !!config.dailyV1RetiredThrough && date <= config.dailyV1RetiredThrough })),
     ...spread(Array.from({ length: unlimited?.count ?? 0 }, (_, i) => i + 1), sample).map((n) => ({ label: `U-${n}`, path: `puzzles/unlimited/U-${n}.json`, build: () => generateUnlimited(n, { salt, config }), retired: n <= (config.unlimitedV1RetiredThrough ?? 0) })),
   ];
   let failures = 0;

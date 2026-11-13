@@ -531,8 +531,14 @@ function reminderButton() {
 
 function helpContent() {
   return [
-    h('p', {}, 'Each day brings one small table. One thing in it is wrong, or nothing is. ',
-      'Each table is a small fable, and the moral is the rule that would have saved it.'),
+    h('p', {}, 'Each day brings three small tables, played in order. Each one is a small fable, ',
+      'and the moral is the rule that would have saved it. Play all three to keep your streak.'),
+    h('ol', { class: 'how' },
+      h('li', {}, h('strong', {}, 'a. Find:'), ' one thing in the table is wrong, or nothing is. Find it.'),
+      h('li', {}, h('strong', {}, 'b. Audit:'), ' a cleaning script already changed a table. Find its one bad decision. 2 guesses.'),
+      h('li', {}, h('strong', {}, 'c. Rule:'), ' back to table a. Pick the validation rule that would have caught its problem ',
+        '(if it was clean, the one rule that leaves its good data alone). 2 guesses.')),
+    h('h3', { class: 'section' }, 'Finding a problem (table a)'),
     h('ul', { class: 'how' },
       h('li', {}, 'Tap the cell where the problem is. Say whether it is that cell, its row or its whole column, and what kind of problem it is.'),
       h('li', {}, 'If nothing is wrong, press ', h('strong', {}, 'Data is clean'), '. Leaving good data alone is a skill too.'),
@@ -540,14 +546,13 @@ function helpContent() {
         locationMark('exact'), ' exact, ', locationMark('near'), ' same row or column, ', locationMark('miss'), ' miss) and how close the kind was (',
         typeMark('right'), ' right, ', typeMark('close'), ' same family, ', typeMark('wrong'), ' wrong).'),
       h('li', {}, 'Families: ', h('em', {}, 'values'), ' (sentinel, out of range), ', h('em', {}, 'rows and keys'),
-        ' (duplicate row, referential break), and ', h('em', {}, 'formatting'), '.'),
-      h('li', {}, h('strong', {}, 'Audit tables:'), ' a cleaning script already changed the table. Find its one bad decision.'),
-      h('li', {}, h('strong', {}, 'Rule tables:'), ' pick the validation rule that would have caught the problem you just saw.'),
-      h('li', {}, h('strong', {}, 'Daily sets:'), ' three tables played in order, a (find), b (audit), c (rule). ',
-        'Table c returns to table a, so together they tell one small story. Play all three to keep your streak.'),
-      h('li', {}, h('strong', {}, 'Unlimited:'), ' as many extra tables as you like, numbered U-1, U-2 and so on. ',
+        ' (duplicate row, referential break), and ', h('em', {}, 'formatting'), '.')),
+    h('h3', { class: 'section' }, 'More to play'),
+    h('ul', { class: 'how' },
+      h('li', {}, h('strong', {}, 'Unlimited:'), ' as many extra find tables as you like, numbered U-1, U-2 and so on. ',
         'Solve them in a row to build a run; every three solves raises the level with bigger tables, subtler problems and more decoys. ',
-        'Runs never touch your daily streak or points.')),
+        'Runs never touch your daily streak or points.'),
+      h('li', {}, h('strong', {}, 'Archive:'), ' past days are practice. They build skill but never change your streak.')),
     h('p', { class: 'purpose' }, PURPOSE),
   ];
 }
@@ -756,14 +761,14 @@ async function renderArchive() {
   const index = await loadIndex();
   const dates = await pastDates();
   const statusOf = (d) => {
-    const r = history[d];
-    if (r) return r.solved ? { text: `Solved ${r.guesses}/${r.max}`, cls: 'won' } : { text: 'Missed', cls: 'lost' };
     const done = SET_SLOTS.map((s) => history[recordKey(d, s)]).filter(Boolean);
     if (done.length === SET_SLOTS.length) {
       const solved = done.filter((x) => x.solved).length;
       return { text: `Set played · ${solved} of 3 solved`, cls: solved ? 'won' : 'lost' };
     }
     if (done.length) return { text: `${done.length} of 3 played`, cls: 'progress' };
+    const r = history[d];
+    if (r) return r.solved ? { text: `Solved ${r.guesses}/${r.max}`, cls: 'won' } : { text: 'Missed', cls: 'lost' };
     const started = [d, ...SET_SLOTS.map((s) => recordKey(d, s))].some((k) => loadGame(k)?.guesses?.length);
     if (started) return { text: 'In progress', cls: 'progress' };
     return { text: 'Not played', cls: 'unplayed' };
@@ -861,7 +866,7 @@ function renderStats() {
       h('span', { class: 'tile-value' }, value), h('span', { class: 'tile-label' }, label)))),
     h('p', { class: 'rules-of-play' },
       h('strong', {}, 'Your streak'), ' counts days you play all three tables of the daily set, solved or not. ',
-      h('strong', {}, 'Points'), ' count solves: fewer guesses earn more. Days from before daily sets count as they always did.'),
+      h('strong', {}, 'Points'), ' count solves: fewer guesses earn more. A day you played before daily sets keeps its result until you play that day’s set.'),
 
     h('h3', { class: 'section' }, 'This week'),
     h('p', {}, `${week.setsCompleted} of 7 daily sets completed. `,

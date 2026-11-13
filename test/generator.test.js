@@ -43,7 +43,7 @@ describe('quality gate', () => {
   });
 
   it('rejects a table whose rules and answer key disagree', () => {
-    const find = day(config.generatorV2From).tables[0];
+    const find = day('2026-12-01').tables[0];
     const tampered = { ...find, rows: find.rows.map((r) => r.slice()) };
     tampered.rows[0][0] = tampered.rows[1][0];
     assert.ok(checkTable(tampered).length > 0);

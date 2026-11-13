@@ -37,7 +37,7 @@ describe('build', () => {
     for (const [n, date] of Object.entries(numbers)) {
       const p = JSON.parse(readFileSync(join(out, `puzzles/${date}.json`), 'utf8'));
       assert.equal(p.number, Number(n), date);
-      assert.equal(p.version, 2);
+      assert.equal(p.version, p.kind === 'set' ? 3 : 2);
     }
     assert.equal(numbers[9], '2026-11-20');
   });

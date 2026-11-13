@@ -8,6 +8,7 @@ import { generatePuzzle } from '../site/core/puzzle.js';
 import { decodePuzzleAnswer } from '../site/core/answer.js';
 import { addDays } from '../site/core/dates.js';
 import {
+  currentRecords,
   byCategory, currentStreak, maxStreak, points, shareText, strengths, summary, weekly,
 } from '../site/core/stats.js';
 
@@ -142,5 +143,22 @@ describe('share text', () => {
     });
     assert.ok(text.startsWith('DataFables · Nov 1 · Audit day (practice)'));
     assert.ok(!text.includes('Streak'));
+  });
+});
+
+describe('days reissued as daily sets', () => {
+  const single = { date: '2026-11-13', mode: 'find', category: 'clean', solved: true, guesses: 1, max: 4, difficulty: 2, scored: true };
+  const set = ['find', 'audit', 'rule'].map((slot) => ({ ...single, slot, category: slot === 'find' ? 'clean' : slot, max: slot === 'find' ? 4 : 2 }));
+
+  it('keep the old single-table result until the set is played, so the streak holds', () => {
+    assert.deepEqual(currentRecords([single]), [single]);
+    assert.equal(summary([single], '2026-11-13').currentStreak, 1);
+  });
+
+  it('count only the set once it is played, never both', () => {
+    assert.deepEqual(currentRecords([single, ...set]), set);
+    const s = summary([single, ...set], '2026-11-13');
+    assert.equal(s.played, 3);
+    assert.equal(s.currentStreak, 1);
   });
 });

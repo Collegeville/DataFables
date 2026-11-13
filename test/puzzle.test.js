@@ -7,7 +7,7 @@ import { addDays } from '../site/core/dates.js';
 import { DEFECT_TYPES } from '../site/core/defect-types.js';
 import { detectAll } from '../site/core/detectors.js';
 import { DOMAINS, domainOf } from '../site/core/domains.js';
-import { buildPuzzle, domainsFor, generatePuzzle, puzzleNumber } from '../site/core/puzzle.js';
+import { buildPuzzle, domainsFor, generateDay, generatePuzzle, puzzleNumber } from '../site/core/puzzle.js';
 import { createRng } from '../site/core/rng.js';
 import { applyRule, overlaps, ruleText } from '../site/core/rules.js';
 import { CYCLE_DAYS, planForDate } from '../site/core/schedule.js';
@@ -119,18 +119,25 @@ describe('answer encoding', () => {
 });
 
 describe('published puzzles stay identical', () => {
-  // Snapshot of every date published or scheduled before this generator change; content must not move.
+  // published-v1.json is the retired single-table run (#1 and #2 were reissued as daily sets on
+  // 2026-11-13); it still pins the version 1 generator under the settings it shipped with.
+  const v1Config = { firstPuzzle: config.firstPuzzle, columnWideFormatFrom: '2026-12-01' };
   const fixture = JSON.parse(readFileSync(new URL('./fixtures/published-v1.json', import.meta.url), 'utf8'));
-  it('regenerates each snapshotted date unchanged', () => {
+  it('regenerates each retired version 1 date unchanged', () => {
     for (const [date, expected] of Object.entries(fixture)) {
-      const p = generatePuzzle(date, { number: puzzleNumber(date, config.firstPuzzle), config });
+      const p = generatePuzzle(date, { number: puzzleNumber(date, config.firstPuzzle), config: v1Config });
       const actual = { ...p, answer: decodePuzzleAnswer(p) };
       for (const key of Object.keys(expected)) assert.deepEqual(actual[key], expected[key], `${date}: ${key}`);
     }
   });
 
-  it('turns new generator features on only after the cutover', () => {
-    assert.ok(Object.keys(fixture).every((d) => d < config.columnWideFormatFrom));
+  // published-v2.json pins the live daily sets from launch; they must never move.
+  const v2 = JSON.parse(readFileSync(new URL('./fixtures/published-v2.json', import.meta.url), 'utf8'));
+  it('regenerates each live daily set unchanged', () => {
+    for (const [date, expected] of Object.entries(v2)) {
+      const day = generateDay(date, { number: puzzleNumber(date, config.firstPuzzle), config });
+      assert.deepEqual(day.tables.map((t) => ({ slot: t.slot, rows: t.rows, answer: decodePuzzleAnswer(t) })), expected, date);
+    }
   });
 });
 

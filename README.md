@@ -6,7 +6,7 @@ The full design is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Daily sets
 
-From `dailySetFrom` in `datafables.config.json` (2026-12-01), each date publishes three tables played in order, labeled #47a, #47b, #47c:
+From `dailySetFrom` in `datafables.config.json` (launch day, 2026-11-12), each date publishes three tables played in order, labeled #47a, #47b, #47c:
 
 | Table | What the player does |
 | --- | --- |
@@ -14,11 +14,11 @@ From `dailySetFrom` in `datafables.config.json` (2026-12-01), each date publishe
 | b. Audit | A cleaning script changed a table; find its one wrong decision. 2 guesses. |
 | c. Rule | Back to table a: pick the validation rule that would have caught its defect. If table a was clean, pick the one rule that would not flag any of its good data. 2 guesses. |
 
-Each table unlocks when the previous one is finished. A day counts toward the streak when all three tables are played, solved or not; points count solves. Days from before daily sets keep the rule they had: a solved puzzle counts.
+Each table unlocks when the previous one is finished. A day counts toward the streak when all three tables are played, solved or not; points count solves.
+
+#1 and #2 were first published as single tables and reissued as daily sets on 2026-11-13 (`dailyV1RetiredThrough`), so sets apply from launch. A player's old single-table result for those days still counts toward their streak until they play that day's set; after that only the set counts (`currentRecords` in `site/core/stats.js`), so nothing is counted twice. `test/fixtures/published-v1.json` keeps the retired single tables; `published-v2.json` pins the live sets.
 
 Table a's answer cycles through every defect type plus one clean table per six days, in a date-seeded order. This is a placeholder until a semester-aware schedule replaces `planSetForDate` in `site/core/schedule.js`.
-
-Before `dailySetFrom`, each date has a single table (find, clean, audit or rule) on an 8-day cycle; those files never change.
 
 ## Unlimited
 
@@ -67,7 +67,7 @@ Puzzles that are already published must never change, because players have saved
 
 ## Generator quality controls
 
-**Generator versions.** Every puzzle file records `generatorVersion` and `seed`. Version 1 produced everything published before Phase 4 and is frozen. Version 2 starts at `generatorV2From` for daily puzzles (2026-12-01) and `unlimitedV2From` for Unlimited (U-1; the pool is now `unlimitedPoolSize` 1000). U-1 to U-500 were first published with version 1 on 2026-11-12 and reissued with version 2 a day later, before many people had played them, to remove impossible hire ages; `unlimitedV1RetiredThrough` records that one-time break. `test/fixtures/unlimited-v1.json` keeps the retired tables. A player who had one of them half played starts it fresh (saved Unlimited games now record their generator version); finished results are kept as they were. Version 2:
+**Generator versions.** Every puzzle file records `generatorVersion` and `seed`. Version 1 produced everything published before Phase 4 and is frozen. Version 2 starts at `generatorV2From` for daily puzzles (launch day, after the reissue) and `unlimitedV2From` for Unlimited (U-1; the pool is now `unlimitedPoolSize` 1000). U-1 to U-500 were first published with version 1 on 2026-11-12 and reissued with version 2 a day later, before many people had played them, to remove impossible hire ages; `unlimitedV1RetiredThrough` records that one-time break. `test/fixtures/unlimited-v1.json` keeps the retired tables. A player who had one of them half played starts it fresh (saved Unlimited games now record their generator version); finished results are kept as they were. Version 2:
 
 - keeps ages and hire dates consistent and spreads order customers evenly, so tables no longer contain things a careful player could defensibly flag;
 - rejects any table with a near-defect (`site/core/checks.js`: a dominant customer or name, rows that match on everything but the ID, someone hired before 16) and regenerates it with the next seed (`…#1`, `…#2`);
@@ -76,7 +76,7 @@ Puzzles that are already published must never change, because players have saved
 
 **Difficulty knobs.** Each table records `knobs`: rows, columns, defect subtlety (easy / hard / column) and decoys. Unlimited levels set them (version 2 also drops a column at levels 1–2). Players can turn on a private difficulty log on the Help page; it keeps guess counts per table with its knobs on their device, and they can download it to share. Nothing is uploaded.
 
-**Quality gate.** `scripts/build.js` checks every table it publishes with the game's own validation rules (`checkTable`): a find table must trigger exactly its claimed defect (a clean one, nothing); an audit table must have exactly one bad decision under an independent judge; a rule table must have exactly one option that catches the defect (or, after a clean table, exactly one that stays quiet). Version 2 tables must also be free of near-defects. Any rejection fails the build, so CI never publishes it. Version 1 daily tables are already live, so their known near-defects (a few hire ages in November) are counted in the build log but cannot change.
+**Quality gate.** `scripts/build.js` checks every table it publishes with the game's own validation rules (`checkTable`): a find table must trigger exactly its claimed defect (a clean one, nothing); an audit table must have exactly one bad decision under an independent judge; a rule table must have exactly one option that catches the defect (or, after a clean table, exactly one that stays quiet). Version 2 tables must also be free of near-defects. Any rejection fails the build, so CI never publishes it. Nothing live uses version 1 any more; the build still reports any version 1 near-defects it would publish.
 
 **Reproducing a puzzle.** With the production salt in `DATAFABLES_SALT`:
 
@@ -86,7 +86,7 @@ node scripts/reproduce.js --u 312 --against https://collegeville.github.io/DataF
 node scripts/reproduce.js --check-live https://collegeville.github.io/DataFables/ --sample 15
 ```
 
-The publish workflow runs the `--check-live` form before every deploy: it rebuilds a sample of daily and Unlimited puzzles that are already live and fails if the new code would change any of them. A live copy of a retired version 1 Unlimited table is reported and replaced rather than failing. Puzzle-fairness reports carry the puzzle number, which is all `reproduce.js` needs.
+The publish workflow runs the `--check-live` form before every deploy: it rebuilds a sample of daily and Unlimited puzzles that are already live and fails if the new code would change any of them. A live copy of a retired version 1 table (`dailyV1RetiredThrough`, `unlimitedV1RetiredThrough`) is reported and replaced rather than failing. Puzzle-fairness reports carry the puzzle number, which is all `reproduce.js` needs.
 
 ## Answers and graded use
 

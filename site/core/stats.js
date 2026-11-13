@@ -64,7 +64,16 @@ export function maxStreak(records) {
   return best;
 }
 
-export function summary(records, today) {
+// Daily sets were moved back to launch day, so #1 and #2 were reissued as sets. Once a player has
+// played a date's set, that set's records replace the date's old single-table record in totals
+// (the record itself stays stored). Until then the old record still counts, keeping streaks whole.
+export function currentRecords(records) {
+  const setDates = new Set(records.filter((r) => r.slot).map((r) => r.date));
+  return records.filter((r) => r.slot || r.series === 'unlimited' || !setDates.has(r.date));
+}
+
+export function summary(all, today) {
+  const records = currentRecords(all);
   const scored = records.filter((r) => r.scored);
   const solved = scored.filter((r) => r.solved);
   const distribution = {};
@@ -105,7 +114,8 @@ export function strengths(records) {
   };
 }
 
-export function weekly(records, today) {
+export function weekly(all, today) {
+  const records = currentRecords(all);
   const from = dayNumber(today) - 6;
   const week = records.filter((r) => dayNumber(r.date) >= from && dayNumber(r.date) <= dayNumber(today));
   const scored = week.filter((r) => r.scored);

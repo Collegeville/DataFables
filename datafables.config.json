@@ -1,9 +1,10 @@
 {
   "firstPuzzle": "2026-11-12",
   "timeZone": "America/Chicago",
-  "columnWideFormatFrom": "2026-12-01",
-  "dailySetFrom": "2026-12-01",
-  "generatorV2From": "2026-12-01",
+  "columnWideFormatFrom": "2026-11-12",
+  "dailySetFrom": "2026-11-12",
+  "generatorV2From": "2026-11-12",
+  "dailyV1RetiredThrough": "2026-11-13",
   "unlimitedPoolSize": 1000,
   "unlimitedV2From": 1,
   "unlimitedV1RetiredThrough": 500
