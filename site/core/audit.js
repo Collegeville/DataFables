@@ -1,5 +1,6 @@
 import { toLongForm, toUsSlash } from './dates.js';
 import { allSentinels, columnsOf, isNumeric } from './defects.js';
+import { auditMoral } from './phrasing.js';
 
 export const AUDIT_MISTAKES = ['drop_valid_outlier', 'wrong_imputation', 'bad_date_parse', 'over_merge'];
 const GOOD_KINDS = ['sentinel_blank', 'date_longform', 'category_case', 'unit_strip', 'exact_duplicate'];
@@ -18,8 +19,8 @@ export function rareValue(rng, col) {
 }
 
 // Rows are objects so decisions can point at them while rows are inserted; indices are resolved at the end.
-function tryBuild(rng, domain, mistake) {
-  const clean = domain.generate(rng, rng.int(10, 12));
+function tryBuild(rng, domain, mistake, { version = 1, variant = 0 } = {}) {
+  const clean = domain.generate(rng, rng.int(10, 12), { version });
   const raw = clean.map((cells, i) => ({ cells: cells.slice(), orig: i }));
   const used = new Set();
   const decisions = [];
@@ -49,7 +50,7 @@ function tryBuild(rng, domain, mistake) {
       explain: (ix) =>
         `Row ${ix(row)} was removed as an outlier, but ${col.name} = ${v} is unusual, not impossible: anything from ${lo} to ${hi} is plausible. ` +
         'Deleting real extremes quietly biases the data toward the middle.',
-      rule: 'Remove only values that fail a rule (out of range, placeholder, duplicate). Flag unusual but valid values for review instead.',
+      rule: auditMoral('drop_valid_outlier', variant),
     });
   } else if (mistake === 'wrong_imputation') {
     const refCol = columnsOf(domain, (c) => c.kind === 'ref' && c.optional)[0];
@@ -68,7 +69,7 @@ function tryBuild(rng, domain, mistake) {
         explain: (ix) =>
           `Row ${ix(blankRow)}'s ${refCol.name} was blank because ${blankRow.cells[1]} is at the top of the org chart and reports to no one. ` +
           `The cleaner filled it with ${mode}, inventing a reporting line. A blank can be the correct value.`,
-        rule: 'Before filling a blank, check whether blank is a legitimate value for that column.',
+        rule: auditMoral('fill_blank', variant),
       });
     } else {
       const row = take();
@@ -83,7 +84,7 @@ function tryBuild(rng, domain, mistake) {
         explain: (ix) =>
           `Row ${ix(row)}'s ${col.name} was ${before}, a placeholder code meaning "unknown". ` +
           `The cleaner replaced it with the column mean, ${mean}, inventing a value nobody measured. It should have become blank.`,
-        rule: 'Placeholder codes become missing values. Never fill them silently with an average.',
+        rule: auditMoral('impute_mean', variant),
       });
     }
   } else if (mistake === 'bad_date_parse') {
@@ -106,7 +107,7 @@ function tryBuild(rng, domain, mistake) {
         explain: (ix) =>
           `Row ${ix(ambiguous)}'s ${dateCol.name} "${before}" was read as day/month, giving ${after}. ` +
           `But row ${ix(evidence)} has "${evidenceRaw}", which only works as month/day, so this source writes the month first. The correct value is ${iso}.`,
-        rule: "Infer a date column's convention from its unambiguous values, then apply it to the ambiguous ones.",
+        rule: auditMoral('bad_date_parse', variant),
       },
     );
   } else if (mistake === 'over_merge') {
@@ -115,7 +116,7 @@ function tryBuild(rng, domain, mistake) {
     let dropped;
     if (domain.namesake) {
       keep = take();
-      dropped = { cells: domain.namesake(clean, rng, keep.cells) };
+      dropped = { cells: domain.namesake(clean, rng, keep.cells, { version }) };
       raw.push(dropped);
     } else {
       const free = raw.filter((r) => !used.has(r));
@@ -138,7 +139,7 @@ function tryBuild(rng, domain, mistake) {
         return `Row ${ix(dropped)} was merged into row ${ix(keep)} because both have ${key} "${value}", but they differ in ${differ.join(', ')}. ` +
           `They are two different ${domain.entity}, and the merge deleted a real one.`;
       },
-      rule: `Merge rows only when every field agrees. A shared ${key} is not a match.`,
+      rule: auditMoral('over_merge', variant, key),
     });
   }
 
@@ -204,10 +205,10 @@ function tryBuild(rng, domain, mistake) {
   };
 }
 
-export function buildAudit({ rng, domain, mistake }) {
+export function buildAudit({ rng, domain, mistake, version = 1, variant = 0 }) {
   const kind = mistake ?? rng.pick(AUDIT_MISTAKES);
   for (let attempt = 0; attempt < 25; attempt++) {
-    const built = tryBuild(rng, domain, kind);
+    const built = tryBuild(rng, domain, kind, { version, variant });
     if (built) return built;
   }
   throw new Error(`Could not build a ${kind} audit for ${domain.id}`);

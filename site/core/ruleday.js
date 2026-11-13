@@ -1,5 +1,6 @@
 import { decodePuzzleAnswer } from './answer.js';
-import { DOMAINS } from './domains.js';
+import { domainOf } from './domains.js';
+import { QUIET_RULE_MORALS, pickPhrase } from './phrasing.js';
 import { applyRule, overlaps, rulePool, ruleText } from './rules.js';
 
 const OPTIONS = 4;
@@ -18,7 +19,7 @@ const linkTo = (previous) => ({
 });
 
 // Rules that sound reasonable but fire on this clean table's good data.
-function overStrictRules(domain, rows) {
+export function overStrictRules(domain, rows) {
   const out = [];
   domain.columns.forEach((col, c) => {
     const values = rows.map((r) => r[c]);
@@ -42,8 +43,8 @@ function overStrictRules(domain, rows) {
 
 // When the find table was clean there is no defect to catch, so the question becomes:
 // which rule can run on this table without flagging good data?
-function buildCleanRuleDay({ rng, previous }) {
-  const domain = DOMAINS[previous.domain];
+function buildCleanRuleDay({ rng, previous, variant = 0 }) {
+  const domain = domainOf(previous);
   const flags = (spec) => applyRule(spec, previous.columns, previous.rows).length;
   const quiet = rulePool(domain).filter((s) => flags(s) === 0);
   const seen = new Set();
@@ -68,22 +69,22 @@ function buildCleanRuleDay({ rng, previous }) {
       explanation:
         `"${ruleText(correct)}" passes every row of this clean table. Each of the other three would have flagged good data. ` +
         'A rule that fires on clean data teaches people to ignore its alarms.',
-      rule: 'A good rule stays quiet on good data.',
+      rule: pickPhrase(QUIET_RULE_MORALS, variant),
     },
   };
 }
 
 // Builds a rule puzzle from a find puzzle: yesterday's on single-table days, or table a of a daily set.
-export function buildRuleDay({ rng, previous }) {
+export function buildRuleDay({ rng, previous, variant = 0 }) {
   const prev = decodePuzzleAnswer(previous);
-  if (prev.type === 'clean' && previous.slot) return buildCleanRuleDay({ rng, previous });
+  if (prev.type === 'clean' && previous.slot) return buildCleanRuleDay({ rng, previous, variant });
   if (!prev.ruleSpec) throw new Error(`Rule day needs a defect day before it; ${previous.date} has none`);
   const correct = prev.ruleSpec;
   const correctText = ruleText(correct);
   const catches = (spec) => overlaps(applyRule(spec, previous.columns, previous.rows), prev.targets);
 
   const seen = new Set([correctText]);
-  const pool = rng.shuffle(rulePool(DOMAINS[previous.domain])).filter((spec) => {
+  const pool = rng.shuffle(rulePool(domainOf(previous))).filter((spec) => {
     const text = ruleText(spec);
     if (seen.has(text) || catches(spec)) return false;
     seen.add(text);

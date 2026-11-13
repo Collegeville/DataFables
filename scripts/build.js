@@ -8,11 +8,12 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { addDays, dayNumber, isValidIsoDate } from '../site/core/dates.js';
+import { checkTable, nearDefects } from '../site/core/checks.js';
 import { generateDay, generateUnlimited, puzzleNumber, unlimitedIndex } from '../site/core/puzzle.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const SITE = join(ROOT, 'site');
-const GENERATOR_ONLY = ['audit.js', 'defects.js', 'detectors.js', 'domains.js', 'puzzle.js', 'ruleday.js', 'rules.js', 'schedule.js'];
+const GENERATOR_ONLY = ['audit.js', 'checks.js', 'defects.js', 'detectors.js', 'domains.js', 'phrasing.js', 'puzzle.js', 'ruleday.js', 'rules.js', 'schedule.js'];
 
 export const loadConfig = () => JSON.parse(readFileSync(join(ROOT, 'datafables.config.json'), 'utf8'));
 const STATIC = ['index.html', 'styles.css', 'manifest.webmanifest', 'icons'];
@@ -67,12 +68,26 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
   const version = hash.digest('hex').slice(0, 12);
   writeFileSync(join(outDir, 'sw.js'), swSource.replace('__BUILD_VERSION__', version));
 
+  // Quality gate: every published table must agree with the game's own rules, and version 2
+  // tables must be free of near-defects. Version 1 tables are already published and frozen, so
+  // their near-defects are counted but cannot be fixed.
+  const rejections = [];
+  let frozenNearDefects = 0;
+  const gate = (label, table) => {
+    for (const e of checkTable(table)) rejections.push(`${label}: ${e}`);
+    const near = nearDefects(table);
+    if ((table.generatorVersion ?? 1) >= 2) for (const n of near) rejections.push(`${label}: near-defect: ${n}`);
+    else frozenNearDefects += near.length;
+  };
+
   const puzzleDir = join(outDir, 'puzzles');
   mkdirSync(puzzleDir, { recursive: true });
   const numbers = {};
   for (let d = config.firstPuzzle; dayNumber(d) <= dayNumber(day); d = addDays(d, 1)) {
     const number = puzzleNumber(d, config.firstPuzzle);
-    writeFileSync(join(puzzleDir, `${d}.json`), JSON.stringify(generateDay(d, { salt, number, config })));
+    const published = generateDay(d, { salt, number, config });
+    for (const t of published.tables ?? [published]) gate(`${d}${t.slot ? ` ${t.slot}` : ''}`, t);
+    writeFileSync(join(puzzleDir, `${d}.json`), JSON.stringify(published));
     numbers[number] = d;
   }
   writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day, numbers }));
@@ -82,10 +97,16 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
   mkdirSync(unlimitedDir, { recursive: true });
   const poolSize = config.unlimitedPoolSize ?? 0;
   for (let n = 1; n <= poolSize; n++) {
-    writeFileSync(join(unlimitedDir, `U-${n}.json`), JSON.stringify(generateUnlimited(n, { salt })));
+    const p = generateUnlimited(n, { salt, config });
+    gate(`U-${n}`, p);
+    writeFileSync(join(unlimitedDir, `U-${n}.json`), JSON.stringify(p));
   }
   writeFileSync(join(unlimitedDir, 'index.json'), JSON.stringify(unlimitedIndex(poolSize)));
-  return { outDir, today: day, puzzles: Object.keys(numbers).length, unlimited: poolSize, version, modules };
+
+  if (rejections.length) {
+    throw new Error(`Quality gate rejected ${rejections.length} table(s):\n  ${rejections.slice(0, 30).join('\n  ')}`);
+  }
+  return { outDir, today: day, puzzles: Object.keys(numbers).length, unlimited: poolSize, version, modules, frozenNearDefects };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -96,4 +117,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     salt: process.env.DATAFABLES_SALT ?? '',
   });
   console.log(`Built ${result.outDir}: ${result.puzzles} daily puzzle(s) through ${result.today}, ${result.unlimited} Unlimited, shell ${result.version}`);
+  console.log(`Quality gate passed. Frozen version 1 tables carry ${result.frozenNearDefects} known near-defect(s).`);
 }

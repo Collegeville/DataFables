@@ -29,7 +29,16 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - run: node scripts/build.js
+      # Builds every puzzle and fails if any table disagrees with the game's own rules
+      # or (for generator version 2) shows a near-defect.
+      - name: Build with quality gate
+        run: node scripts/build.js
+        env:
+          DATAFABLES_SALT: ${{ secrets.DATAFABLES_SALT }}
+      # Rebuilds a sample of puzzles already live and fails if this code would change any of them.
+      # A site outage only warns, so the daily publish is never blocked by network trouble.
+      - name: Check published puzzles still reproduce
+        run: node scripts/reproduce.js --check-live https://collegeville.github.io/DataFables/ --sample 15
         env:
           DATAFABLES_SALT: ${{ secrets.DATAFABLES_SALT }}
       - uses: actions/configure-pages@v5

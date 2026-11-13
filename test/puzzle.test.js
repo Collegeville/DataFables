@@ -6,7 +6,7 @@ import { AUDIT_MISTAKES } from '../site/core/audit.js';
 import { addDays } from '../site/core/dates.js';
 import { DEFECT_TYPES } from '../site/core/defect-types.js';
 import { detectAll } from '../site/core/detectors.js';
-import { DOMAINS } from '../site/core/domains.js';
+import { DOMAINS, domainOf } from '../site/core/domains.js';
 import { buildPuzzle, domainsFor, generatePuzzle, puzzleNumber } from '../site/core/puzzle.js';
 import { createRng } from '../site/core/rng.js';
 import { applyRule, overlaps, ruleText } from '../site/core/rules.js';
@@ -29,7 +29,7 @@ function normalize(findings) {
 
 function checkFind(puzzle) {
   const answer = decodePuzzleAnswer(puzzle);
-  const findings = detectAll(DOMAINS[puzzle.domain], puzzle.rows);
+  const findings = detectAll(domainOf(puzzle), puzzle.rows);
   const expected = answer.type === 'clean' ? [] : [{ type: answer.type, targets: answer.targets }];
   assert.deepEqual(normalize(findings), normalize(expected), `${puzzle.date} ${puzzle.domain} ${answer.type}`);
   if (answer.ruleSpec) {
@@ -41,7 +41,7 @@ function checkFind(puzzle) {
 
 function checkAudit(puzzle) {
   const answer = decodePuzzleAnswer(puzzle);
-  const domain = DOMAINS[puzzle.domain];
+  const domain = domainOf(puzzle);
   const label = `${puzzle.domain} ${answer.mistake}`;
   assert.equal(puzzle.decisions.length, 4, label);
   for (const d of puzzle.decisions) {

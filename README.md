@@ -44,6 +44,7 @@ Add `?date=YYYY-MM-DD` to the URL to play another day. The service worker is not
 - `site/`: the static app. `site/core/` holds pure ES modules: some run in the browser (`answer`, `dates`, `defect-types`, `grade`, `ics`, `stats`), the rest are the generator and are never shipped.
 - `scripts/build.js`: builds `dist/` with the browser modules, static assets, and puzzle files from `firstPuzzle` through today.
 - `scripts/serve.js`: dev server.
+- `scripts/reproduce.js`: rebuilds published puzzles and diffs them against the site (see below).
 - `scripts/make-icons.js`: regenerates `site/icons/`.
 - `datafables.config.json`: launch date and the course time zone that decides when a day's puzzle goes live.
 
@@ -63,6 +64,29 @@ Set the salt before launch and never change it afterwards: changing it changes e
 Each puzzle file carries an integer `number` (DataFables #1 is 2026-11-12), and `puzzles/index.json` maps numbers to dates so `?n=47` works. The app never computes numbers from dates.
 
 Puzzles that are already published must never change, because players have saved guesses and history against them. A generator change that would alter output is switched on by date in `datafables.config.json` (for example `columnWideFormatFrom` and `dailySetFrom`), and `test/fixtures/published-v1.json` fails the build if any earlier date's table or answer moves. When you add such a feature, set its start date after the day the change ships.
+
+## Generator quality controls
+
+**Generator versions.** Every puzzle file records `generatorVersion` and `seed`. Version 1 produced everything published before Phase 4 and is frozen. Version 2 starts at `generatorV2From` for daily puzzles (2026-12-01) and `unlimitedV2From` for Unlimited (U-501 on; the pool is now `unlimitedPoolSize` 1000). Version 2:
+
+- keeps ages and hire dates consistent and spreads order customers evenly, so tables no longer contain things a careful player could defensibly flag;
+- rejects any table with a near-defect (`site/core/checks.js`: a dominant customer or name, rows that match on everything but the ID, someone hired before 16) and regenerates it with the next seed (`…#1`, `…#2`);
+- cycles find-table and audit domains through all three in shuffled three-day blocks, and audit mistakes through all four in four-day blocks (the find answer already cycled through every type plus clean every six days);
+- rotates five phrasings of each explanation and moral, advancing once per cycle, so a type's text repeats only after five appearances (about four weeks).
+
+**Difficulty knobs.** Each table records `knobs`: rows, columns, defect subtlety (easy / hard / column) and decoys. Unlimited levels set them (version 2 also drops a column at levels 1–2). Players can turn on a private difficulty log on the Help page; it keeps guess counts per table with its knobs on their device, and they can download it to share. Nothing is uploaded.
+
+**Quality gate.** `scripts/build.js` checks every table it publishes with the game's own validation rules (`checkTable`): a find table must trigger exactly its claimed defect (a clean one, nothing); an audit table must have exactly one bad decision under an independent judge; a rule table must have exactly one option that catches the defect (or, after a clean table, exactly one that stays quiet). Version 2 tables must also be free of near-defects. Any rejection fails the build, so CI never publishes it. Version 1 tables are already live, so their known near-defects (mostly hire ages) are counted in the build log but cannot change.
+
+**Reproducing a puzzle.** With the production salt in `DATAFABLES_SALT`:
+
+```sh
+node scripts/reproduce.js --number 47 --slot b            # rebuild and print #47b, with its answer
+node scripts/reproduce.js --u 312 --against https://collegeville.github.io/DataFables/
+node scripts/reproduce.js --check-live https://collegeville.github.io/DataFables/ --sample 15
+```
+
+The publish workflow runs the `--check-live` form before every deploy: it rebuilds a sample of daily and Unlimited puzzles that are already live and fails if the new code would change any of them. Puzzle-fairness reports carry the puzzle number, which is all `reproduce.js` needs.
 
 ## Answers and graded use
 

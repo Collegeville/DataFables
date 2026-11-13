@@ -3,5 +3,7 @@
   "timeZone": "America/Chicago",
   "columnWideFormatFrom": "2026-12-01",
   "dailySetFrom": "2026-12-01",
-  "unlimitedPoolSize": 500
+  "generatorV2From": "2026-12-01",
+  "unlimitedPoolSize": 1000,
+  "unlimitedV2From": 501
 }

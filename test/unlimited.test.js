@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { decodePuzzleAnswer } from '../site/core/answer.js';
 import { detectAll } from '../site/core/detectors.js';
-import { DOMAINS } from '../site/core/domains.js';
+import { DOMAINS, domainOf } from '../site/core/domains.js';
 import { UNLIMITED_TIERS, generateUnlimited, unlimitedIndex, unlimitedTier } from '../site/core/puzzle.js';
 import { currentStreak, puzzleName, shareText, summary } from '../site/core/stats.js';
 import { LOW_POOL, pickNext, runs, tierForRun, unlimitedKey } from '../site/core/unlimited.js';
@@ -15,7 +15,7 @@ describe('Unlimited puzzles', () => {
     for (let n = 1; n <= 300; n++) {
       const p = generateUnlimited(n);
       const answer = decodePuzzleAnswer(p);
-      const findings = detectAll(DOMAINS[p.domain], p.rows);
+      const findings = detectAll(domainOf(p), p.rows);
       if (answer.type === 'clean') assert.deepEqual(findings, [], `U-${n}`);
       else {
         assert.equal(findings.length, 1, `U-${n}`);

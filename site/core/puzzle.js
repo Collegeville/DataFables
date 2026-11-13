@@ -1,18 +1,31 @@
 import { KEYED_ENCODING, encodePuzzleAnswer } from './answer.js';
 import { buildAudit, rareValue } from './audit.js';
+import { checkTable, nearDefects } from './checks.js';
 import { addDays, dayNumber } from './dates.js';
 import { DEFECT_TYPES } from './defect-types.js';
-import { CLEAN_RESULT, INJECTORS, columnsOf, isNumeric } from './defects.js';
-import { DOMAINS } from './domains.js';
+import { INJECTORS, cleanResult, columnsOf, isNumeric } from './defects.js';
+import { DOMAINS, domainOf, projectDomain } from './domains.js';
 import { createRng } from './rng.js';
 import { buildRuleDay } from './ruleday.js';
-import { planForDate, planSetForDate } from './schedule.js';
+import { planForDate, planSetForDate, planSetV2, planUnlimitedV2 } from './schedule.js';
 import { SET_SLOTS } from './sets.js';
 
 export const PUZZLE_VERSION = 2;
 export const SET_FILE_VERSION = 3;
 const MIN_ROWS = 10;
 const MAX_ROWS = 12;
+const MAX_ATTEMPTS = 25;
+
+// Generator versions. Version 1 is everything published before Phase 4 and must never change.
+// Version 2 adds consistent ages and hire dates, evenly spread customers, rejection of tables with
+// near-defects, distribution cycles for domains and audit mistakes, and varied explanation text.
+export const LATEST_GENERATOR = 2;
+
+export function generatorVersionFor(date, config = {}) {
+  return config.generatorV2From && dayNumber(date) >= dayNumber(config.generatorV2From) ? 2 : 1;
+}
+
+export const unlimitedGeneratorVersion = (number, config = {}) => (config.unlimitedV2From && number >= config.unlimitedV2From ? 2 : 1);
 
 export function domainsFor(type) {
   if (type === 'clean' || type === 'audit') return Object.values(DOMAINS);
@@ -56,42 +69,65 @@ function addDecoys(rng, dom, rows, count) {
   }
 }
 
-// `previous` is required for rule days; `mistake` optionally pins an audit day's wrong decision.
-// `rowRange` and `decoys` are difficulty knobs; at their defaults they draw nothing extra from the rng,
-// so daily puzzles are unaffected.
-export function buildPuzzle({
-  seed, date, number = 0, slot, series, tier, type, difficulty = 2, domain, previous, mistake, features = {},
-  rowRange = [MIN_ROWS, MAX_ROWS], decoys = 0,
-}) {
-  const rng = createRng(seed);
+// Drops up to `count` droppable columns, keeping only drops that still let the defect type appear.
+function dropColumns(rng, dom, rows, count, type) {
+  let current = dom;
+  for (const col of rng.shuffle(columnsOf(dom, (c) => c.droppable))) {
+    if (dom.columns.length - current.columns.length >= count) break;
+    const next = projectDomain(dom, current.columns.filter((c) => c.name !== col.name).map((c) => c.name));
+    if (type === 'clean' || INJECTORS[type].supports(next)) current = next;
+  }
+  const keep = current.columns.map((c) => dom.columns.indexOf(c));
+  return { dom: current, rows: rows.map((r) => keep.map((i) => r[i])) };
+}
 
-  if (type === 'rule') {
-    const { answer, optionSpecs, ...rest } = buildRuleDay({ rng, previous });
-    return finish({ ...base(date, number, DOMAINS[previous.domain], 'rule', difficulty, slot), ...rest }, answer);
+// `label` is the public part of the seed, stored in the file; the salt never is.
+function buildOnce(o, label) {
+  const rng = createRng(`${o.salt ?? ''}${label}`);
+  const version = o.version ?? 1;
+  const difficulty = o.difficulty ?? 2;
+  const variant = o.variant ?? 0;
+  const meta = (dom, rows, subtlety) => ({
+    generatorVersion: version,
+    seed: label,
+    knobs: { rows: rows.length, columns: dom.columns.length, subtlety, decoys: o.decoys ?? 0 },
+  });
+
+  if (o.type === 'rule') {
+    const { answer, optionSpecs, ...rest } = buildRuleDay({ rng, previous: o.previous, variant });
+    const dom = domainOf(o.previous);
+    return finish({
+      ...base(o.date, o.number ?? 0, dom, 'rule', difficulty, o.slot),
+      ...meta(dom, rest.rows, o.previous.knobs?.subtlety ?? null),
+      ...rest,
+    }, answer);
   }
 
-  const pool = domainsFor(type);
-  const dom = domain ? DOMAINS[domain] : rng.pick(pool);
-  if (!dom || !pool.includes(dom)) throw new Error(`Domain ${domain} cannot host ${type}`);
+  const pool = domainsFor(o.type);
+  let dom = o.domain ? DOMAINS[o.domain] : rng.pick(pool);
+  if (!dom || !pool.includes(dom)) throw new Error(`Domain ${o.domain} cannot host ${o.type}`);
 
-  if (type === 'audit') {
-    const { rows, decisions, answer } = buildAudit({ rng, domain: dom, mistake });
-    return finish({ ...base(date, number, dom, 'audit', difficulty, slot), rows, decisions }, answer);
+  if (o.type === 'audit') {
+    const { rows, decisions, answer } = buildAudit({ rng, domain: dom, mistake: o.mistake, version, variant });
+    return finish({ ...base(o.date, o.number ?? 0, dom, 'audit', difficulty, o.slot), ...meta(dom, rows, null), rows, decisions }, answer);
   }
 
-  if (type !== 'clean' && !INJECTORS[type]) throw new Error(`Unknown puzzle type: ${type}`);
-  const clean = dom.generate(rng, rng.int(rowRange[0], rowRange[1]));
-  addDecoys(rng, dom, clean, decoys);
-  const result = type === 'clean'
-    ? { rows: clean, ...CLEAN_RESULT }
-    : INJECTORS[type].inject({ rng, domain: dom, rows: clean, difficulty, features });
+  if (o.type !== 'clean' && !INJECTORS[o.type]) throw new Error(`Unknown puzzle type: ${o.type}`);
+  const [lo, hi] = o.rowRange ?? [MIN_ROWS, MAX_ROWS];
+  let rows = dom.generate(rng, rng.int(lo, hi), { version });
+  if (version >= 2 && o.dropColumns) ({ dom, rows } = dropColumns(rng, dom, rows, o.dropColumns, o.type));
+  addDecoys(rng, dom, rows, o.decoys ?? 0);
+  const result = o.type === 'clean'
+    ? { rows, ...cleanResult(variant) }
+    : INJECTORS[o.type].inject({ rng, domain: dom, rows, difficulty, features: o.features ?? {}, variant });
   const fields = {
-    ...base(date, number, dom, 'find', difficulty, slot),
-    ...(series && { series, tier, decoys }),
+    ...base(o.date, o.number ?? 0, dom, 'find', difficulty, o.slot),
+    ...(o.series && { series: o.series, tier: o.tier, decoys: o.decoys ?? 0 }),
+    ...meta(dom, result.rows, result.level),
     rows: result.rows,
   };
   return finish(fields, {
-    type,
+    type: o.type,
     targets: result.targets,
     explanation: result.explanation,
     rule: result.rule,
@@ -99,6 +135,19 @@ export function buildPuzzle({
   });
 }
 
+// Options: seed (public label), salt, date, number, slot, series, tier, type, difficulty, domain,
+// previous (rule tables), mistake (audit), features, rowRange, decoys, dropColumns, variant, version.
+// Version 2 tables that fail the quality gate or show a near-defect are regenerated with a new seed.
+export function buildPuzzle(options) {
+  if ((options.version ?? 1) < 2) return buildOnce(options, options.seed);
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const table = buildOnce(options, attempt ? `${options.seed}#${attempt}` : options.seed);
+    if (checkTable(table).length === 0 && nearDefects(table).length === 0) return table;
+  }
+  throw new Error(`No acceptable table for ${options.seed} after ${MAX_ATTEMPTS} attempts`);
+}
+
+// Single-table days (before daily sets). Always generator version 1: these are all published.
 // `number` is the puzzle's public sequence number, assigned by whoever publishes (see scripts/build.js).
 export function generatePuzzle(date, { salt = '', number = 0, config = {} } = {}) {
   const plan = planForDate(date, salt);
@@ -106,7 +155,7 @@ export function generatePuzzle(date, { salt = '', number = 0, config = {} } = {}
     ? generatePuzzle(addDays(date, -1), { salt, number: number - 1, config })
     : undefined;
   return buildPuzzle({
-    seed: `${salt}datafables:${date}`, date, number, ...plan, previous, features: featuresFor(date, config),
+    salt, seed: `datafables:${date}`, date, number, ...plan, previous, features: featuresFor(date, config),
   });
 }
 
@@ -114,17 +163,40 @@ export function isSetDay(date, config = {}) {
   return !!config.dailySetFrom && dayNumber(date) >= dayNumber(config.dailySetFrom);
 }
 
+const supporting = (type, domainId) => (type === 'clean' || INJECTORS[type].supports(DOMAINS[domainId]) ? domainId : domainsFor(type)[0].id);
+
 // One file per date holding three tables in order: find, audit, then a rule table about the find table.
 export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
-  const plan = planSetForDate(date, salt);
-  const seed = (slot) => `${salt}datafables:${date}:${slot}`;
-  const common = { date, number, difficulty: plan.difficulty };
-  const find = buildPuzzle({ ...common, seed: seed('find'), slot: 'find', type: plan.findType, features: featuresFor(date, config) });
-  const audit = buildPuzzle({ ...common, seed: seed('audit'), slot: 'audit', type: 'audit' });
-  const rule = buildPuzzle({ ...common, seed: seed('rule'), slot: 'rule', type: 'rule', previous: find });
+  const version = generatorVersionFor(date, config);
+  const plan = version >= 2 ? planSetV2(date, salt) : planSetForDate(date, salt);
+  const seed = (slot) => `datafables:${date}:${slot}`;
+  const common = { salt, date, number, difficulty: plan.difficulty, version };
+  const find = buildPuzzle({
+    ...common,
+    seed: seed('find'),
+    slot: 'find',
+    type: plan.findType,
+    features: featuresFor(date, config),
+    ...(version >= 2 && { domain: supporting(plan.findType, plan.findDomain), variant: plan.findVariant }),
+  });
+  const audit = buildPuzzle({
+    ...common,
+    seed: seed('audit'),
+    slot: 'audit',
+    type: 'audit',
+    ...(version >= 2 && { domain: plan.auditDomain, mistake: plan.auditMistake, variant: plan.auditVariant }),
+  });
+  const rule = buildPuzzle({
+    ...common,
+    seed: seed('rule'),
+    slot: 'rule',
+    type: 'rule',
+    previous: find,
+    ...(version >= 2 && { variant: plan.findVariant }),
+  });
   const tables = [find, audit, rule];
   if (tables.map((t) => t.slot).join() !== SET_SLOTS.join()) throw new Error('Set tables out of order');
-  return { version: SET_FILE_VERSION, kind: 'set', date, number, tables };
+  return { version: SET_FILE_VERSION, kind: 'set', date, number, generatorVersion: version, tables };
 }
 
 // What gets published for a date: a daily set from config.dailySetFrom on, a single table before.
@@ -134,13 +206,14 @@ export function generateDay(date, options = {}) {
 
 // ---------- Unlimited ----------
 
-// Each level is larger, subtler and has more decoys than the one before.
+// Each level is larger, subtler and has more decoys than the one before. Version 2 also drops a
+// column at the easiest levels.
 export const UNLIMITED_TIERS = {
-  1: { rowRange: [10, 12], difficulty: 1, decoys: 0 },
-  2: { rowRange: [12, 14], difficulty: 2, decoys: 1 },
-  3: { rowRange: [14, 17], difficulty: 3, decoys: 2 },
-  4: { rowRange: [17, 20], difficulty: 3, decoys: 3 },
-  5: { rowRange: [20, 24], difficulty: 3, decoys: 4 },
+  1: { rowRange: [10, 12], difficulty: 1, decoys: 0, dropColumns: 1 },
+  2: { rowRange: [12, 14], difficulty: 2, decoys: 1, dropColumns: 1 },
+  3: { rowRange: [14, 17], difficulty: 3, decoys: 2, dropColumns: 0 },
+  4: { rowRange: [17, 20], difficulty: 3, decoys: 3, dropColumns: 0 },
+  5: { rowRange: [20, 24], difficulty: 3, decoys: 4, dropColumns: 0 },
 };
 const TIER_COUNT = Object.keys(UNLIMITED_TIERS).length;
 
@@ -148,20 +221,26 @@ export const unlimitedTier = (number) => ((number - 1) % TIER_COUNT) + 1;
 
 // U-1, U-2, … rotate through the levels; within a level, every defect type and one clean
 // table appear once per six puzzles. A number always produces the same table.
-export function generateUnlimited(number, { salt = '' } = {}) {
+export function generateUnlimited(number, { salt = '', config = {} } = {}) {
   const tier = unlimitedTier(number);
   const k = Math.floor((number - 1) / TIER_COUNT);
   const types = [...DEFECT_TYPES.map((t) => t.id), 'clean'];
   const cycle = createRng(`${salt}datafables-unlimited-cycle:${tier}:${Math.floor(k / types.length)}`).shuffle(types);
+  const type = cycle[k % types.length];
+  const version = unlimitedGeneratorVersion(number, config);
+  const plan = version >= 2 ? planUnlimitedV2(tier, k, salt) : null;
   return buildPuzzle({
-    seed: `${salt}datafables-unlimited:${number}`,
+    salt,
+    seed: `datafables-unlimited:${number}`,
     date: null,
     number,
     series: 'unlimited',
     tier,
-    type: cycle[k % types.length],
+    type,
     features: { columnWideFormat: true },
+    version,
     ...UNLIMITED_TIERS[tier],
+    ...(plan && { domain: supporting(type, plan.domain), variant: plan.variant }),
   });
 }
 
