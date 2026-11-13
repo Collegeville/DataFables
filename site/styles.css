@@ -101,6 +101,14 @@ main {
 }
 .puzzle-head p { margin: 0 0 10px; color: var(--muted); font-size: 0.92rem; }
 
+.table-hint {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  transition: opacity 0.2s;
+}
+.table-hint.done { opacity: 0; }
+
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--line);

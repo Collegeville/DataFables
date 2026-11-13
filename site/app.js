@@ -227,8 +227,40 @@ function renderGrid({ cell, rowClass = () => null, rowBadge = () => null, colBad
         : h('div', { class: 'cell' }, spec.content);
       return h('td', { class: spec.class || null }, content);
     })));
-  return h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, head), h('tbody', {}, body)));
+  const wrap = h('div', { class: 'table-wrap', onscroll: updateTableHints }, h('table', {}, h('thead', {}, head), h('tbody', {}, body)));
+  const block = h('div', { class: 'table-block' }, h('p', { class: 'table-hint', hidden: true }), wrap);
+  tableResize?.observe(wrap);
+  return block;
 }
+
+// On a small screen the table may not fit: columns run off the side or rows run below the screen.
+// A line above the table says so while part of it is out of view, so nobody mistakes the
+// visible part for the whole table.
+function updateTableHints() {
+  for (const block of document.querySelectorAll('.table-block')) {
+    const wrap = block.querySelector('.table-wrap');
+    const hint = block.querySelector('.table-hint');
+    if (!wrap || !hint) continue;
+    const cols = block.querySelectorAll('thead th').length - 1;
+    const rows = block.querySelectorAll('tbody tr').length;
+    const sideways = wrap.scrollWidth - wrap.clientWidth - wrap.scrollLeft > 4;
+    const below = wrap.getBoundingClientRect().bottom - window.innerHeight > 4;
+    const parts = [];
+    if (sideways) parts.push(`swipe the table sideways to see all ${cols} columns`);
+    if (below) parts.push(`scroll down to see all ${rows} rows`);
+    const text = parts.length ? `${parts.join(', and ')}.` : '';
+    // Once shown, the line keeps its space and only fades, so the table never jumps mid-scroll.
+    if (text) {
+      hint.hidden = false;
+      hint.textContent = `${text[0].toUpperCase()}${text.slice(1)}`;
+    }
+    hint.classList.toggle('done', !text);
+  }
+}
+
+const tableResize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => updateTableHints()) : null;
+addEventListener('scroll', updateTableHints, { passive: true });
+addEventListener('resize', updateTableHints);
 
 const blankCell = (value) => (value === '' ? h('span', { class: 'empty-cell' }, '—') : value);
 const join = (...classes) => classes.filter(Boolean).join(' ');
