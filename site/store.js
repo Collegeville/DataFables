@@ -40,6 +40,10 @@ export function runMigrations() {
 
 export const hasSeenIntro = () => read(KEYS.introSeen, false);
 export const markIntroSeen = () => write(KEYS.introSeen, true);
+// A separate first-visit card for Unlimited, so players who already dismissed Today's still see it.
+const UNLIMITED_INTRO = 'datafables:intro-seen-unlimited';
+export const hasSeenUnlimitedIntro = () => read(UNLIMITED_INTRO, false);
+export const markUnlimitedIntroSeen = () => write(UNLIMITED_INTRO, true);
 
 // `key` is a date for single-table days or "date/slot" for daily-set tables (see core/sets.js).
 export const loadGame = (key) => read(`${KEYS.gamePrefix}${key}`, null);

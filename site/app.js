@@ -13,7 +13,7 @@ import {
 import { exportData, mergeData, parseImport } from './core/transfer.js';
 import { isUnlimitedRecord, pickNext, runs, tierForRun, unlimitedKey } from './core/unlimited.js';
 import {
-  clearCalibration, hasSeenIntro, loadCalibration, loadGame, loadHistory, loadSettings, logCalibration, markIntroSeen,
+  clearCalibration, hasSeenIntro, hasSeenUnlimitedIntro, markUnlimitedIntroSeen, loadCalibration, loadGame, loadHistory, loadSettings, logCalibration, markIntroSeen,
   readAll, runMigrations, saveGame, saveRecord, saveSettings, writeAll,
 } from './store.js';
 
@@ -561,7 +561,19 @@ function reminderButton() {
   return h('button', { type: 'button', class: 'link-button', onclick: downloadReminder }, 'Add a daily 8:00 AM reminder to your calendar');
 }
 
-function helpContent() {
+// How a find table works; both Today (table a) and Unlimited use it.
+function findRules() {
+  return h('ul', { class: 'how' },
+    h('li', {}, 'Tap the cell where the problem is. Say whether it is that cell, its row or its whole column, and what kind of problem it is.'),
+    h('li', {}, 'If nothing is wrong, press ', h('strong', {}, 'Data is clean'), '. Leaving good data alone is a skill too.'),
+    h('li', {}, 'You get 4 guesses. Each one shows where you were (',
+      locationMark('exact'), ' exact, ', locationMark('near'), ' same row or column, ', locationMark('miss'), ' miss) and how close the kind was (',
+      typeMark('right'), ' right, ', typeMark('close'), ' same family, ', typeMark('wrong'), ' wrong).'),
+    h('li', {}, 'Families: ', h('em', {}, 'values'), ' (sentinel, out of range), ', h('em', {}, 'rows and keys'),
+      ' (duplicate row, referential break), and ', h('em', {}, 'formatting'), '.'));
+}
+
+function dailyHelp() {
   return [
     h('p', {}, 'Each day brings three small tables, played in order. Each one is a small fable, ',
       'and the moral is the rule that would have saved it. Play all three to keep your streak.'),
@@ -571,38 +583,61 @@ function helpContent() {
       h('li', {}, h('strong', {}, 'c. Rule:'), ' back to table a. Pick the validation rule that would have caught its problem ',
         '(if it was clean, the one rule that leaves its good data alone). 2 guesses.')),
     h('h3', { class: 'section' }, 'Finding a problem (table a)'),
-    h('ul', { class: 'how' },
-      h('li', {}, 'Tap the cell where the problem is. Say whether it is that cell, its row or its whole column, and what kind of problem it is.'),
-      h('li', {}, 'If nothing is wrong, press ', h('strong', {}, 'Data is clean'), '. Leaving good data alone is a skill too.'),
-      h('li', {}, 'You get 4 guesses. Each one shows where you were (',
-        locationMark('exact'), ' exact, ', locationMark('near'), ' same row or column, ', locationMark('miss'), ' miss) and how close the kind was (',
-        typeMark('right'), ' right, ', typeMark('close'), ' same family, ', typeMark('wrong'), ' wrong).'),
-      h('li', {}, 'Families: ', h('em', {}, 'values'), ' (sentinel, out of range), ', h('em', {}, 'rows and keys'),
-        ' (duplicate row, referential break), and ', h('em', {}, 'formatting'), '.')),
-    h('h3', { class: 'section' }, 'More to play'),
-    h('ul', { class: 'how' },
-      h('li', {}, h('strong', {}, 'Unlimited:'), ' as many extra find tables as you like, numbered U-1, U-2 and so on. ',
-        'Solve them in a row to build a run; every three solves raises the level with bigger tables, subtler problems and more decoys. ',
-        'Runs never touch your daily streak or points.'),
-      h('li', {}, h('strong', {}, 'Archive:'), ' past days are practice. They build skill but never change your streak.')),
-    h('p', { class: 'purpose' }, PURPOSE),
+    findRules(),
+    h('p', {}, h('strong', {}, 'Archive:'), ' past days are practice. They build skill but never change your streak.'),
   ];
 }
 
-function introCard() {
-  if (hasSeenIntro()) return null;
+function unlimitedHelp() {
+  return [
+    h('p', {}, 'As many extra tables as you like, numbered U-1, U-2 and so on. ',
+      'One thing in each table is wrong, or nothing is. Find it.'),
+    findRules(),
+    h('h3', { class: 'section' }, 'Runs and levels'),
+    h('ul', { class: 'how' },
+      h('li', {}, 'Solve tables in a row to build a run. A miss starts a new run.'),
+      h('li', {}, 'Every three solves in a run raises the level, up to 5: bigger tables, subtler problems, and more decoys ',
+        '(unusual values that are still valid).'),
+      h('li', {}, 'Runs never touch your daily streak or points, but they count toward your skills on the Stats page.')),
+  ];
+}
+
+const helpFor = (kind) => [...(kind === 'unlimited' ? unlimitedHelp() : dailyHelp()), h('p', { class: 'purpose' }, PURPOSE)];
+
+// First-visit card for the tab being played; Today and Unlimited each show theirs once.
+function introCard(kind) {
+  const seen = kind === 'unlimited' ? hasSeenUnlimitedIntro : hasSeenIntro;
+  const mark = kind === 'unlimited' ? markUnlimitedIntroSeen : markIntroSeen;
+  if (seen()) return null;
   const card = h('section', { class: 'intro', 'aria-label': 'How to play' },
-    h('h2', {}, 'How to play'),
-    helpContent(),
+    h('h2', {}, kind === 'unlimited' ? 'How Unlimited works' : 'How to play'),
+    helpFor(kind),
     h('button', {
       type: 'button',
       class: 'secondary',
       onclick: () => {
-        markIntroSeen();
+        mark();
         card.remove();
       },
     }, 'Got it'));
   return card;
+}
+
+// The Help page shows one game's instructions at a time, starting with the tab the player came from.
+function helpSwitcher() {
+  let kind = loadedKind === 'unlimited' ? 'unlimited' : 'daily';
+  const body = h('div', {});
+  const buttons = {};
+  const pick = (k) => {
+    kind = k;
+    for (const [id, b] of Object.entries(buttons)) b.setAttribute('aria-pressed', String(id === k));
+    body.replaceChildren(...helpFor(k));
+  };
+  for (const [id, label] of [['daily', 'Today'], ['unlimited', 'Unlimited']]) {
+    buttons[id] = h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => pick(id) }, label);
+  }
+  pick(kind);
+  return [h('div', { class: 'help-switch', role: 'group', 'aria-label': 'Instructions for' }, Object.values(buttons)), body];
 }
 
 function exportStats() {
@@ -634,7 +669,7 @@ function renderHelp() {
   });
   show(
     h('div', { class: 'puzzle-head' }, h('h2', {}, 'How to play')),
-    helpContent(),
+    helpSwitcher(),
     h('h3', { class: 'section' }, 'Make it a habit'),
     h('p', {}, 'Install DataFables to your home screen from your browser menu (Share → Add to Home Screen on iPhone) so it opens like an app.'),
     h('p', {}, reminderButton()),
@@ -759,7 +794,7 @@ function render() {
       `Practice: ${puzzleName(puzzle)} from ${prettyDate(date)}. It doesn't affect your streak.`);
   }
   show(
-    introCard(),
+    introCard(isUnlimited() ? 'unlimited' : 'daily'),
     practice,
     view.head,
     !playing && resultBanner(),

@@ -338,6 +338,18 @@ button.secondary { border: 1.5px solid var(--ink); background: transparent; colo
   border-radius: var(--radius);
   background: var(--surface);
 }
+.help-switch { display: inline-flex; gap: 4px; margin: 0 0 12px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.help-switch button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.help-switch button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .intro h2 { margin: 0 0 6px; font: 600 1.15rem/1.2 var(--serif); }
 .intro p, .intro li { font-size: 0.93rem; }
 .how { padding-left: 1.2em; margin: 8px 0; }
