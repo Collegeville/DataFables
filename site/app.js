@@ -11,6 +11,7 @@ import {
   CATEGORY_LABELS, byCategory, currentStreak, puzzleName, puzzleTag, setShareText, shareText, strengths, summary, weekly,
 } from './core/stats.js';
 import { exportData, mergeData, parseImport } from './core/transfer.js';
+import { isUnlimitedRecord, pickNext, runs, tierForRun, unlimitedKey } from './core/unlimited.js';
 import {
   hasSeenIntro, loadGame, loadHistory, loadSettings, markIntroSeen, readAll, runMigrations,
   saveGame, saveRecord, saveSettings, writeAll,
@@ -40,6 +41,10 @@ let requestError = null;
 let day = null;
 let tables = [];
 let isSet = false;
+// Which game is in memory: 'daily', 'unlimited', or null. Switching tabs reloads the other kind.
+let loadedKind = null;
+let unlimitedNotice = null;
+let unlimitedIndexPromise = null;
 let puzzle;
 let answer;
 let guesses = [];
@@ -76,7 +81,9 @@ function loadIndex() {
 }
 
 const categoryOf = (p, a) => (p.mode === 'find' ? a.type : p.mode);
-const gameKey = () => recordKey(date, puzzle.slot);
+const isUnlimited = () => puzzle?.series === 'unlimited';
+const gameKey = () => (isUnlimited() ? unlimitedKey(puzzle.number) : recordKey(date, puzzle.slot));
+const unlimitedRecords = () => Object.values(loadHistory()).filter(isUnlimitedRecord);
 
 // Finished tables of the loaded set, from history: slot -> { solved }.
 function setDone() {
@@ -91,6 +98,25 @@ function recordIfDone() {
   const s = status();
   if (s === 'playing') return;
   const { classCode } = loadSettings();
+  if (isUnlimited()) {
+    // Unlimited never counts toward the daily streak or points (scored: false); it feeds skill stats.
+    saveRecord({
+      series: 'unlimited',
+      number: puzzle.number,
+      tier: puzzle.tier,
+      date: today,
+      playedAt: new Date().toISOString(),
+      ...(classCode && { classCode }),
+      mode: puzzle.mode,
+      category: categoryOf(puzzle, answer),
+      solved: s === 'won',
+      guesses: guesses.length,
+      max: limit(),
+      difficulty: puzzle.difficulty,
+      scored: false,
+    }, unlimitedKey(puzzle.number));
+    return;
+  }
   saveRecord({
     date,
     ...(Number.isInteger(puzzle.number) && { number: puzzle.number }),
@@ -244,10 +270,11 @@ function findHistory() {
 }
 
 function renderFind(playing) {
+  const kicker = isUnlimited() ? `Unlimited · Level ${puzzle.tier} · ${puzzle.title}` : `${puzzle.title} · Find`;
   return {
-    head: puzzleHead(`${puzzle.title} · Find`, playing
+    head: puzzleHead(kicker, playing
       ? 'One thing in this table is wrong, or nothing is. Tap the cell where the problem is.'
-      : prettyDate(date)),
+      : isUnlimited() ? `Level ${puzzle.tier} of 5` : prettyDate(date)),
     table: findTable(playing),
     rest: [
       playing && h('div', { class: 'actions' },
@@ -366,7 +393,8 @@ function resultBanner() {
         ? `${puzzleName(puzzle)} is done. The answer is highlighted in the table.`
         : `Out of guesses on ${puzzleName(puzzle)}. The answer is highlighted in the table.`)),
     next && h('button', { type: 'button', class: 'primary next-table', onclick: () => goToTable(next) },
-      `Next table: ${SLOT_LETTERS[next]} →`));
+      `Next table: ${SLOT_LETTERS[next]} →`),
+    isUnlimited() && h('button', { type: 'button', class: 'primary next-table', onclick: nextUnlimited }, 'Next puzzle →'));
 }
 
 function playSolveSound() {
@@ -392,12 +420,12 @@ function playSolveSound() {
 }
 
 function feedbackLink() {
-  const number = Number.isInteger(puzzle.number) ? `#${puzzle.number}` : date;
+  const number = puzzleTag(puzzle) || date;
   const query = new URLSearchParams({
     template: 'puzzle-fairness.yml',
     title: `Puzzle ${number} (${puzzle.mode}): was it fair?`,
     puzzle: number,
-    date,
+    date: isUnlimited() ? 'Unlimited' : date,
     mode: puzzle.mode,
   });
   return h('a', { class: 'feedback-link', href: `${REPO_URL}/issues/new?${query}`, target: '_blank', rel: 'noopener' }, 'Was this puzzle fair?');
@@ -444,6 +472,7 @@ function renderShare() {
   // A daily set is shared once, after its last table.
   if (isSet && !setProgress(setDone()).complete) return null;
   const streak = currentStreak(Object.values(loadHistory()), today);
+  const run = runs(unlimitedRecords()).current;
   const text = isSet
     ? setShareText({ date, number: day.number, tables: setShareInput(), streak, scored, url: SITE_URL })
     : shareText({
@@ -453,11 +482,13 @@ function renderShare() {
       max: limit(),
       streak,
       scored,
-      url: SITE_URL,
+      run,
+      url: isUnlimited() ? `${SITE_URL}?u=${puzzle.number}` : SITE_URL,
     });
   const copyBtn = h('button', { type: 'button', class: 'primary', onclick: (e) => copyText(text, e.currentTarget) }, 'Copy result');
   return h('section', { class: 'share', 'aria-label': 'Share your result' },
     scored && h('p', { class: 'streak' }, `Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`),
+    isUnlimited() && h('p', { class: 'streak' }, `Run: ${run}`),
     h('pre', { class: 'share-text' }, text),
     h('div', { class: 'share-buttons' },
       copyBtn,
@@ -499,7 +530,10 @@ function helpContent() {
       h('li', {}, h('strong', {}, 'Audit tables:'), ' a cleaning script already changed the table. Find its one bad decision.'),
       h('li', {}, h('strong', {}, 'Rule tables:'), ' pick the validation rule that would have caught the problem you just saw.'),
       h('li', {}, h('strong', {}, 'Daily sets:'), ' three tables played in order, a (find), b (audit), c (rule). ',
-        'Table c returns to table a, so together they tell one small story. Play all three to keep your streak.')),
+        'Table c returns to table a, so together they tell one small story. Play all three to keep your streak.'),
+      h('li', {}, h('strong', {}, 'Unlimited:'), ' as many extra tables as you like, numbered U-1, U-2 and so on. ',
+        'Solve them in a row to build a run; every three solves raises the level with bigger tables, subtler problems and more decoys. ',
+        'Runs never touch your daily streak or points.')),
     h('p', { class: 'purpose' }, PURPOSE),
   ];
 }
@@ -633,8 +667,17 @@ function render() {
   const view = puzzle.mode === 'audit' ? renderAudit(playing)
     : puzzle.mode === 'rule' ? renderRule(playing)
       : renderFind(playing);
-  const practice = !scored && h('p', { class: 'practice-banner' },
-    `Practice: ${puzzleName(puzzle)} from ${prettyDate(date)}. It doesn't affect your streak.`);
+  let practice = null;
+  if (isUnlimited()) {
+    const r = runs(unlimitedRecords());
+    practice = h('div', { class: 'practice-banner unlimited-banner' },
+      h('p', {}, h('strong', {}, `Run ${r.current}`), ` · best ${r.best} · level ${tierForRun(r.current)} of 5. `,
+        'Unlimited runs are separate from your daily streak and points.'),
+      unlimitedNotice && h('p', { class: 'hint' }, unlimitedNotice));
+  } else if (!scored) {
+    practice = h('p', { class: 'practice-banner' },
+      `Practice: ${puzzleName(puzzle)} from ${prettyDate(date)}. It doesn't affect your streak.`);
+  }
   show(
     introCard(),
     practice,
@@ -731,6 +774,19 @@ async function practiceWeakSpot(category, button) {
   button.textContent = 'No unplayed puzzle of that kind in the archive yet';
 }
 
+function unlimitedStats() {
+  const r = runs(unlimitedRecords());
+  if (r.played === 0) return null;
+  return [
+    h('h3', { class: 'section' }, 'Unlimited'),
+    h('div', { class: 'tiles tiles-3' }, [['Current run', r.current], ['Best run', r.best], ['Played', r.played]]
+      .map(([label, value]) => h('div', { class: 'tile' },
+        h('span', { class: 'tile-value' }, value), h('span', { class: 'tile-label' }, label)))),
+    h('p', { class: 'rules-of-play' }, `A run counts Unlimited puzzles solved in a row; you are at level ${tierForRun(r.current)} of 5. `,
+      'Runs are separate from your daily streak and points, but they do count toward your skills below.'),
+  ];
+}
+
 function renderStats() {
   pips.replaceChildren();
   const records = Object.values(loadHistory());
@@ -767,6 +823,8 @@ function renderStats() {
     h('h3', { class: 'section' }, 'This week'),
     h('p', {}, `${week.setsCompleted} of 7 daily sets completed. `,
       `${week.solved} of ${week.played} tables solved${week.practice ? `, plus ${week.practice} practice` : ''}.`),
+
+    unlimitedStats(),
 
     h('h3', { class: 'section' }, 'Guesses to solve'),
     h('ol', { class: 'dist' }, [1, 2, 3, 4].map((n) => {
@@ -915,7 +973,8 @@ async function startGame() {
     show(h('p', { class: 'notice' }, requestError, ' ', h('a', { href: './' }, "Play today's puzzle.")));
     return;
   }
-  if (!puzzle) {
+  if (loadedKind !== 'daily') {
+    loadedKind = null;
     let loaded;
     try {
       const res = await fetch(`puzzles/${date}.json`, { cache: 'no-cache' });
@@ -947,12 +1006,89 @@ async function startGame() {
       slot = open.includes(asked) ? asked : progress.current ?? SET_SLOTS[SET_SLOTS.length - 1];
     }
     selectTable(slot);
+    loadedKind = 'daily';
   }
   render();
 }
 
+// ---------- Unlimited ----------
+
+function loadUnlimitedIndex() {
+  unlimitedIndexPromise ??= fetch('puzzles/unlimited/index.json', { cache: 'no-cache' })
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null);
+  return unlimitedIndexPromise;
+}
+
+// An Unlimited puzzle that was started but not finished, if any, so a reload resumes it.
+function unfinishedUnlimited(finished) {
+  const numbers = Object.keys(readAll().games)
+    .map((k) => /^U-(\d+)$/.exec(k)?.[1])
+    .filter(Boolean)
+    .map(Number)
+    .filter((n) => !finished.has(n) && loadGame(unlimitedKey(n))?.guesses?.length);
+  return numbers.length ? Math.min(...numbers) : null;
+}
+
+async function startUnlimited({ next = false } = {}) {
+  pips.replaceChildren();
+  document.getElementById('set-steps')?.remove();
+  const asked = !next && /^\d+$/.test(params.get('u') ?? '') ? Number(params.get('u')) : null;
+  if (!next && loadedKind === 'unlimited' && (asked === null || asked === puzzle.number)) {
+    render();
+    return;
+  }
+  const index = await loadUnlimitedIndex();
+  const records = unlimitedRecords();
+  const finished = new Set(records.map((r) => r.number));
+  let number = asked;
+  unlimitedNotice = null;
+  if (number === null) number = unfinishedUnlimited(finished);
+  if (number === null) {
+    const pick = pickNext(index, finished, runs(records).current);
+    if (pick.number === null) {
+      show(h('p', { class: 'notice' }, "You've played every Unlimited puzzle there is. New ones arrive with the next update."));
+      return;
+    }
+    number = pick.number;
+    if (pick.tier !== pick.wantedTier) unlimitedNotice = `Level ${pick.wantedTier} is used up for now, so this one is level ${pick.tier}. More arrive with the next update.`;
+    else if (pick.low) unlimitedNotice = `Only ${pick.remaining} more new puzzles at this level. More arrive with the next update.`;
+  }
+  let file;
+  try {
+    const res = await fetch(`puzzles/unlimited/U-${number}.json`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(String(res.status));
+    file = await res.json();
+    decodePuzzleAnswer(file);
+  } catch {
+    show(h('p', { class: 'notice' }, `There is no DataFables U-${number}. `, h('a', { href: './#unlimited' }, 'Play the next Unlimited puzzle.')));
+    return;
+  }
+  day = file;
+  isSet = false;
+  tables = [file];
+  puzzle = file;
+  answer = decodePuzzleAnswer(file);
+  const saved = loadGame(unlimitedKey(number));
+  guesses = saved?.guesses ?? [];
+  scored = false;
+  selection = null;
+  loadedKind = 'unlimited';
+  render();
+}
+
+function nextUnlimited() {
+  // Drop a shared ?u= so the next pick follows the player's own run.
+  if (params.has('u')) {
+    location.href = './#unlimited';
+    return;
+  }
+  startUnlimited({ next: true }).then(() => window.scrollTo({ top: 0 }));
+}
+
 function route() {
-  const view = { '#archive': 'archive', '#stats': 'stats', '#help': 'help' }[location.hash] ?? 'game';
+  const hashView = { '#archive': 'archive', '#stats': 'stats', '#help': 'help', '#unlimited': 'unlimited' }[location.hash];
+  const view = hashView ?? (params.has('u') ? 'unlimited' : 'game');
   if (view !== 'game') document.getElementById('set-steps')?.remove();
   for (const link of document.querySelectorAll('.tabs a')) {
     const current = link.dataset.view === view && (view !== 'game' || !isPractice);
@@ -962,6 +1098,7 @@ function route() {
   if (view === 'archive') renderArchive();
   else if (view === 'stats') renderStats();
   else if (view === 'help') renderHelp();
+  else if (view === 'unlimited') startUnlimited();
   else startGame();
 }
 

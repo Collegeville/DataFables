@@ -20,6 +20,12 @@ Table a's answer cycles through every defect type plus one clean table per six d
 
 Before `dailySetFrom`, each date has a single table (find, clean, audit or rule) on an 8-day cycle; those files never change.
 
+## Unlimited
+
+The Unlimited tab serves extra find tables on demand, numbered on their own sequence (U-1, U-2, …). The build pre-generates a pool of `unlimitedPoolSize` puzzles into `puzzles/unlimited/U-n.json`, plus an `index.json` grouping numbers by level, so `?u=312` always shows the same table and can be shared. The browser never generates puzzles; when a level runs low the page says so, and new puzzles arrive by raising `unlimitedPoolSize`.
+
+A run is the number of Unlimited tables solved in a row. Every three solves raises the level (1 to 5): more rows, subtler defects, and more decoys, which are unusual but valid values that look suspicious. The player gets the lowest-numbered unplayed puzzle at their level. Runs are kept apart from the daily game: they never change the streak or points, but they count toward skill stats. `test/fixtures/unlimited-v1.json` pins a sample of the pool so stored puzzles never change.
+
 An instructor can share a link with `?class=CODE`. The code is stored on the player's device, tagged onto their results, shown on Stats and included in exported stats. Players clear it on the Help page. Nothing is sent to a server.
 
 ## Development

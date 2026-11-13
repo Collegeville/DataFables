@@ -125,9 +125,10 @@ function describeResult(mode, result) {
   return result.solved ? 'right' : 'wrong';
 }
 
-// "#47" for a single-table day; "#47a" for the first table of a daily set.
+// "#47" for a single-table day; "#47a" for the first table of a daily set; "U-312" for Unlimited.
 export function puzzleTag(puzzle) {
   if (!Number.isInteger(puzzle.number)) return '';
+  if (puzzle.series === 'unlimited') return `U-${puzzle.number}`;
   return `#${puzzle.number}${puzzle.slot ? SLOT_LETTERS[puzzle.slot] : ''}`;
 }
 
@@ -139,14 +140,19 @@ function shortDate(iso) {
 }
 
 // Spoiler-free by construction: only per-guess signals, never locations, values or type names.
-export function shareText({ puzzle, results, solved, max, streak, scored, url }) {
-  const dateLabel = shortDate(puzzle.date);
+// Unlimited puzzles show their level and the player's run instead of a date and streak.
+export function shareText({ puzzle, results, solved, max, streak, scored, url, run }) {
+  const unlimited = puzzle.series === 'unlimited';
+  const header = unlimited
+    ? `${puzzleName(puzzle)} · Unlimited · Level ${puzzle.tier}`
+    : `${puzzleName(puzzle)} · ${shortDate(puzzle.date)} · ${MODE_LABELS[puzzle.mode] ?? 'Find day'}${scored ? '' : ' (practice)'}`;
   const lines = [
-    `${puzzleName(puzzle)} · ${dateLabel} · ${MODE_LABELS[puzzle.mode] ?? 'Find day'}${scored ? '' : ' (practice)'}`,
+    header,
     solved ? `Solved in ${results.length}/${max}` : `Not solved (${max}/${max})`,
     ...results.map((r, i) => `  guess ${i + 1}: ${describeResult(puzzle.mode, r)}`),
   ];
-  if (scored) lines.push(`Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`);
+  if (unlimited) lines.push(`Run: ${run}`);
+  else if (scored) lines.push(`Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`);
   if (url) lines.push(url);
   return lines.join('\n');
 }

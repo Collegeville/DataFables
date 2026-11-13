@@ -8,7 +8,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { addDays, dayNumber, isValidIsoDate } from '../site/core/dates.js';
-import { generateDay, puzzleNumber } from '../site/core/puzzle.js';
+import { generateDay, generateUnlimited, puzzleNumber, unlimitedIndex } from '../site/core/puzzle.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const SITE = join(ROOT, 'site');
@@ -76,7 +76,16 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
     numbers[number] = d;
   }
   writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day, numbers }));
-  return { outDir, today: day, puzzles: Object.keys(numbers).length, version, modules };
+
+  // Unlimited puzzles don't belong to a date, so the whole pool is published at once.
+  const unlimitedDir = join(puzzleDir, 'unlimited');
+  mkdirSync(unlimitedDir, { recursive: true });
+  const poolSize = config.unlimitedPoolSize ?? 0;
+  for (let n = 1; n <= poolSize; n++) {
+    writeFileSync(join(unlimitedDir, `U-${n}.json`), JSON.stringify(generateUnlimited(n, { salt })));
+  }
+  writeFileSync(join(unlimitedDir, 'index.json'), JSON.stringify(unlimitedIndex(poolSize)));
+  return { outDir, today: day, puzzles: Object.keys(numbers).length, unlimited: poolSize, version, modules };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -86,5 +95,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     today: values.today,
     salt: process.env.DATAFABLES_SALT ?? '',
   });
-  console.log(`Built ${result.outDir}: ${result.puzzles} puzzle(s) through ${result.today}, shell ${result.version}`);
+  console.log(`Built ${result.outDir}: ${result.puzzles} daily puzzle(s) through ${result.today}, ${result.unlimited} Unlimited, shell ${result.version}`);
 }

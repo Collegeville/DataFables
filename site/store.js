@@ -46,9 +46,9 @@ export const loadGame = (key) => read(`${KEYS.gamePrefix}${key}`, null);
 export const saveGame = (key, game) => write(`${KEYS.gamePrefix}${key}`, { ...game, schemaVersion: SCHEMA_VERSION });
 export const loadHistory = () => read(KEYS.history, {});
 
-export function saveRecord(record) {
+// Unlimited records pass their own key ("U-312"); daily records are keyed by date and slot.
+export function saveRecord(record, key = recordKey(record.date, record.slot)) {
   const history = loadHistory();
-  const key = recordKey(record.date, record.slot);
   if (history[key]) return;
   history[key] = { ...record, schemaVersion: SCHEMA_VERSION };
   write(KEYS.history, history);

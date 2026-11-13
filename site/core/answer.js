@@ -26,11 +26,13 @@ export function decodeAnswer(encoded) {
   return JSON.parse(new TextDecoder().decode(fromBase64(encoded)));
 }
 
-export function encodePuzzleAnswer(answer, { date, number, slot }) {
-  return toBase64(xorWithKey(new TextEncoder().encode(JSON.stringify(answer)), date, number, slot));
+// Daily puzzles are keyed by date; Unlimited puzzles (no date) by their series name.
+export function encodePuzzleAnswer(answer, { date, number, slot, series }) {
+  return toBase64(xorWithKey(new TextEncoder().encode(JSON.stringify(answer)), series ?? date, number, slot));
 }
 
 export function decodePuzzleAnswer(puzzle) {
   if (puzzle.answerEncoding !== KEYED_ENCODING) return decodeAnswer(puzzle.answer);
-  return JSON.parse(new TextDecoder().decode(xorWithKey(fromBase64(puzzle.answer), puzzle.date, puzzle.number, puzzle.slot)));
+  const scope = puzzle.series ?? puzzle.date;
+  return JSON.parse(new TextDecoder().decode(xorWithKey(fromBase64(puzzle.answer), scope, puzzle.number, puzzle.slot)));
 }

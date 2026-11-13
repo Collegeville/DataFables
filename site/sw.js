@@ -21,6 +21,7 @@ const SHELL = [
   'core/sets.js',
   'core/stats.js',
   'core/transfer.js',
+  'core/unlimited.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',

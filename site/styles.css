@@ -530,6 +530,10 @@ td.answer.reveal, tr.answer-row.reveal td { animation: reveal-pulse 600ms ease-o
 .next-table { margin-left: auto; }
 
 .class-code, .rules-of-play { font-size: 0.9rem; }
+
+.tiles.tiles-3 { grid-template-columns: repeat(3, 1fr); }
+.unlimited-banner p { margin: 0; }
+.unlimited-banner p + p { margin-top: 4px; }
 .rules-of-play { color: var(--muted); }
 
 .update-notice {

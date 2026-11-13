@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { addDays, dayNumber, isValidIsoDate, localToday } from '../site/core/dates.js';
-import { generateDay, puzzleNumber } from '../site/core/puzzle.js';
+import { generateDay, generateUnlimited, puzzleNumber, unlimitedIndex } from '../site/core/puzzle.js';
 import { loadConfig } from './build.js';
 
 const ROOT = resolve(import.meta.dirname, '../site');
@@ -36,6 +36,17 @@ createServer(async (req, res) => {
   if (pathname === '/puzzles/index.json') {
     res.writeHead(200, { 'content-type': TYPES['.json'] });
     res.end(JSON.stringify(devIndex()));
+    return;
+  }
+  if (pathname === '/puzzles/unlimited/index.json') {
+    res.writeHead(200, { 'content-type': TYPES['.json'] });
+    res.end(JSON.stringify(unlimitedIndex(config.unlimitedPoolSize ?? 0)));
+    return;
+  }
+  const unlimitedMatch = /^\/puzzles\/unlimited\/U-(\d+)\.json$/.exec(pathname);
+  if (unlimitedMatch && Number(unlimitedMatch[1]) >= 1 && Number(unlimitedMatch[1]) <= (config.unlimitedPoolSize ?? 0)) {
+    res.writeHead(200, { 'content-type': TYPES['.json'] });
+    res.end(JSON.stringify(generateUnlimited(Number(unlimitedMatch[1]), { salt })));
     return;
   }
   const puzzleMatch = /^\/puzzles\/(\d{4}-\d{2}-\d{2})\.json$/.exec(pathname);

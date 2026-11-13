@@ -21,7 +21,7 @@ describe('build', () => {
   });
 
   it("publishes puzzles through today and never tomorrow's", () => {
-    const files = readdirSync(join(out, 'puzzles'));
+    const files = readdirSync(join(out, 'puzzles')).filter((f) => f.endsWith('.json'));
     assert.ok(files.includes(`${config.firstPuzzle}.json`));
     assert.ok(files.includes('2026-11-20.json'));
     assert.ok(!files.includes('2026-11-21.json'));
@@ -40,6 +40,17 @@ describe('build', () => {
       assert.equal(p.version, 2);
     }
     assert.equal(numbers[9], '2026-11-20');
+  });
+
+  it('publishes the whole Unlimited pool with an index by level', () => {
+    const dir = join(out, 'puzzles/unlimited');
+    const files = readdirSync(dir).filter((f) => /^U-\d+\.json$/.test(f));
+    assert.equal(files.length, config.unlimitedPoolSize);
+    const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
+    assert.equal(index.count, config.unlimitedPoolSize);
+    const p = JSON.parse(readFileSync(join(dir, 'U-312.json'), 'utf8'));
+    assert.equal(p.number, 312);
+    assert.equal(p.series, 'unlimited');
   });
 
   it('stamps the service worker with a shell version', () => {
