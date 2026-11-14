@@ -82,6 +82,32 @@ h1 a { color: inherit; text-decoration: none; }
   font-size: 0.85rem;
 }
 
+.about-link {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.about-link:hover { text-decoration: underline; }
+.about-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.about {
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.2);
+}
+.about::backdrop { background: rgb(0 0 0 / 0.35); }
+.about p { margin: 0 0 8px; font-size: 0.92rem; }
+.about a { color: var(--accent-ink); }
+
 main {
   max-width: 760px;
   margin: 0 auto;

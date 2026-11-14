@@ -20,7 +20,7 @@
   <header class="masthead">
     <div>
       <h1><a href="./">DataFables</a></h1>
-      <p class="tagline">A daily data-cleaning puzzle</p>
+      <p class="tagline">A daily data-cleaning puzzle <button type="button" class="about-link" id="about-open" aria-haspopup="dialog">About</button></p>
     </div>
     <div class="guess-pips" id="pips" aria-label="Guesses used"></div>
   </header>
@@ -38,5 +38,12 @@
 
   <div class="sheet-backdrop" id="backdrop" hidden></div>
   <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></section>
+
+  <dialog class="about" id="about" aria-label="About">
+    <p>© 2026 Michael A. Heroux</p>
+    <p>Code is MIT licensed. Everything else is CC BY 4.0.</p>
+    <p><a href="https://opensource.org/license/mit" target="_blank" rel="noopener">MIT License</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+    <div class="sheet-buttons"><button type="button" class="secondary" id="about-close">Close</button></div>
+  </dialog>
 </body>
 </html>

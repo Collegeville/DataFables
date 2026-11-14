@@ -1072,8 +1072,16 @@ function openCleanSheet(trigger) {
 
 backdrop.addEventListener('click', closeSheet);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !sheet.hidden) closeSheet();
+  if (e.key === 'Escape' && !sheet.hidden && !document.getElementById('about').open) closeSheet();
 });
+
+// ---------- about ----------
+
+// A separate native dialog: opening or closing it never touches the game, the sheet or storage.
+const about = document.getElementById('about');
+document.getElementById('about-open').addEventListener('click', () => about.showModal());
+document.getElementById('about-close').addEventListener('click', () => about.close());
+about.addEventListener('click', (e) => { if (e.target === about) about.close(); });
 
 // ---------- startup and routing ----------
 
