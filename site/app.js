@@ -539,7 +539,17 @@ function renderShare() {
     h('div', { class: 'share-buttons' },
       copyBtn,
       navigator.share && h('button', {
-        type: 'button', class: 'secondary', onclick: () => navigator.share({ text }).catch(() => {}),
+        type: 'button',
+        class: 'secondary',
+        onclick: async (e) => {
+          try {
+            await navigator.share({ text });
+          } catch (err) {
+            // AbortError means the player dismissed the share panel themselves; anything else
+            // (some iPadOS versions silently fail to open it at all) falls back to copying.
+            if (err?.name !== 'AbortError') await copyText(text, e.currentTarget);
+          }
+        },
       }, 'Share…')),
     h('p', { class: 'hint' }, 'No spoilers: the result shows how your guesses went, not the answer.'),
     h('p', { class: 'hint' }, 'A new table arrives every day. ', reminderButton()));
