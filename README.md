@@ -28,6 +28,14 @@ A run is the number of Unlimited tables solved in a row. Every three solves rais
 
 An instructor can share a link with `?class=CODE`. The code is stored on the player's device, tagged onto their results, shown on Stats and included in exported stats. Players clear it on the Help page. Nothing is sent to a server.
 
+## FablesCore
+
+DataFables runs on [FablesCore](https://github.com/Collegeville/FablesCore), the shared framework for the Fables games. The core draws the page (tabs, the a, b, c steps, feedback, sharing, the streak, Stats, Archive and Unlimited runs); DataFables supplies its puzzles, its table screens and its own Stats and Help sections. The core's copy lives in `site/fables-core` (see its `VERSION`). The **Update FablesCore** workflow checks weekly for a new release and opens a pull request with it. One-time setup: **Settings > Actions > General > Workflow permissions**, tick **Allow GitHub Actions to create and approve pull requests**.
+
+Saved data did not move: the core reads and writes DataFables' existing storage through `site/game/records.js`, so streaks, points, history and saved games carry over. `test/records.test.js` checks that the core sees exactly the same streaks, runs and totals as before. See [docs/MIGRATION.md](docs/MIGRATION.md).
+
+Old links still work: `?u=312` opens that Unlimited puzzle, and `?n=47` or `?date=YYYY-MM-DD` for a past day opens it from the Archive as practice. Shared links now look like `?p=df-47` (a day) or `?p=df-u-312`.
+
 ## Development
 
 Requires Node 20 or later. There are no dependencies.
@@ -37,11 +45,11 @@ npm test        # generator, grading, stats, share text, calendar file, build
 npm run dev     # http://localhost:8080 (puzzles generated on demand)
 ```
 
-Add `?date=YYYY-MM-DD` to the URL to play another day. The service worker is not registered on localhost unless you add `?sw=1`.
+Add `?archive=YYYY-MM-DD` to play a past day as practice, or `?date=YYYY-MM-DD` with a future date to preview it (the dev server generates a week ahead). The service worker is not registered on localhost unless you add `?sw=1`.
 
 ## Layout
 
-- `site/`: the static app. `site/core/` holds pure ES modules: some run in the browser (`answer`, `dates`, `defect-types`, `grade`, `ics`, `stats`), the rest are the generator and are never shipped.
+- `site/`: the static app. `site/app.js` starts FablesCore; `site/game/` connects DataFables to it (`provider.js` loads puzzle files, `records.js` is the storage adapter, `render.js` draws the tables and sheets, `sections.js` adds DataFables' Stats and Help sections). `site/core/` holds pure ES modules: some run in the browser (`answer`, `dates`, `defect-types`, `grade`, `ics`, `ids`, `stats`, `transfer`, `unlimited`), the rest are the generator and are never shipped.
 - `scripts/build.js`: builds `dist/` with the browser modules, static assets, and puzzle files from `firstPuzzle` through today.
 - `scripts/serve.js`: dev server.
 - `scripts/reproduce.js`: rebuilds published puzzles and diffs them against the site (see below).

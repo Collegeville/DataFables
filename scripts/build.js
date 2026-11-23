@@ -3,7 +3,7 @@
 // static assets, and puzzle files from config.firstPuzzle through today in config.timeZone.
 // Usage: node scripts/build.js [--out dist] [--today YYYY-MM-DD]
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -16,7 +16,9 @@ const SITE = join(ROOT, 'site');
 const GENERATOR_ONLY = ['audit.js', 'checks.js', 'defects.js', 'detectors.js', 'domains.js', 'phrasing.js', 'puzzle.js', 'ruleday.js', 'rules.js', 'schedule.js'];
 
 export const loadConfig = () => JSON.parse(readFileSync(join(ROOT, 'datafables.config.json'), 'utf8'));
-const STATIC = ['index.html', 'styles.css', 'manifest.webmanifest', 'icons'];
+const STATIC = ['index.html', 'styles.css', 'manifest.webmanifest', 'icons', 'fables-core'];
+// FablesCore is a plain script loaded by index.html, not an import, so it is listed here.
+const CORE_FILES = ['fables-core/fables.js', 'fables-core/fables.css'];
 
 export function todayIn(timeZone, now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
@@ -53,7 +55,7 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
 
   const swSource = readFileSync(join(SITE, 'sw.js'), 'utf8');
   const cached = shellList(swSource);
-  const uncached = modules.filter((m) => !cached.includes(m));
+  const uncached = [...modules, ...CORE_FILES].filter((m) => !cached.includes(m));
   if (uncached.length) throw new Error(`sw.js SHELL is missing: ${uncached.join(', ')}`);
 
   rmSync(outDir, { recursive: true, force: true });
@@ -64,9 +66,12 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
   }
 
   const hash = createHash('sha256');
-  for (const file of [...modules, 'index.html', 'styles.css', 'manifest.webmanifest', 'sw.js']) hash.update(readFileSync(join(SITE, file)));
+  for (const file of [...modules, ...CORE_FILES, 'index.html', 'styles.css', 'manifest.webmanifest', 'sw.js']) hash.update(readFileSync(join(SITE, file)));
   const version = hash.digest('hex').slice(0, 12);
   writeFileSync(join(outDir, 'sw.js'), swSource.replace('__BUILD_VERSION__', version));
+  // Every file the service worker precaches must exist, or installing it fails and offline play breaks.
+  const missing = cached.filter((f) => f !== './' && !existsSync(join(outDir, f)));
+  if (missing.length) throw new Error(`sw.js SHELL lists files the build does not produce: ${missing.join(', ')}`);
 
   // Quality gate: every published table must agree with the game's own rules, and version 2
   // tables must be free of near-defects. Version 1 tables are already published and frozen, so
