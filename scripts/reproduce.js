@@ -33,12 +33,17 @@ export function contentOf(table) {
 
 const tablesOf = (file) => file.tables ?? [file];
 
+// IDs are pinned once published. Files published before IDs existed have none; they get theirs
+// at the next deploy, so a missing ID is not a difference.
+const idProblem = (label, mine, theirs) => (theirs !== undefined && mine !== theirs ? [`${label}: id ${mine} vs published ${theirs}`] : []);
+
 export function diffPublished(rebuilt, published) {
   const a = tablesOf(rebuilt);
   const b = tablesOf(published);
   if (a.length !== b.length) return [`table count ${a.length} vs published ${b.length}`];
-  const problems = [];
+  const problems = [...(rebuilt.tables ? idProblem('day', rebuilt.id, published.id) : [])];
   a.forEach((t, i) => {
+    problems.push(...idProblem(t.slot ?? 'table', t.id, b[i].id));
     const mine = contentOf(t);
     const theirs = contentOf(b[i]);
     for (const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
