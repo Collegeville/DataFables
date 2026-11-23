@@ -7,5 +7,6 @@
   "dailyV1RetiredThrough": "2026-11-13",
   "unlimitedPoolSize": 1000,
   "unlimitedV2From": 1,
-  "unlimitedV1RetiredThrough": 500
+  "unlimitedV1RetiredThrough": 500,
+  "rampFrom": "2026-12-07"
 }

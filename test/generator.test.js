@@ -168,7 +168,13 @@ describe('varied text (version 2)', () => {
           assert.notEqual(list[j].index, list[i].index, `${t}: same phrasing ${list[j].day - list[i].day} days apart`);
         }
         const nextSame = list.slice(i + 1).find((x) => x.index === list[i].index);
-        if (nextSame) assert.ok(nextSame.day - list[i].day >= 25, `${t}: repeats after ${nextSame.day - list[i].day} days`);
+        // Before the weekly ramp a type came round every six days, so five appearances took 25 or
+        // more. On ramp days a type comes once a week (sometimes twice, with the capstone) at a
+        // shuffled weekday, so five appearances take about three weeks: at least 20 days across
+        // the switch to the ramp, and 23 over a year of ramp days. The rule that matters, no
+        // repeat within five appearances, is checked above for every day.
+        const minGap = config.rampFrom && nextSame && nextSame.day >= dayNumber(config.rampFrom) ? 20 : 25;
+        if (nextSame) assert.ok(nextSame.day - list[i].day >= minGap, `${t}: repeats after ${nextSame.day - list[i].day} days`);
       }
       assert.ok(new Set(list.map((x) => x.index)).size >= Math.min(PHRASINGS, list.length));
     }

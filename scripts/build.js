@@ -13,7 +13,7 @@ import { generateDay, generateUnlimited, puzzleNumber, unlimitedIndex } from '..
 
 const ROOT = resolve(import.meta.dirname, '..');
 const SITE = join(ROOT, 'site');
-const GENERATOR_ONLY = ['audit.js', 'checks.js', 'defects.js', 'detectors.js', 'domains.js', 'phrasing.js', 'puzzle.js', 'ruleday.js', 'rules.js', 'schedule.js'];
+const GENERATOR_ONLY = ['audit.js', 'checks.js', 'defects.js', 'detectors.js', 'domains.js', 'phrasing.js', 'puzzle.js', 'ramp.js', 'ruleday.js', 'rules.js', 'schedule.js'];
 
 export const loadConfig = () => JSON.parse(readFileSync(join(ROOT, 'datafables.config.json'), 'utf8'));
 const STATIC = ['index.html', 'styles.css', 'manifest.webmanifest', 'icons', 'fables-core'];
@@ -103,7 +103,7 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
     writeFileSync(join(puzzleDir, `${d}.json`), JSON.stringify(published));
     numbers[number] = d;
   }
-  writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day, numbers }));
+  writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day, numbers, ...(config.rampFrom && { rampFrom: config.rampFrom }) }));
 
   // Unlimited puzzles don't belong to a date, so the whole pool is published at once.
   const unlimitedDir = join(puzzleDir, 'unlimited');

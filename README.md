@@ -18,7 +18,15 @@ Each table unlocks when the previous one is finished. A day counts toward the st
 
 #1 and #2 were first published as single tables and reissued as daily sets on 2026-11-13 (`dailyV1RetiredThrough`), so sets apply from launch. A player's old single-table result for those days still counts toward their streak until they play that day's set; after that only the set counts (`currentRecords` in `site/core/stats.js`), so nothing is counted twice. `test/fixtures/published-v1.json` keeps the retired single tables; `published-v2.json` pins the live sets.
 
-Table a's answer cycles through every defect type plus one clean table per six days, in a date-seeded order. This is a placeholder until a semester-aware schedule replaces `planSetForDate` in `site/core/schedule.js`.
+Until `rampFrom` in `datafables.config.json` (Monday 2026-12-07), table a's answer cycles through every defect type plus one clean table per six days, in a date-seeded order. From then on the **weekly ramp** (generator version 3, `site/core/ramp.js`) takes over:
+
+- Monday to Saturday climb from level 1 to 6: each level adds two rows and one decoy (an unusual but valid value), and from Thursday the defect is its subtler version. Sunday is a capstone at the hardest settings.
+- Each week's Monday to Saturday holds every defect type once and one clean table, in a seeded shuffle, so the weekday never gives the answer away. The capstone revisits one of the week's defect types (never Saturday's); capstones rotate so each type gets its turn.
+- Every set stores its `level`, `capstone`, and a `difficultyScore` computed from its three tables (`difficultyInputs`), with the find table weighted most (0.6, audit and rule 0.2 each). The score climbs every day from Monday to Saturday by construction, and FablesCore checks it.
+- Domains, audit mistakes and wording keep their version 2 rotations; each find type's wording advances once per appearance, continuing straight on from before the ramp.
+- `node scripts/plan-weeks.js --weeks 6` prints the coming weeks: level, score and find type per day (with `DATAFABLES_SALT` set, the live types).
+
+The difficulty log (Help) records guesses per table with these settings, to tune the scores against real play later.
 
 ## Unlimited
 

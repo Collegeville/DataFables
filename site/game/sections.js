@@ -47,6 +47,8 @@ export function dailyHelp() {
     h('h2', {}, 'How to play'),
     h('p', {}, 'Each day brings three small tables, played in order. Each one is a small fable, ',
       'and the moral is the rule that would have saved it. Play all three to keep your streak.'),
+    h('p', {}, 'The week climbs: Monday is the gentlest, each day adds rows and decoys (unusual values that are still valid), ',
+      'from Thursday the problems hide better, and Sunday is a capstone that revisits one of the week’s problems at its hardest.'),
     h('ol', { class: 'how' },
       h('li', {}, h('strong', {}, 'a. Find:'), ' one thing in the table is wrong, or nothing is. Find it.'),
       h('li', {}, h('strong', {}, 'b. Audit:'), ' a cleaning script already changed a table. Find its one bad decision. 2 guesses.'),
