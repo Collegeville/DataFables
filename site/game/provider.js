@@ -41,7 +41,10 @@ export function toCoreDay(file) {
     const parts = file.tables.map((t) => toCorePuzzle({ ...t, date: file.date, number: file.number }));
     return {
       id: file.id ?? dayId(file.number), serial: file.number, date: file.date,
-      difficulty: parts.reduce((sum, p) => sum + (p.difficulty ?? 0), 0) / parts.length,
+      // Days from the weekly ramp carry a score computed from their three tables, and Sundays a
+      // capstone flag; earlier days fall back to the average of the tables' settings.
+      difficulty: file.difficultyScore ?? parts.reduce((sum, p) => sum + (p.difficulty ?? 0), 0) / parts.length,
+      capstone: !!file.capstone,
       parts: parts.map((p) => ({ ...p, id: p.id ?? `${dayId(file.number)}${{ find: 'a', audit: 'b', rule: 'c' }[p.slot]}` })),
     };
   }

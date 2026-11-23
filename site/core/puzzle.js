@@ -10,6 +10,8 @@ import { buildRuleDay } from './ruleday.js';
 import { planForDate, planSetForDate, planSetV2, planUnlimitedV2 } from './schedule.js';
 import { SET_SLOTS } from './sets.js';
 import { withIds } from './ids.js';
+import { isRampDay, rampPlan, setScore } from './ramp.js';
+import { PHRASINGS } from './phrasing.js';
 
 export const PUZZLE_VERSION = 2;
 export const SET_FILE_VERSION = 3;
@@ -20,9 +22,11 @@ const MAX_ATTEMPTS = 25;
 // Generator versions. Version 1 is everything published before Phase 4 and must never change.
 // Version 2 adds consistent ages and hire dates, evenly spread customers, rejection of tables with
 // near-defects, distribution cycles for domains and audit mistakes, and varied explanation text.
-export const LATEST_GENERATOR = 2;
+// Version 3 (from config.rampFrom) adds the weekly ramp: see ramp.js.
+export const LATEST_GENERATOR = 3;
 
 export function generatorVersionFor(date, config = {}) {
+  if (isRampDay(date, config)) return 3;
   return config.generatorV2From && dayNumber(date) >= dayNumber(config.generatorV2From) ? 2 : 1;
 }
 
@@ -164,12 +168,27 @@ export function isSetDay(date, config = {}) {
   return !!config.dailySetFrom && dayNumber(date) >= dayNumber(config.dailySetFrom);
 }
 
+// Where each find type's wording continues on ramp days: one past its last appearance before the
+// ramp, so the rotation runs straight through the switch and no wording comes back early.
+function phraseStart(salt, type, rampFrom) {
+  for (let d = addDays(rampFrom, -1), i = 0; i < 60; d = addDays(d, -1), i++) {
+    const plan = planSetV2(d, salt);
+    if (plan.findType === type) return plan.findVariant + 1;
+  }
+  return 0;
+}
+
 const supporting = (type, domainId) => (type === 'clean' || INJECTORS[type].supports(DOMAINS[domainId]) ? domainId : domainsFor(type)[0].id);
 
 // One file per date holding three tables in order: find, audit, then a rule table about the find table.
 export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
   const version = generatorVersionFor(date, config);
-  const plan = version >= 2 ? planSetV2(date, salt) : planSetForDate(date, salt);
+  // Version 3 keeps version 2's rotations of domains, audit mistakes and wording, and takes the
+  // find type and its settings from the weekly ramp.
+  const ramp = version >= 3 ? rampPlan(date, salt, config.rampFrom, PHRASINGS) : null;
+  const v2 = version >= 2 ? planSetV2(date, salt) : null;
+  // On ramp days each find type's wording advances once per appearance of that type.
+  const plan = v2 ? { ...v2, ...(ramp && { findType: ramp.findType, findVariant: (ramp.phrasing + phraseStart(salt, ramp.findType, config.rampFrom)) % PHRASINGS }) } : planSetForDate(date, salt);
   const seed = (slot) => `datafables:${date}:${slot}`;
   const common = { salt, date, number, difficulty: plan.difficulty, version };
   const find = buildPuzzle({
@@ -179,6 +198,7 @@ export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
     type: plan.findType,
     features: featuresFor(date, config),
     ...(version >= 2 && { domain: supporting(plan.findType, plan.findDomain), variant: plan.findVariant }),
+    ...(ramp && { difficulty: ramp.difficulty, rowRange: [ramp.rows, ramp.rows], decoys: ramp.decoys }),
   });
   const audit = buildPuzzle({
     ...common,
@@ -197,7 +217,8 @@ export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
   });
   const tables = [find, audit, rule];
   if (tables.map((t) => t.slot).join() !== SET_SLOTS.join()) throw new Error('Set tables out of order');
-  return { version: SET_FILE_VERSION, kind: 'set', date, number, generatorVersion: version, tables };
+  const rampFields = ramp ? { level: ramp.capstone ? 'capstone' : ramp.level, capstone: ramp.capstone, ...setScore(find, audit, rule, plan.findType) } : {};
+  return { version: SET_FILE_VERSION, kind: 'set', date, number, generatorVersion: version, ...rampFields, tables };
 }
 
 // What gets published for a date: a daily set from config.dailySetFrom on, a single table before.

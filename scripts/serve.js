@@ -17,7 +17,7 @@ function devIndex() {
   const last = addDays(localToday(), 7);
   const numbers = {};
   for (let d = config.firstPuzzle; dayNumber(d) <= dayNumber(last); d = addDays(d, 1)) numbers[puzzleNumber(d, config.firstPuzzle)] = d;
-  return { first: config.firstPuzzle, last, numbers };
+  return { first: config.firstPuzzle, last, numbers, ...(config.rampFrom && { rampFrom: config.rampFrom }) };
 }
 const PORT = Number(process.env.PORT ?? 8080);
 const TYPES = {
