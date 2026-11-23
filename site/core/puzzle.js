@@ -9,6 +9,7 @@ import { createRng } from './rng.js';
 import { buildRuleDay } from './ruleday.js';
 import { planForDate, planSetForDate, planSetV2, planUnlimitedV2 } from './schedule.js';
 import { SET_SLOTS } from './sets.js';
+import { withIds } from './ids.js';
 
 export const PUZZLE_VERSION = 2;
 export const SET_FILE_VERSION = 3;
@@ -200,8 +201,9 @@ export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
 }
 
 // What gets published for a date: a daily set from config.dailySetFrom on, a single table before.
+// Every published file carries permanent IDs (see ids.js).
 export function generateDay(date, options = {}) {
-  return isSetDay(date, options.config) ? generateSet(date, options) : generatePuzzle(date, options);
+  return withIds(isSetDay(date, options.config) ? generateSet(date, options) : generatePuzzle(date, options));
 }
 
 // ---------- Unlimited ----------
@@ -229,7 +231,7 @@ export function generateUnlimited(number, { salt = '', config = {} } = {}) {
   const type = cycle[k % types.length];
   const version = unlimitedGeneratorVersion(number, config);
   const plan = version >= 2 ? planUnlimitedV2(tier, k, salt) : null;
-  return buildPuzzle({
+  return withIds(buildPuzzle({
     salt,
     seed: `datafables-unlimited:${number}`,
     date: null,
@@ -241,7 +243,7 @@ export function generateUnlimited(number, { salt = '', config = {} } = {}) {
     version,
     ...UNLIMITED_TIERS[tier],
     ...(plan && { domain: supporting(type, plan.domain), variant: plan.variant }),
-  });
+  }));
 }
 
 export function unlimitedIndex(count) {

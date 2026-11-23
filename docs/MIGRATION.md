@@ -39,9 +39,9 @@ This plan lists everything DataFables does today, where each piece lives after t
 
 Each step is its own branch and pull request, reviewed before the next.
 
-1. **FablesCore 0.3.0, slice 1:** multi-part days, a guess limit per puzzle, the all-parts streak rule, share rows per part, and the store adapter. *Started.*
-2. **FablesCore 0.3.0, slice 2:** async puzzle provider, Archive tab, run-based Unlimited levels, and the Help, Stats, intro and record-tagging hooks. Release 0.3.0.
-3. **DataFables build:** add IDs to every table file; teach the reproduce check about the added field.
+1. **FablesCore 0.3.0, slice 1:** multi-part days, a guess limit per puzzle, the all-parts streak rule, share rows per part, and the store adapter. *Done.*
+2. **FablesCore 0.3.0, slice 2:** async puzzle provider, Archive tab, run-based Unlimited levels, and the Help, Stats, intro and record-tagging hooks. Release 0.3.0. *Done.*
+3. **DataFables build:** add IDs to every table file; teach the reproduce check about the added field. *Done:* `site/core/ids.js`, stamped by the generator, pinned by the reproduce check once published. The app does not use them yet, so publishing this step changes nothing players see.
 4. **DataFables on the core:** replace the page shell in `site/app.js` with `Fables.start`, keeping the puzzle rendering, sheets, generator and storage. Vendor the core at `site/fables-core` with the update workflow.
 5. **Safety checks before merging:** every existing test still passes; a test that loads stored data saved by today's DataFables (from the fixtures) and confirms the same streak, points and history appear; the service worker serves the new shell; browser checks at phone and desktop width in both themes.
 6. **Generator phase (later):** sets at a requested difficulty, then the Monday-to-Saturday ramp with a Sunday capstone.

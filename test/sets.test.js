@@ -16,6 +16,7 @@ import {
 import {
   currentStreak, maxStreak, setShareText, setsCompleted, summary, weekly,
 } from '../site/core/stats.js';
+import { withIds } from '../site/core/ids.js';
 
 const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
 const setDates = Array.from({ length: 120 }, (_, i) => addDays(config.dailySetFrom, i));
@@ -71,7 +72,7 @@ describe('daily set files', () => {
 
   it('are published only from the configured date; earlier dates stay single tables', () => {
     const before = addDays(config.dailySetFrom, -1);
-    assert.deepEqual(generateDay(before, { number: 5, config }), generatePuzzle(before, { number: 5, config }));
+    assert.deepEqual(generateDay(before, { number: 5, config }), withIds(generatePuzzle(before, { number: 5, config })));
     assert.equal(generateDay(config.dailySetFrom, { config }).kind, 'set');
   });
 
