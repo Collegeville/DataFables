@@ -59,6 +59,16 @@ describe('build', () => {
     assert.ok(sw.includes(result.version));
   });
 
+  it('stamps the page\'s scripts and styles with the release, so an older service worker fetches them fresh', () => {
+    const page = readFileSync(join(out, 'index.html'), 'utf8');
+    const sw = readFileSync(join(out, 'sw.js'), 'utf8');
+    const version = /const VERSION = '([0-9a-f]+)'/.exec(sw)[1];
+    for (const file of ['app.js', 'styles.css', 'fables-core/fables.js', 'fables-core/fables.css']) {
+      assert.ok(page.includes(`${file}?v=${version}`), file);
+    }
+    assert.match(sw, /caches\.match\(request, \{ ignoreSearch: true \}\)/, 'the new worker must ignore the stamp when using its cache');
+  });
+
   it('includes the PWA assets', () => {
     for (const f of ['index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon.svg']) {
       assert.ok(existsSync(join(out, f)), f);

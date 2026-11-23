@@ -69,6 +69,14 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
   for (const file of [...modules, ...CORE_FILES, 'index.html', 'styles.css', 'manifest.webmanifest', 'sw.js']) hash.update(readFileSync(join(SITE, file)));
   const version = hash.digest('hex').slice(0, 12);
   writeFileSync(join(outDir, 'sw.js'), swSource.replace('__BUILD_VERSION__', version));
+  // Stamp the release onto the page's own scripts and styles. A service worker from an earlier
+  // release serves cached files by exact address, so it fetches these fresh instead of pairing the
+  // new page with its old cached app. The current service worker ignores the stamp when it looks
+  // in its cache, so offline play keeps working.
+  const page = readFileSync(join(SITE, 'index.html'), 'utf8')
+    .replace(/(src|href)="(app\.js|styles\.css|fables-core\/fables\.(?:js|css))"/g, `$1="$2?v=${version}"`);
+  if (!page.includes(`app.js?v=${version}`)) throw new Error('index.html: could not stamp app.js with the release version');
+  writeFileSync(join(outDir, 'index.html'), page);
   // Every file the service worker precaches must exist, or installing it fails and offline play breaks.
   const missing = cached.filter((f) => f !== './' && !existsSync(join(outDir, f)));
   if (missing.length) throw new Error(`sw.js SHELL lists files the build does not produce: ${missing.join(', ')}`);
