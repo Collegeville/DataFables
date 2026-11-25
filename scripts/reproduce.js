@@ -107,6 +107,11 @@ async function checkLive(base, sample, strict, salt, config) {
       replaced++;
       continue;
     }
+    if ((published.reissue ?? 0) < (rebuilt.reissue ?? 0)) {
+      console.log(`${t.label}: live copy is from before reissue ${rebuilt.reissue}; this deploy replaces it`);
+      replaced++;
+      continue;
+    }
     const problems = diffPublished(rebuilt, published);
     if (problems.length) {
       failures++;

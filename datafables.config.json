@@ -5,10 +5,15 @@
   "dailySetFrom": "2026-11-12",
   "generatorV2From": "2026-11-12",
   "dailyV1RetiredThrough": "2026-11-13",
-  "unlimitedPoolSize": 2000,
-  "unlimitedPacksFrom": 1001,
+  "unlimitedPoolSize": 3000,
   "unlimitedV2From": 1,
   "unlimitedV1RetiredThrough": 500,
-  "domainPacksFrom": "2026-12-07",
-  "rampFrom": "2026-12-07"
+  "unlimitedReissues": [
+    { "from": 1001, "through": 2000, "on": "2026-11-25", "why": "subtle out-of-range values that were only unusual, not impossible" }
+  ],
+  "packWaves": [
+    { "packs": ["sensor", "survey"], "dailyFrom": "2026-12-07", "unlimitedFrom": 1001 },
+    { "packs": ["health", "finance", "lab"], "dailyFrom": "2026-12-07", "unlimitedFrom": 2001 }
+  ],
+  "rampFrom": "2026-11-30"
 }

@@ -165,14 +165,28 @@ export function nearDefects(table) {
       if (ageAtHire < 16) issues.push(`row ${i + 1} was hired at about age ${ageAtHire}`);
     });
   }
-  // Someone invited, or a sensor relayed, by one that came later.
-  for (const [ref, id, date] of [['invited_by', 'member_id', 'joined'], ['relay_id', 'sensor_id', 'installed']]) {
+  // Something that points to one that came later: an invitation, a relay, a replaced order, a parent.
+  for (const [ref, id, date] of [['invited_by', 'member_id', 'joined'], ['relay_id', 'sensor_id', 'installed'], ['replaces_id', 'order_id', 'ordered_on'], ['parent_id', 'account_id', 'opened'], ['split_from', 'sample_id', 'logged_on']]) {
     const [r, k, d] = [ref, id, date].map((name) => columns.indexOf(name));
     if (r < 0 || d < 0) continue;
     const when = new Map(rows.map((row) => [row[k], row[d]]));
     rows.forEach((row, i) => {
       const before = when.get(row[r]);
       if (before && isValidIsoDate(before) && isValidIsoDate(row[d]) && before > row[d]) issues.push(`row ${i + 1} points to ${row[r]}, which came later`);
+    });
+  }
+  // An order that replaces another drug's, or a sample split from another material; or two that follow the same one.
+  for (const [ref, id, kind] of [['replaces_id', 'order_id', 'drug'], ['split_from', 'sample_id', 'material']]) {
+    const [r, k, c] = [ref, id, kind].map((name) => columns.indexOf(name));
+    if (r < 0 || c < 0) continue;
+    const kinds = new Map(rows.map((row) => [row[k], row[c].toLowerCase()]));
+    const followed = new Map();
+    rows.forEach((row, i) => {
+      if (row[r] === '') return;
+      if (kinds.has(row[r]) && kinds.get(row[r]) !== row[c].toLowerCase()) issues.push(`row ${i + 1} follows ${row[r]}, of another ${kind}`);
+      const same = followed.get(row[r]);
+      if (same !== undefined && rows[same][k] !== row[k]) issues.push(`rows ${same + 1} and ${i + 1} both follow ${row[r]}`);
+      followed.set(row[r], i);
     });
   }
   // A day with more than 24 hours in it.

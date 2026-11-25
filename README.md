@@ -18,7 +18,7 @@ Each table unlocks when the previous one is finished. A day counts toward the st
 
 #1 and #2 were first published as single tables and reissued as daily sets on 2026-11-13 (`dailyV1RetiredThrough`), so sets apply from launch. A player's old single-table result for those days still counts toward their streak until they play that day's set; after that only the set counts (`currentRecords` in `site/core/stats.js`), so nothing is counted twice. `test/fixtures/published-v1.json` keeps the retired single tables; `published-v2.json` pins the live sets.
 
-Until `rampFrom` in `datafables.config.json` (Monday 2026-12-07), table a's answer cycles through every defect type plus one clean table per six days, in a date-seeded order. From then on the **weekly ramp** (generator version 3, `site/core/ramp.js`) takes over:
+Until `rampFrom` in `datafables.config.json` (Monday 2026-11-30), table a's answer cycles through every defect type plus one clean table per six days, in a date-seeded order. From then on the **weekly ramp** (generator version 3, `site/core/ramp.js`) takes over:
 
 - Monday to Saturday climb from level 1 to 6: each level adds two rows and one decoy (an unusual but valid value), and from Thursday the defect is its subtler version. Sunday is a capstone at the hardest settings.
 - Each week's Monday to Saturday holds every defect type once and one clean table, in a seeded shuffle, so the weekday never gives the answer away. The capstone revisits one of the week's defect types (never Saturday's); capstones rotate so each type gets its turn.
@@ -90,7 +90,19 @@ Puzzles that are already published must never change, because players have saved
 - cycles find-table and audit domains through all three in shuffled three-day blocks (until domain packs, below), and audit mistakes through all four in four-day blocks (the find answer already cycled through every type plus clean every six days);
 - rotates five phrasings of each explanation and moral, advancing once per cycle, so a type's text repeats only after five appearances (about four weeks).
 
-**Domain packs.** `site/core/packs.js` adds six domains in two packs: sensor data (an air quality log, a sensor network, a pump monitor) and survey data (responses, a panel, a time-use diary), beside the general pack (employees, orders, readings). They join daily puzzles from `domainPacksFrom` (2026-12-07), when find and audit tables rotate through all nine domains in shuffled nine-day blocks, and Unlimited from `unlimitedPacksFrom` (U-1001 to U-2000), where the packs' puzzles are offered in turn with the general ones. Nothing published before them changes (`test/packs.test.js`), and the weekly climb, find types and audit mistakes of every day stay as planned. Within a pack, placeholder codes and impossible values are kept apart, so a player can tell one from the other.
+**Domain packs.** `site/core/packs.js` adds fifteen domains in five packs beside the general one (employees, orders, readings):
+
+| Pack | Tables |
+| --- | --- |
+| Sensor data | Air quality log, sensor network, pump monitor |
+| Survey data | Survey responses, survey panel, time-use diary |
+| Health records | Clinic visits, medication orders, blood tests |
+| Finance | Expense claims, chart of accounts, card payments |
+| Lab experiments | Titration runs, sample register, culture plates |
+
+Packs arrive in waves, listed as `packWaves` in `datafables.config.json`: the packs, the Monday they join daily puzzles (`dailyFrom`), and the first Unlimited number that uses them (`unlimitedFrom`). From 2026-12-07, find and audit tables rotate through all the domains in shuffled blocks, as many days as there are domains. In Unlimited, the general puzzles and each wave are offered in turn. A wave never changes what was published before it, or an earlier wave's Unlimited puzzles (`test/packs.test.js`), and the weekly climb, find types and audit mistakes of every day stay as planned. To add packs, add a new wave; never add to one that is published.
+
+Each pack has a table with linked IDs. Placeholder codes and out-of-range values are kept apart, and every out-of-range value is impossible in itself (a negative amount, 101%, hour 25), so no player has to know where a plausible range ends. U-1001 to U-2000 were first published on 2026-11-25 with some values that were only unusual, and reissued the same day (`unlimitedReissues`); a half-played one starts fresh, finished results are kept, and the live check compares only copies of the same issue.
 
 **Difficulty knobs.** Each table records `knobs`: rows, columns, defect subtlety (easy / hard / column) and decoys. Unlimited levels set them (version 2 also drops a column at levels 1–2). Players can turn on a private difficulty log on the Help page; it keeps guess counts per table with its knobs on their device, and they can download it to share. Nothing is uploaded.
 

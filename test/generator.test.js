@@ -116,8 +116,8 @@ describe('distribution control (version 2)', () => {
     return Array.from({ length: 20 }, (_, b) => Array.from({ length: size }, (_, i) => fromDayNumber(first + b * size + i)));
   };
 
-  // Domain packs replace the three-day blocks from config.domainPacksFrom (see packs.test.js).
-  const beforePacks = (block) => block.every((d) => dayNumber(d) < dayNumber(config.domainPacksFrom));
+  // Domain packs replace the three-day blocks from config.packWaves (see packs.test.js).
+  const beforePacks = (block) => block.every((d) => dayNumber(d) < dayNumber(config.packWaves[0].dailyFrom));
 
   it('cycles find-table domains through all three in every three-day block', () => {
     const blocks = aligned(3).filter(beforePacks);
