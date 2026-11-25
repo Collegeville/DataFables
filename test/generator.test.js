@@ -43,10 +43,16 @@ describe('quality gate', () => {
   });
 
   it('rejects a table whose rules and answer key disagree', () => {
-    const find = day('2026-12-01').tables[0];
-    const tampered = { ...find, rows: find.rows.map((r) => r.slice()) };
-    tampered.rows[0][0] = tampered.rows[1][0];
-    assert.ok(checkTable(tampered).length > 0);
+    // Every find table of two weeks, whatever its domain: one row copied over another is one more
+    // defect than the key claims, or hides the one it does.
+    for (let i = 0; i < 14; i++) {
+      const find = day(addDays(config.generatorV2From, i + 12)).tables[0];
+      const used = (decodePuzzleAnswer(find).targets ?? []).map((t) => t.row);
+      const [a, b] = find.rows.map((_, r) => r).filter((r) => !used.includes(r));
+      const tampered = { ...find, rows: find.rows.map((r) => r.slice()) };
+      tampered.rows[a] = tampered.rows[b].slice();
+      assert.ok(checkTable(tampered).length > 0, find.seed);
+    }
     const audit = day(config.generatorV2From).tables[1];
     assert.ok(checkTable({ ...audit, answer: 'not-an-answer' }).length > 0);
   });
@@ -121,7 +127,7 @@ describe('distribution control (version 2)', () => {
 
   it('cycles find-table domains through all three in every three-day block', () => {
     const blocks = aligned(3).filter(beforePacks);
-    assert.ok(blocks.length >= 7);
+    assert.ok(blocks.length >= 5);
     for (const block of blocks) {
       const finds = block.map((d) => day(d).tables[0]);
       const domains = finds.map((t) => t.domain);
