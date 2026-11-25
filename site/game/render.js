@@ -401,6 +401,6 @@ export function renderPuzzle(puzzle, area, play) {
 export function verdictFor(puzzle) {
   const answer = puzzle.meta.answer;
   if (puzzle.mode === 'audit') return `The mistake: #${answer.correct + 1} (${describeDecision(puzzle, puzzle.decisions[answer.correct])}).`;
-  if (puzzle.mode === 'rule') return 'The rule that catches it is marked above.';
+  if (puzzle.mode === 'rule') return 'The rule that catches it is marked on the puzzle.';
   return `The answer: ${typeLabel(answer.type)}${answer.targets.length ? ` at ${describeTargets(puzzle, answer.targets)}` : ''}.`;
 }
