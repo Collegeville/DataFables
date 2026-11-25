@@ -15,7 +15,7 @@ export const categoryOf = (mode, answer) => (mode === 'find' ? answer.type : mod
 // What the store adapter needs to know about a puzzle to save it the way DataFables always has.
 const metaOf = (t, answer) => ({
   mode: t.mode, category: categoryOf(t.mode, answer), difficulty: t.difficulty, date: t.date ?? null, number: t.number,
-  slot: t.slot ?? null, series: t.series ?? null, tier: t.tier ?? null, generatorVersion: t.generatorVersion ?? 1,
+  slot: t.slot ?? null, series: t.series ?? null, tier: t.tier ?? null, generatorVersion: t.generatorVersion ?? 1, reissue: t.reissue ?? 0,
   knobs: t.knobs ?? null, answer,
 });
 

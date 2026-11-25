@@ -115,6 +115,8 @@ export function createAdapter({ store, known, today, onFinished }) {
       // Unlimited U-1 to U-500 were reissued with generator version 2; guesses saved against the
       // older table no longer point at the same rows, so that puzzle starts fresh.
       if (meta.series === 'unlimited' && (saved.generatorVersion ?? 1) !== (meta.generatorVersion ?? 1)) return null;
+      // The same for any puzzle reissued since the guesses were saved.
+      if (meta.series === 'unlimited' && (saved.reissue ?? 0) !== (meta.reissue ?? 0)) return null;
       const results = saved.guesses.map((g) => grade(meta.answer, g));
       return { answers: saved.guesses, marks: results.map(markFor), solved: results.some((r) => r.solved) };
     },
@@ -128,7 +130,7 @@ export function createAdapter({ store, known, today, onFinished }) {
       return store.saveGame(key, {
         guesses: state.answers,
         scored: meta.series === 'unlimited' ? false : meta.date === today,
-        ...(meta.series === 'unlimited' && { generatorVersion: meta.generatorVersion ?? 1 }),
+        ...(meta.series === 'unlimited' && { generatorVersion: meta.generatorVersion ?? 1, ...(meta.reissue && { reissue: meta.reissue }) }),
       });
     },
 

@@ -40,6 +40,8 @@ export function domainsFor(type, domains = DOMAINS) {
 // Domain packs (packs.js) join the daily rotation on a date and Unlimited at a number, so nothing
 // published before them changes.
 export const packsOn = (date, config = {}) => (config.packWaves ?? []).some((w) => dayNumber(date) >= dayNumber(w.dailyFrom));
+// How many times an Unlimited number has been reissued (config.unlimitedReissues); 0 for nearly all.
+export const reissueOf = (number, config = {}) => (config.unlimitedReissues ?? []).filter((r) => number >= r.from && number <= r.through).length;
 // The wave an Unlimited number belongs to, counted from 0, or -1 for the general puzzles.
 export const unlimitedWave = (number, config = {}) => (config.packWaves ?? []).findLastIndex((w) => number >= w.unlimitedFrom);
 
@@ -265,7 +267,8 @@ export function generateUnlimited(number, { salt = '', config = {} } = {}) {
   const version = unlimitedGeneratorVersion(number, config);
   const plan = version >= 2 ? planUnlimitedV2(tier, k, salt) : null;
   const wave = unlimitedWave(number, config);
-  return withIds(buildPuzzle({
+  const reissue = reissueOf(number, config);
+  const table = buildPuzzle({
     salt,
     seed: `datafables-unlimited:${number}`,
     date: null,
@@ -277,7 +280,8 @@ export function generateUnlimited(number, { salt = '', config = {} } = {}) {
     version,
     ...UNLIMITED_TIERS[tier],
     ...(plan && { domain: supporting(type, wave >= 0 ? planUnlimitedPack(tier, k, salt, config.packWaves[wave], wave) : plan.domain), variant: plan.variant }),
-  }));
+  });
+  return withIds(reissue ? { ...table, reissue } : table);
 }
 
 export function unlimitedIndex(count, config = {}) {

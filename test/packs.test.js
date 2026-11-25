@@ -87,21 +87,31 @@ describe('domain packs', () => {
   });
 
   // The first wave is published: its Unlimited puzzles must not depend on the waves after it.
+  it('mark the reissued numbers, and only those', () => {
+    const { from, through } = config.unlimitedReissues[0];
+    for (const n of [from, through]) assert.equal(generateUnlimited(n, { config }).reissue, 1);
+    for (const n of [1, from - 1, through + 1]) assert.equal(generateUnlimited(n, { config }).reissue, undefined);
+  });
+
   it('never change an earlier wave', () => {
     const firstOnly = { ...config, packWaves: config.packWaves.slice(0, 1) };
     for (let n = firstUnlimited; n < config.packWaves[1].unlimitedFrom; n += 3) assert.deepEqual(generateUnlimited(n, { config }), generateUnlimited(n, { config: firstOnly }));
   });
 
-  // From the second wave on: no player has to know where a plausible range ends.
-  it('use only impossible values as out-of-range ones, from the second wave on', () => {
+  // No player has to know where a plausible range ends.
+  it('use only impossible values as out-of-range ones', () => {
     const impossible = {
       percent: (v) => v < 0 || v > 100,
       amount: (v) => v < 0,
       hour: (v) => v < 0 || v > 24,
       'body temperature': (v) => v < 13 || v > 50,
+      'hours in a day': (v) => v < 0 || v > 24,
+      'minutes in a day': (v) => v < 0 || v > 1440,
+      '1 to 7': (v) => v < 1 || v > 7,
+      age: (v) => v < 0 || v > 130,
+      'signal strength': (v) => v > 0 || v < -200, // a received signal is always below 0 dB
     };
-    const later = config.packWaves.slice(1).flatMap(waveDomains);
-    for (const id of later) for (const c of DOMAINS[id].columns.filter((x) => x.range)) {
+    for (const id of Object.keys(PACK_DOMAINS)) for (const c of DOMAINS[id].columns.filter((x) => x.range)) {
       assert.ok(impossible[c.limits], `${id}.${c.name} says no limits`);
       for (const v of [...c.outliers.easy, ...c.outliers.hard]) assert.ok(impossible[c.limits](Number(v)), `${id}.${c.name}: ${v} is possible`);
     }

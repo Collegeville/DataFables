@@ -3,10 +3,9 @@
 //
 // What a pack must keep true, beyond the checks every table passes: placeholder codes are ones the
 // field uses (99 and 88 in surveys, 65535 from a 16-bit device), kept apart from out-of-range
-// values. Values that are often both, such as 0 and -1, are used as neither. From the second wave
-// on, every out-of-range value is also impossible in itself (a negative count, 101%, hour 25), so
-// no player has to know where a plausible range ends; `limits` says why, and a test checks it.
-// (Some subtle values of the first wave, such as a CO2 of 10450, are only very unusual.)
+// values. Values that are often both, such as 0 and -1, are used as neither. Every out-of-range
+// value is also impossible in itself (a negative count, 101%, hour 25), so no player has to know
+// where a plausible range ends; `limits` says why, and a test checks it.
 import { addDays } from './dates.js';
 import { randomDate, uniqueNames } from './domain-tools.js';
 
@@ -45,15 +44,15 @@ const air = {
     { name: 'site', kind: 'category', values: ['Harbor', 'School', 'Market', 'Park'], droppable: true },
     { name: 'log_date', kind: 'date' },
     {
-      name: 'pm25', kind: 'decimal', decimals: 1, range: [3, 34], valid: [0, 500], rare: [110, 240],
+      name: 'pm25', kind: 'decimal', decimals: 1, range: [3, 34], valid: [0, 500], rare: [110, 240], limits: 'amount',
       sentinels: { easy: ['-999.0'], hard: ['-99.9'] },
-      outliers: { easy: ['1870.0', '-14.2'], hard: ['512.4', '-0.6'] },
+      outliers: { easy: ['-140.0'], hard: ['-14.2', '-0.6'] },
       unitForms: [(v) => `${v} µg/m³`, (v) => `${v}ug`],
     },
     {
-      name: 'co2_ppm', kind: 'int', range: [405, 950], valid: [300, 10000], rare: [2400, 4200],
+      name: 'co2_ppm', kind: 'int', range: [405, 950], valid: [0, 10000], rare: [2400, 4200], limits: 'amount',
       sentinels: { easy: ['-999'], hard: ['65535'] },
-      outliers: { easy: ['48200', '7'], hard: ['10450', '270'] },
+      outliers: { easy: ['-480'], hard: ['-52', '-7'] },
     },
   ],
   generate(rng, n) {
@@ -74,14 +73,14 @@ const gear = {
     { name: 'model', kind: 'category', values: ['Aero', 'Hydro', 'Terra', 'Volt'] },
     { name: 'installed', kind: 'date', droppable: true },
     {
-      name: 'battery_pct', kind: 'int', range: [35, 98], valid: [0, 100], rare: [2, 9],
+      name: 'battery_pct', kind: 'int', range: [35, 98], valid: [0, 100], rare: [2, 9], limits: 'percent',
       sentinels: { easy: ['-999'], hard: ['255'] },
       outliers: { easy: ['430', '-60'], hard: ['101', '-2'] },
     },
     {
-      name: 'signal_db', kind: 'decimal', decimals: 1, range: [-88, -45], valid: [-130, 0], rare: [-124, -115],
+      name: 'signal_db', kind: 'decimal', decimals: 1, range: [-88, -45], valid: [-130, 0], rare: [-124, -115], limits: 'signal strength',
       sentinels: { easy: ['999.0'], hard: ['127.0'] },
-      outliers: { easy: ['-410.0', '62.5'], hard: ['-131.5', '0.8'] },
+      outliers: { easy: ['-410.0', '62.5'], hard: ['7.4', '0.8'] },
       unitForms: [(v) => `${v} dB`, (v) => `${v}dB`],
       droppable: true,
     },
@@ -104,7 +103,7 @@ const gear = {
 const pumps = {
   id: 'pumps', pack: 'sensor',
   title: 'Pump monitor',
-  noun: 'total flow',
+  noun: 'the total pumped',
   entity: 'readings',
   mergeKey: 'pump',
   columns: [
@@ -112,15 +111,15 @@ const pumps = {
     { name: 'pump', kind: 'category', values: ['North', 'South', 'Spare'] },
     { name: 'read_date', kind: 'date', droppable: true },
     {
-      name: 'flow_lpm', kind: 'decimal', decimals: 1, range: [40, 95], valid: [0, 250], rare: [170, 225],
+      name: 'pumped_l', kind: 'decimal', decimals: 1, range: [40, 95], valid: [0, 250], rare: [170, 225], limits: 'amount',
       sentinels: { easy: ['-999.0'], hard: ['-99.9'] },
-      outliers: { easy: ['940.0', '-75.5'], hard: ['256.5', '-3.4'] },
-      unitForms: [(v) => `${v} L/min`, (v) => `${v}L`],
+      outliers: { easy: ['-175.5'], hard: ['-12.6', '-3.4'] },
+      unitForms: [(v) => `${v} L`, (v) => `${v}L`],
     },
     {
-      name: 'pressure_kpa', kind: 'int', range: [180, 340], valid: [0, 900], rare: [640, 820],
+      name: 'run_minutes', kind: 'int', range: [180, 340], valid: [0, 1440], rare: [640, 820], limits: 'minutes in a day',
       sentinels: { easy: ['-999'], hard: ['9999'] },
-      outliers: { easy: ['4100', '-250'], hard: ['915', '-12'] },
+      outliers: { easy: ['4100', '-250'], hard: ['1455', '-12'] },
     },
     { name: 'state', kind: 'category', values: ['Running', 'Starting', 'Stopping'], droppable: true },
   ],
@@ -146,19 +145,19 @@ const survey = {
     { name: 'region', kind: 'category', values: ['Coast', 'Hills', 'Plains', 'Valley'] },
     { name: 'answered_on', kind: 'date', droppable: true },
     {
-      name: 'age', kind: 'int', range: [19, 68], valid: [16, 105], rare: [91, 98],
-      sentinels: { easy: ['999'], hard: ['-9'] },
-      outliers: { easy: ['430', '4'], hard: ['118', '14'] },
+      name: 'age', kind: 'int', range: [19, 68], valid: [16, 105], rare: [91, 98], limits: 'age',
+      sentinels: { easy: ['999'], hard: ['-99'] },
+      outliers: { easy: ['430', '-40'], hard: ['214', '187'] },
     },
     {
-      name: 'rating_1_to_7', kind: 'int', range: [3, 7], valid: [1, 7], rare: [1, 1],
+      name: 'rating_1_to_7', kind: 'int', range: [3, 7], valid: [1, 7], rare: [1, 1], limits: '1 to 7',
       sentinels: { easy: ['99'], hard: ['88'] },
       outliers: { easy: ['45', '-5'], hard: ['8'] },
     },
     {
-      name: 'minutes', kind: 'decimal', decimals: 1, range: [4, 22], valid: [0.5, 240], rare: [95, 170],
+      name: 'minutes', kind: 'decimal', decimals: 1, range: [4, 22], valid: [0.5, 240], rare: [95, 170], limits: 'amount',
       sentinels: { easy: ['-99.0'], hard: ['-88.0'] },
-      outliers: { easy: ['2900.0'], hard: ['251.5', '0.1'] },
+      outliers: { easy: ['-29.0'], hard: ['-4.5', '-0.8'] },
       unitForms: [(v) => `${v} min`, (v) => `${v}m`],
       droppable: true,
     },
@@ -186,9 +185,9 @@ const panel = {
     { name: 'contact_by', kind: 'category', values: ['Email', 'Mail', 'Phone', 'Visit'], droppable: true },
     { name: 'joined', kind: 'date', droppable: true },
     {
-      name: 'surveys_done', kind: 'int', range: [1, 24], valid: [0, 120], rare: [70, 110],
-      sentinels: { easy: ['999'], hard: ['-9'] },
-      outliers: { easy: ['640', '-30'], hard: ['126', '-3'] },
+      name: 'surveys_done', kind: 'int', range: [1, 24], valid: [0, 120], rare: [70, 110], limits: 'amount',
+      sentinels: { easy: ['999'], hard: ['-99'] },
+      outliers: { easy: ['-30'], hard: ['-5', '-3'] },
     },
     { name: 'invited_by', kind: 'ref', refersTo: 'member_id', optional: true },
   ],
@@ -222,13 +221,13 @@ const diary = {
     { name: 'household', kind: 'category', values: ['Ash', 'Birch', 'Cedar', 'Elm'] },
     { name: 'diary_date', kind: 'date', droppable: true },
     {
-      name: 'sleep_hours', kind: 'decimal', decimals: 1, range: [5, 9.5], valid: [0, 24], rare: [12.5, 15.5],
+      name: 'sleep_hours', kind: 'decimal', decimals: 1, range: [5, 9.5], valid: [0, 24], rare: [12.5, 15.5], limits: 'hours in a day',
       sentinels: { easy: ['-99.0'], hard: ['99.9'] },
       outliers: { easy: ['78.0', '-6.5'], hard: ['25.5', '-0.5'] },
       unitForms: [(v) => `${v} h`, (v) => `${v} hours`],
     },
     {
-      name: 'travel_minutes', kind: 'int', range: [10, 120], valid: [0, 1440], rare: [310, 480],
+      name: 'travel_minutes', kind: 'int', range: [10, 120], valid: [0, 1440], rare: [310, 480], limits: 'minutes in a day',
       sentinels: { easy: ['9999'], hard: ['-99'] },
       outliers: { easy: ['5400', '-80'], hard: ['1455', '-2'] },
     },
