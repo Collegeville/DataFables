@@ -59,18 +59,17 @@ export function toCoreUnlimited(file) {
 
 // Next unplayed Unlimited number at a level, falling back to the nearest level that still has
 // some (as DataFables always did). `index` is puzzles/unlimited/index.json: the numbers of each
-// level, and `packsFrom`, the first number of the domain packs. The packs' puzzles are offered in
-// turn with the general ones, so a player meets both from the start.
+// level, and `waves`, the first number of each wave of domain packs. The general puzzles and each
+// wave are offered in turn, so a player meets them all from the start.
 export function pickAtLevel(index, played, want) {
-  const from = index?.packsFrom ?? Infinity;
+  const starts = [1, ...(index?.waves ?? (index?.packsFrom ? [index.packsFrom] : []))];
+  const groupOf = (n) => starts.findLastIndex((s) => n >= s);
   const unplayed = (tier) => {
     const left = (index?.tiers?.[tier] ?? []).filter((n) => !played.has(n));
     const all = index?.tiers?.[tier] ?? [];
-    const [general, packs] = [left.filter((n) => n < from), left.filter((n) => n >= from)];
-    // Whichever kind has been played less at this level comes next; the general ones on a tie.
-    const seen = (list, keep) => list.filter((n) => keep(n) && played.has(n)).length;
-    const packFirst = packs.length && (!general.length || seen(all, (n) => n >= from) < seen(all, (n) => n < from));
-    return packFirst ? [...packs, ...general] : [...general, ...packs];
+    // Whichever group has been played least at this level comes next; the earlier one on a tie.
+    const seen = starts.map((_, g) => all.filter((n) => groupOf(n) === g && played.has(n)).length);
+    return [...left].sort((a, b) => seen[groupOf(a)] - seen[groupOf(b)] || groupOf(a) - groupOf(b) || a - b);
   };
   const order = [want];
   for (let d = 1; d < MAX_TIER; d++) order.push(want - d, want + d);

@@ -7,7 +7,7 @@ import { INJECTORS, cleanResult, columnsOf, isNumeric } from './defects.js';
 import { DOMAINS, GENERAL, domainOf, projectDomain } from './domains.js';
 import { createRng } from './rng.js';
 import { buildRuleDay } from './ruleday.js';
-import { planForDate, planPackDomains, planSetForDate, planSetV2, planUnlimitedPack, planUnlimitedV2 } from './schedule.js';
+import { dailyDomains, planForDate, planPackDomains, planSetForDate, planSetV2, planUnlimitedPack, planUnlimitedV2 } from './schedule.js';
 import { SET_SLOTS } from './sets.js';
 import { withIds } from './ids.js';
 import { isRampDay, rampPlan, setScore } from './ramp.js';
@@ -39,8 +39,9 @@ export function domainsFor(type, domains = DOMAINS) {
 
 // Domain packs (packs.js) join the daily rotation on a date and Unlimited at a number, so nothing
 // published before them changes.
-export const packsOn = (date, config = {}) => !!config.domainPacksFrom && dayNumber(date) >= dayNumber(config.domainPacksFrom);
-export const unlimitedPacksOn = (number, config = {}) => !!config.unlimitedPacksFrom && number >= config.unlimitedPacksFrom;
+export const packsOn = (date, config = {}) => (config.packWaves ?? []).some((w) => dayNumber(date) >= dayNumber(w.dailyFrom));
+// The wave an Unlimited number belongs to, counted from 0, or -1 for the general puzzles.
+export const unlimitedWave = (number, config = {}) => (config.packWaves ?? []).findLastIndex((w) => number >= w.unlimitedFrom);
 
 // Generator changes switch on by date, so puzzles that are already published never change.
 export function featuresFor(date, config = {}) {
@@ -199,7 +200,7 @@ export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
   const ramp = version >= 3 ? rampPlan(date, salt, config.rampFrom, PHRASINGS) : null;
   const v2 = version >= 2 ? planSetV2(date, salt) : null;
   // On ramp days each find type's wording advances once per appearance of that type.
-  const plan = v2 ? { ...v2, ...(packsOn(date, config) && planPackDomains(date, salt)), ...(ramp && { findType: ramp.findType, findVariant: (ramp.phrasing + phraseStart(salt, ramp.findType, config.rampFrom)) % PHRASINGS }) } : planSetForDate(date, salt);
+  const plan = v2 ? { ...v2, ...(packsOn(date, config) && planPackDomains(date, salt, dailyDomains(date, config))), ...(ramp && { findType: ramp.findType, findVariant: (ramp.phrasing + phraseStart(salt, ramp.findType, config.rampFrom)) % PHRASINGS }) } : planSetForDate(date, salt);
   const seed = (slot) => `datafables:${date}:${slot}`;
   const common = { salt, date, number, difficulty: plan.difficulty, version };
   const find = buildPuzzle({
@@ -263,6 +264,7 @@ export function generateUnlimited(number, { salt = '', config = {} } = {}) {
   const type = cycle[k % types.length];
   const version = unlimitedGeneratorVersion(number, config);
   const plan = version >= 2 ? planUnlimitedV2(tier, k, salt) : null;
+  const wave = unlimitedWave(number, config);
   return withIds(buildPuzzle({
     salt,
     seed: `datafables-unlimited:${number}`,
@@ -274,14 +276,14 @@ export function generateUnlimited(number, { salt = '', config = {} } = {}) {
     features: { columnWideFormat: true },
     version,
     ...UNLIMITED_TIERS[tier],
-    ...(plan && { domain: supporting(type, unlimitedPacksOn(number, config) ? planUnlimitedPack(tier, k, salt) : plan.domain), variant: plan.variant }),
+    ...(plan && { domain: supporting(type, wave >= 0 ? planUnlimitedPack(tier, k, salt, config.packWaves[wave], wave) : plan.domain), variant: plan.variant }),
   }));
 }
 
 export function unlimitedIndex(count, config = {}) {
   const tiers = Object.fromEntries(Object.keys(UNLIMITED_TIERS).map((t) => [t, []]));
   for (let n = 1; n <= count; n++) tiers[unlimitedTier(n)].push(n);
-  return { count, ...(config.unlimitedPacksFrom && { packsFrom: config.unlimitedPacksFrom }), tiers };
+  return { count, ...(config.packWaves?.length && { waves: config.packWaves.map((w) => w.unlimitedFrom), packsFrom: config.packWaves[0].unlimitedFrom }), tiers };
 }
 
 // Numbers run 1, 2, 3, … from the configured first puzzle date.

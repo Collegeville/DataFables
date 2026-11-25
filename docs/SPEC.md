@@ -92,7 +92,7 @@ Design principle: playing must be cheaper than cheating. The game relies on desi
 
 - Adversarial mode: players craft a dirty table to fool classmates or the AI.
 - Multi-defect "hard mode."
-- Domain packs (sensor data, survey data) once the generic version works. (Added, November 2026; more packs can follow the same pattern.)
+- Domain packs once the generic version works. (Added, November 2026: sensor data, survey data, health records, finance and lab experiments.)
 
 ## Open questions
 

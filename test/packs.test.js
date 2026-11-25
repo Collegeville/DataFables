@@ -9,12 +9,14 @@ import { addDays, dayNumber } from '../site/core/dates.js';
 import { DEFECT_TYPES } from '../site/core/defect-types.js';
 import { DOMAINS, GENERAL } from '../site/core/domains.js';
 import { PACKS, PACK_DOMAINS } from '../site/core/packs.js';
-import { buildPuzzle, domainsFor, generateDay, generateUnlimited, packsOn, puzzleNumber, unlimitedIndex } from '../site/core/puzzle.js';
-import { ALL_DOMAIN_IDS, AUDIT_MISTAKE_IDS, DOMAIN_IDS, planPackDomains } from '../site/core/schedule.js';
+import { buildPuzzle, domainsFor, generateDay, generateUnlimited, packsOn, puzzleNumber, unlimitedIndex, unlimitedWave } from '../site/core/puzzle.js';
+import { AUDIT_MISTAKE_IDS, DOMAIN_IDS, dailyDomains, planPackDomains, waveDomains } from '../site/core/schedule.js';
 import { pickAtLevel } from '../site/game/provider.js';
 
 const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
-const without = { ...config, domainPacksFrom: undefined, unlimitedPacksFrom: undefined };
+const without = { ...config, packWaves: undefined };
+const firstDaily = config.packWaves[0].dailyFrom;
+const firstUnlimited = config.packWaves[0].unlimitedFrom;
 const day = (d, c = config, salt = '') => generateDay(d, { config: c, salt, number: puzzleNumber(d, config.firstPuzzle) });
 
 describe('domain packs', () => {
@@ -43,16 +45,16 @@ describe('domain packs', () => {
 
   it('change nothing before they start', () => {
     for (const salt of ['', 's']) {
-      for (let d = config.firstPuzzle; dayNumber(d) < dayNumber(config.domainPacksFrom); d = addDays(d, 1)) assert.deepEqual(day(d, config, salt), day(d, without, salt), d);
+      for (let d = config.firstPuzzle; dayNumber(d) < dayNumber(firstDaily); d = addDays(d, 1)) assert.deepEqual(day(d, config, salt), day(d, without, salt), d);
     }
-    for (let n = 1; n < config.unlimitedPacksFrom; n += 7) assert.deepEqual(generateUnlimited(n, { config }), generateUnlimited(n, { config: without }));
-    assert.equal(packsOn(addDays(config.domainPacksFrom, -1), config), false);
-    assert.equal(packsOn(config.domainPacksFrom, config), true);
+    for (let n = 1; n < firstUnlimited; n += 7) assert.deepEqual(generateUnlimited(n, { config }), generateUnlimited(n, { config: without }));
+    assert.equal(packsOn(addDays(firstDaily, -1), config), false);
+    assert.equal(packsOn(firstDaily, config), true);
   });
 
   it('keep the climb, the find types and the audit mistakes of every day as they were', () => {
     for (let i = 0; i < 60; i++) {
-      const d = addDays(config.domainPacksFrom, i);
+      const d = addDays(firstDaily, i);
       const [a, b] = [day(d), day(d, without)];
       assert.deepEqual([a.level, a.capstone], [b.level, b.capstone], d);
       assert.equal(decodePuzzleAnswer(a.tables[0]).type, decodePuzzleAnswer(b.tables[0]).type, d);
@@ -60,22 +62,55 @@ describe('domain packs', () => {
     }
   });
 
-  it('rotate all nine domains evenly, and never show one domain twice in a day by plan', () => {
-    const size = ALL_DOMAIN_IDS.length;
-    const first = Math.ceil(dayNumber(config.domainPacksFrom) / size) * size;
+  it('rotate all the domains evenly, and never show one domain twice in a day by plan', () => {
+    const ids = dailyDomains(firstDaily, config);
+    assert.equal(new Set(ids).size, ids.length);
+    const size = ids.length;
+    const first = Math.ceil(dayNumber(firstDaily) / size) * size;
     const iso = (n) => addDays('1970-01-01', n);
     for (const salt of ['', 'a', 'b', 'c', 'd']) for (let block = 0; block < 60; block++) {
-      const plans = Array.from({ length: size }, (_, i) => planPackDomains(iso(first + block * size + i), salt));
-      assert.deepEqual(plans.map((p) => p.findDomain).sort(), [...ALL_DOMAIN_IDS].sort());
-      assert.deepEqual(plans.map((p) => p.auditDomain).sort(), [...ALL_DOMAIN_IDS].sort());
+      const plans = Array.from({ length: size }, (_, i) => planPackDomains(iso(first + block * size + i), salt, ids));
+      assert.deepEqual(plans.map((p) => p.findDomain).sort(), [...ids].sort());
+      assert.deepEqual(plans.map((p) => p.auditDomain).sort(), [...ids].sort());
       for (const p of plans) assert.notEqual(p.findDomain, p.auditDomain);
+    }
+  });
+
+  it('come in waves that share no packs, follow each other and fill the pool', () => {
+    const packs = config.packWaves.flatMap((w) => w.packs);
+    assert.deepEqual([...packs].sort(), Object.keys(PACKS).sort());
+    config.packWaves.forEach((w, i) => {
+      assert.equal(new Date(`${w.dailyFrom}T12:00:00Z`).getUTCDay(), 1, 'a Monday');
+      assert.equal(unlimitedWave(w.unlimitedFrom, config), i);
+      assert.equal(unlimitedWave(w.unlimitedFrom - 1, config), i - 1);
+    });
+  });
+
+  // The first wave is published: its Unlimited puzzles must not depend on the waves after it.
+  it('never change an earlier wave', () => {
+    const firstOnly = { ...config, packWaves: config.packWaves.slice(0, 1) };
+    for (let n = firstUnlimited; n < config.packWaves[1].unlimitedFrom; n += 3) assert.deepEqual(generateUnlimited(n, { config }), generateUnlimited(n, { config: firstOnly }));
+  });
+
+  // From the second wave on: no player has to know where a plausible range ends.
+  it('use only impossible values as out-of-range ones, from the second wave on', () => {
+    const impossible = {
+      percent: (v) => v < 0 || v > 100,
+      amount: (v) => v < 0,
+      hour: (v) => v < 0 || v > 24,
+      'body temperature': (v) => v < 13 || v > 50,
+    };
+    const later = config.packWaves.slice(1).flatMap(waveDomains);
+    for (const id of later) for (const c of DOMAINS[id].columns.filter((x) => x.range)) {
+      assert.ok(impossible[c.limits], `${id}.${c.name} says no limits`);
+      for (const v of [...c.outliers.easy, ...c.outliers.hard]) assert.ok(impossible[c.limits](Number(v)), `${id}.${c.name}: ${v} is possible`);
     }
   });
 
   it('pass the quality gate every day for a year, with no near-defects', () => {
     const problems = [];
     for (let i = 0; i < 365; i++) {
-      const d = addDays(config.domainPacksFrom, i);
+      const d = addDays(firstDaily, i);
       for (const t of day(d).tables) for (const p of [...checkTable(t), ...nearDefects(t)]) problems.push(`${d} ${t.slot} ${t.domain}: ${p}`);
     }
     assert.deepEqual(problems, []);
@@ -104,19 +139,23 @@ describe('domain packs', () => {
     assert.match(nearDefects(panel)[0], /came later/);
     const diary = { columns: ['entry_id', 'sleep_hours', 'travel_minutes'], rows: [['D-001', '15.0', '700']] };
     assert.match(nearDefects(diary)[0], /more than 24 hours/);
+    const meds = { columns: ['order_id', 'drug', 'ordered_on', 'amount_mg', 'replaces_id'], rows: [['M-101', 'Alvorin', '2025-01-01', '20', ''], ['M-102', 'Betamex', '2025-02-01', '30', 'M-101'], ['M-103', 'Alvorin', '2025-03-01', '40', 'M-101']] };
+    assert.deepEqual(nearDefects(meds).map((x) => x.replace(/^.*?(follows|both follow)/, '$1')), ['follows M-101, of another drug', 'both follow M-101']);
   });
 
-  it('fill Unlimited from their first number on, with every pack domain at every level', () => {
-    const seen = new Map();
-    for (let n = config.unlimitedPacksFrom; n < config.unlimitedPacksFrom + 300; n++) {
-      const p = generateUnlimited(n, { config });
-      assert.ok(PACK_DOMAINS[p.domain], `U-${n}: ${p.domain}`);
-      seen.set(`${p.tier}`, (seen.get(`${p.tier}`) ?? new Set()).add(p.domain));
-    }
-    for (const [tier, domains] of seen) assert.equal(domains.size, Object.keys(PACK_DOMAINS).length, `level ${tier}`);
+  it('fill Unlimited from their first number on, with every domain of the wave at every level', () => {
+    config.packWaves.forEach((wave) => {
+      const seen = new Map();
+      for (let n = wave.unlimitedFrom; n < wave.unlimitedFrom + 400; n++) {
+        const p = generateUnlimited(n, { config });
+        assert.ok(waveDomains(wave).includes(p.domain), `U-${n}: ${p.domain}`);
+        seen.set(`${p.tier}`, (seen.get(`${p.tier}`) ?? new Set()).add(p.domain));
+      }
+      for (const [tier, domains] of seen) assert.equal(domains.size, waveDomains(wave).length, `level ${tier}`);
+    });
   });
 
-  it('are offered in turn with the general puzzles, until one kind runs out', () => {
+  it('are offered in turn with the general puzzles, until a group runs out', () => {
     const index = unlimitedIndex(config.unlimitedPoolSize, config);
     const played = new Set();
     const order = [];
@@ -125,14 +164,14 @@ describe('domain packs', () => {
       order.push(number);
       played.add(number);
     }
-    assert.deepEqual(order, [1, 1001, 6, 1006, 11, 1011]);
-    const general = new Set(index.tiers[1].filter((n) => n < config.unlimitedPacksFrom));
-    assert.equal(pickAtLevel(index, general, 1).number, 1001);
-    const packs = new Set(index.tiers[1].filter((n) => n >= config.unlimitedPacksFrom));
-    assert.equal(pickAtLevel(index, packs, 1).number, 1);
-    // A player partway through the general puzzles meets the packs at once.
-    assert.equal(pickAtLevel(index, new Set([1, 6, 11]), 1).number, 1001);
-    // An index from before packs still works.
+    assert.deepEqual(order, [1, 1001, 2001, 6, 1006, 2006]);
+    const all = index.tiers[1];
+    assert.equal(pickAtLevel(index, new Set(all.filter((n) => n < 1001)), 1).number, 1001);
+    assert.equal(pickAtLevel(index, new Set(all.filter((n) => n >= 1001)), 1).number, 1);
+    // A player partway through meets the new groups at once.
+    assert.equal(pickAtLevel(index, new Set([1, 6, 11, 1001, 1006]), 1).number, 2001);
+    // Indexes from before waves, and from before packs, still work.
+    assert.equal(pickAtLevel({ packsFrom: 1001, tiers: { 1: [1, 6, 1001] } }, new Set([1]), 1).number, 1001);
     assert.equal(pickAtLevel({ tiers: { 1: [1, 6] } }, new Set([1]), 1).number, 6);
   });
 });
