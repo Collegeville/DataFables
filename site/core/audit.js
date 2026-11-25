@@ -67,8 +67,8 @@ function tryBuild(rng, domain, mistake, { version = 1, variant = 0 } = {}) {
         action: 'change', rowObj: blankRow, col: refCol.index, before: '', after: mode, wrong: true, fix: { after: '' },
         note: () => 'Filled missing value with the most common value',
         explain: (ix) =>
-          `Row ${ix(blankRow)}'s ${refCol.name} was blank because ${blankRow.cells[1]} is at the top of the org chart and reports to no one. ` +
-          `The cleaner filled it with ${mode}, inventing a reporting line. A blank can be the correct value.`,
+          `Row ${ix(blankRow)}'s ${refCol.name} was blank because ${domain.blankReason?.(blankRow.cells) ?? `${blankRow.cells[1]} is at the top of the org chart and reports to no one`}. ` +
+          `The cleaner filled it with ${mode}, inventing ${domain.invented ?? 'a reporting line'}. A blank can be the correct value.`,
         rule: auditMoral('fill_blank', variant),
       });
     } else {

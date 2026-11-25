@@ -13,7 +13,7 @@ import { generateDay, generateUnlimited, puzzleNumber, unlimitedIndex } from '..
 
 const ROOT = resolve(import.meta.dirname, '..');
 const SITE = join(ROOT, 'site');
-const GENERATOR_ONLY = ['audit.js', 'checks.js', 'defects.js', 'detectors.js', 'domains.js', 'phrasing.js', 'puzzle.js', 'ramp.js', 'ruleday.js', 'rules.js', 'schedule.js'];
+const GENERATOR_ONLY = ['audit.js', 'checks.js', 'defects.js', 'detectors.js', 'domain-tools.js', 'domains.js', 'packs.js', 'phrasing.js', 'puzzle.js', 'ramp.js', 'ruleday.js', 'rules.js', 'schedule.js'];
 
 export const loadConfig = () => JSON.parse(readFileSync(join(ROOT, 'datafables.config.json'), 'utf8'));
 const STATIC = ['index.html', 'styles.css', 'manifest.webmanifest', 'icons', 'fables-core'];
@@ -117,7 +117,7 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
     gate(`U-${n}`, p);
     writeFileSync(join(unlimitedDir, `U-${n}.json`), JSON.stringify(p));
   }
-  writeFileSync(join(unlimitedDir, 'index.json'), JSON.stringify(unlimitedIndex(poolSize)));
+  writeFileSync(join(unlimitedDir, 'index.json'), JSON.stringify(unlimitedIndex(poolSize, config)));
 
   if (rejections.length) {
     throw new Error(`Quality gate rejected ${rejections.length} table(s):\n  ${rejections.slice(0, 30).join('\n  ')}`);

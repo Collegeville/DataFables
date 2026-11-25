@@ -116,8 +116,13 @@ describe('distribution control (version 2)', () => {
     return Array.from({ length: 20 }, (_, b) => Array.from({ length: size }, (_, i) => fromDayNumber(first + b * size + i)));
   };
 
+  // Domain packs replace the three-day blocks from config.domainPacksFrom (see packs.test.js).
+  const beforePacks = (block) => block.every((d) => dayNumber(d) < dayNumber(config.domainPacksFrom));
+
   it('cycles find-table domains through all three in every three-day block', () => {
-    for (const block of aligned(3)) {
+    const blocks = aligned(3).filter(beforePacks);
+    assert.ok(blocks.length >= 7);
+    for (const block of blocks) {
       const finds = block.map((d) => day(d).tables[0]);
       const domains = finds.map((t) => t.domain);
       const forced = finds.some((t) => decodePuzzleAnswer(t).type === 'referential_break');
@@ -126,7 +131,7 @@ describe('distribution control (version 2)', () => {
   });
 
   it('cycles audit domains and audit mistakes', () => {
-    for (const block of aligned(3)) {
+    for (const block of aligned(3).filter(beforePacks)) {
       assert.deepEqual(block.map((d) => day(d).tables[1].domain).sort(), [...DOMAIN_IDS].sort(), block[0]);
     }
     for (const block of aligned(4)) {

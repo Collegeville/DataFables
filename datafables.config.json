@@ -5,8 +5,10 @@
   "dailySetFrom": "2026-11-12",
   "generatorV2From": "2026-11-12",
   "dailyV1RetiredThrough": "2026-11-13",
-  "unlimitedPoolSize": 1000,
+  "unlimitedPoolSize": 2000,
+  "unlimitedPacksFrom": 1001,
   "unlimitedV2From": 1,
   "unlimitedV1RetiredThrough": 500,
+  "domainPacksFrom": "2026-12-07",
   "rampFrom": "2026-12-07"
 }

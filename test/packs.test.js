@@ -1,0 +1,138 @@
+// Domain packs: they join on their date and number, change nothing before that, share the rotation
+// evenly, and every table in them passes the same gate as the general ones.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+import { decodePuzzleAnswer } from '../site/core/answer.js';
+import { checkTable, nearDefects } from '../site/core/checks.js';
+import { addDays, dayNumber } from '../site/core/dates.js';
+import { DEFECT_TYPES } from '../site/core/defect-types.js';
+import { DOMAINS, GENERAL } from '../site/core/domains.js';
+import { PACKS, PACK_DOMAINS } from '../site/core/packs.js';
+import { buildPuzzle, domainsFor, generateDay, generateUnlimited, packsOn, puzzleNumber, unlimitedIndex } from '../site/core/puzzle.js';
+import { ALL_DOMAIN_IDS, AUDIT_MISTAKE_IDS, DOMAIN_IDS, planPackDomains } from '../site/core/schedule.js';
+import { pickAtLevel } from '../site/game/provider.js';
+
+const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+const without = { ...config, domainPacksFrom: undefined, unlimitedPacksFrom: undefined };
+const day = (d, c = config, salt = '') => generateDay(d, { config: c, salt, number: puzzleNumber(d, config.firstPuzzle) });
+
+describe('domain packs', () => {
+  it('list every pack domain once, each with its pack', () => {
+    assert.deepEqual(Object.values(PACKS).flat().sort(), Object.keys(PACK_DOMAINS).sort());
+    for (const [pack, ids] of Object.entries(PACKS)) for (const id of ids) assert.equal(DOMAINS[id].pack, pack);
+    assert.deepEqual(Object.keys(GENERAL), DOMAIN_IDS);
+    for (const ids of Object.values(PACKS)) {
+      for (const { id: type } of DEFECT_TYPES) assert.ok(domainsFor(type).some((d) => ids.includes(d.id)), `${ids}: ${type}`);
+    }
+  });
+
+  it('keep placeholder codes, impossible values, rare values and ordinary values apart', () => {
+    for (const d of Object.values(PACK_DOMAINS)) for (const c of d.columns.filter((x) => x.range)) {
+      const label = `${d.id}.${c.name}`;
+      const codes = [...c.sentinels.easy, ...c.sentinels.hard].map(Number);
+      const impossible = [...c.outliers.easy, ...c.outliers.hard].map(Number);
+      const inside = (v, [lo, hi]) => v >= lo && v <= hi;
+      for (const v of codes) assert.ok(!inside(v, c.range) && !inside(v, c.rare), `${label}: code ${v}`);
+      for (const v of impossible) assert.ok(!inside(v, c.valid) && !codes.includes(v), `${label}: impossible ${v}`);
+      for (const v of [...codes, ...impossible]) assert.ok(![0, -1].includes(v), `${label}: ${v} could be either`);
+      for (const r of [c.range, c.rare]) for (const v of r) assert.ok(inside(v, c.valid), `${label}: ${v} is not valid`);
+      assert.ok(c.rare[0] > c.range[1] || c.rare[1] < c.range[0], `${label}: rare values are ordinary`);
+    }
+  });
+
+  it('change nothing before they start', () => {
+    for (const salt of ['', 's']) {
+      for (let d = config.firstPuzzle; dayNumber(d) < dayNumber(config.domainPacksFrom); d = addDays(d, 1)) assert.deepEqual(day(d, config, salt), day(d, without, salt), d);
+    }
+    for (let n = 1; n < config.unlimitedPacksFrom; n += 7) assert.deepEqual(generateUnlimited(n, { config }), generateUnlimited(n, { config: without }));
+    assert.equal(packsOn(addDays(config.domainPacksFrom, -1), config), false);
+    assert.equal(packsOn(config.domainPacksFrom, config), true);
+  });
+
+  it('keep the climb, the find types and the audit mistakes of every day as they were', () => {
+    for (let i = 0; i < 60; i++) {
+      const d = addDays(config.domainPacksFrom, i);
+      const [a, b] = [day(d), day(d, without)];
+      assert.deepEqual([a.level, a.capstone], [b.level, b.capstone], d);
+      assert.equal(decodePuzzleAnswer(a.tables[0]).type, decodePuzzleAnswer(b.tables[0]).type, d);
+      assert.equal(decodePuzzleAnswer(a.tables[1]).mistake, decodePuzzleAnswer(b.tables[1]).mistake, d);
+    }
+  });
+
+  it('rotate all nine domains evenly, and never show one domain twice in a day by plan', () => {
+    const size = ALL_DOMAIN_IDS.length;
+    const first = Math.ceil(dayNumber(config.domainPacksFrom) / size) * size;
+    const iso = (n) => addDays('1970-01-01', n);
+    for (const salt of ['', 'a', 'b', 'c', 'd']) for (let block = 0; block < 60; block++) {
+      const plans = Array.from({ length: size }, (_, i) => planPackDomains(iso(first + block * size + i), salt));
+      assert.deepEqual(plans.map((p) => p.findDomain).sort(), [...ALL_DOMAIN_IDS].sort());
+      assert.deepEqual(plans.map((p) => p.auditDomain).sort(), [...ALL_DOMAIN_IDS].sort());
+      for (const p of plans) assert.notEqual(p.findDomain, p.auditDomain);
+    }
+  });
+
+  it('pass the quality gate every day for a year, with no near-defects', () => {
+    const problems = [];
+    for (let i = 0; i < 365; i++) {
+      const d = addDays(config.domainPacksFrom, i);
+      for (const t of day(d).tables) for (const p of [...checkTable(t), ...nearDefects(t)]) problems.push(`${d} ${t.slot} ${t.domain}: ${p}`);
+    }
+    assert.deepEqual(problems, []);
+  });
+
+  it('host every defect, audit mistake and clean table, at every difficulty', () => {
+    for (const domain of Object.keys(PACK_DOMAINS)) {
+      for (const type of [...DEFECT_TYPES.map((t) => t.id), 'clean']) {
+        if (type !== 'clean' && !domainsFor(type).some((d) => d.id === domain)) continue;
+        for (let s = 0; s < 12; s++) {
+          const t = buildPuzzle({ seed: `pk:${s}`, date: '2027-01-01', type, domain, difficulty: 1 + (s % 3), decoys: s % 4, version: 2, features: { columnWideFormat: true } });
+          assert.deepEqual([...checkTable(t), ...nearDefects(t)], [], `${domain} ${type} ${s}`);
+        }
+      }
+      for (const mistake of AUDIT_MISTAKE_IDS) for (let s = 0; s < 12; s++) {
+        const t = buildPuzzle({ seed: `pa:${s}`, date: '2027-01-01', type: 'audit', domain, mistake, version: 2 });
+        assert.deepEqual(checkTable(t), [], `${domain} ${mistake} ${s}`);
+        const { explanation } = decodePuzzleAnswer(t);
+        assert.ok(!explanation.includes('org chart'), `${domain}: ${explanation}`);
+      }
+    }
+  });
+
+  it('reject a table a careful player could flag', () => {
+    const panel = { columns: ['member_id', 'name', 'contact_by', 'joined', 'surveys_done', 'invited_by'], rows: [['M301', 'Ava Kim', 'Mail', '2022-01-01', '3', ''], ['M302', 'Omar Ito', 'Mail', '2018-01-01', '3', 'M301']] };
+    assert.match(nearDefects(panel)[0], /came later/);
+    const diary = { columns: ['entry_id', 'sleep_hours', 'travel_minutes'], rows: [['D-001', '15.0', '700']] };
+    assert.match(nearDefects(diary)[0], /more than 24 hours/);
+  });
+
+  it('fill Unlimited from their first number on, with every pack domain at every level', () => {
+    const seen = new Map();
+    for (let n = config.unlimitedPacksFrom; n < config.unlimitedPacksFrom + 300; n++) {
+      const p = generateUnlimited(n, { config });
+      assert.ok(PACK_DOMAINS[p.domain], `U-${n}: ${p.domain}`);
+      seen.set(`${p.tier}`, (seen.get(`${p.tier}`) ?? new Set()).add(p.domain));
+    }
+    for (const [tier, domains] of seen) assert.equal(domains.size, Object.keys(PACK_DOMAINS).length, `level ${tier}`);
+  });
+
+  it('are offered in turn with the general puzzles, until one kind runs out', () => {
+    const index = unlimitedIndex(config.unlimitedPoolSize, config);
+    const played = new Set();
+    const order = [];
+    for (let i = 0; i < 6; i++) {
+      const { number } = pickAtLevel(index, played, 1);
+      order.push(number);
+      played.add(number);
+    }
+    assert.deepEqual(order, [1, 1001, 6, 1006, 11, 1011]);
+    const general = new Set(index.tiers[1].filter((n) => n < config.unlimitedPacksFrom));
+    assert.equal(pickAtLevel(index, general, 1).number, 1001);
+    const packs = new Set(index.tiers[1].filter((n) => n >= config.unlimitedPacksFrom));
+    assert.equal(pickAtLevel(index, packs, 1).number, 1);
+    // A player partway through the general puzzles meets the packs at once.
+    assert.equal(pickAtLevel(index, new Set([1, 6, 11]), 1).number, 1001);
+    // An index from before packs still works.
+    assert.equal(pickAtLevel({ tiers: { 1: [1, 6] } }, new Set([1]), 1).number, 6);
+  });
+});

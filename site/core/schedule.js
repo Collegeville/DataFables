@@ -1,5 +1,6 @@
 import { DEFECT_TYPES } from './defect-types.js';
 import { dayNumber } from './dates.js';
+import { PACKS } from './packs.js';
 import { PHRASINGS } from './phrasing.js';
 import { createRng } from './rng.js';
 
@@ -19,6 +20,9 @@ export function planSetForDate(date, salt = '') {
 // ---------- generator version 2: distribution control ----------
 
 export const DOMAIN_IDS = ['employees', 'orders', 'readings'];
+// With domain packs on, the rotation also holds every pack's domains.
+export const PACK_DOMAIN_IDS = Object.values(PACKS).flat();
+export const ALL_DOMAIN_IDS = [...DOMAIN_IDS, ...PACK_DOMAIN_IDS];
 export const AUDIT_MISTAKE_IDS = ['drop_valid_outlier', 'wrong_imputation', 'bad_date_parse', 'over_merge'];
 
 const cycleOrder = (salt, name, block, items) => createRng(`${salt}${name}:${block}`).shuffle(items);
@@ -39,6 +43,28 @@ export function planSetV2(date, salt = '') {
     findVariant: (findCycle + phraseOffset(salt, 'find')) % PHRASINGS,
     auditVariant: (auditBlock + phraseOffset(salt, 'audit')) % PHRASINGS,
   };
+}
+
+// With domain packs on, find and audit tables rotate through all the domains in shuffled blocks of
+// nine days, so each pack has a third of them. The audit's order is shifted by one if a day would
+// show the same kind of table twice.
+export function planPackDomains(date, salt = '') {
+  const n = dayNumber(date);
+  const size = ALL_DOMAIN_IDS.length;
+  const block = Math.floor(n / size);
+  const find = cycleOrder(salt, 'datafables-pack-find', block, ALL_DOMAIN_IDS);
+  const audit = cycleOrder(salt, 'datafables-pack-audit', block, ALL_DOMAIN_IDS);
+  let shift = 0;
+  while (shift < size && find.some((id, i) => id === audit[(i + shift) % size])) shift++;
+  // A shuffle can meet the other at every shift; then the find order itself, moved along by one, never does.
+  const auditOrder = shift < size ? audit.map((_, i) => audit[(i + shift) % size]) : find.map((_, i) => find[(i + 1) % size]);
+  return { findDomain: find[n % size], auditDomain: auditOrder[n % size] };
+}
+
+// Unlimited puzzles of the packs: their domains in shuffled blocks.
+export function planUnlimitedPack(tier, k, salt = '') {
+  const size = PACK_DOMAIN_IDS.length;
+  return cycleOrder(salt, `datafables-unlimited-packs:${tier}`, Math.floor(k / size), PACK_DOMAIN_IDS)[k % size];
 }
 
 // Unlimited puzzle k within its level: the same kind of rotation, counted in puzzles instead of days.
