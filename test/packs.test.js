@@ -117,6 +117,13 @@ describe('domain packs', () => {
     }
   });
 
+  it('never show the same kind of table in Find and Audit', () => {
+    for (const salt of ['', 'a', 'b', 'c']) for (let i = 0; i < 365; i++) {
+      const [find, audit] = day(addDays(firstDaily, i), config, salt).tables;
+      assert.notEqual(find.domain, audit.domain, `${find.date} "${salt}"`);
+    }
+  });
+
   it('pass the quality gate every day for a year, with no near-defects', () => {
     const problems = [];
     for (let i = 0; i < 365; i++) {

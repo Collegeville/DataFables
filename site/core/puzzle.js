@@ -194,6 +194,17 @@ function supporting(type, domainId) {
   return domainsFor(type).find((d) => d.pack === pack).id;
 }
 
+// On days with domain packs: the same, but never the audit table's domain. The plan keeps the two
+// apart, so they can only meet when the find type needs another domain (one with linked IDs); then
+// another pack's takes its place, in turn by date.
+function findDomainFor(type, plan, date, config) {
+  const planned = supporting(type, plan.findDomain);
+  if (!packsOn(date, config) || planned !== plan.auditDomain) return planned;
+  const active = dailyDomains(date, config);
+  const others = domainsFor(type).map((d) => d.id).filter((id) => active.includes(id) && id !== plan.auditDomain);
+  return others[dayNumber(date) % others.length];
+}
+
 // One file per date holding three tables in order: find, audit, then a rule table about the find table.
 export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
   const version = generatorVersionFor(date, config);
@@ -211,7 +222,7 @@ export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
     slot: 'find',
     type: plan.findType,
     features: featuresFor(date, config),
-    ...(version >= 2 && { domain: supporting(plan.findType, plan.findDomain), variant: plan.findVariant }),
+    ...(version >= 2 && { domain: findDomainFor(plan.findType, plan, date, config), variant: plan.findVariant }),
     ...(ramp && { difficulty: ramp.difficulty, rowRange: [ramp.rows, ramp.rows], decoys: ramp.decoys }),
   });
   const audit = buildPuzzle({
