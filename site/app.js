@@ -134,15 +134,10 @@ main();
 
 // The dev server regenerates puzzles on demand; a service worker there would only serve stale code.
 const isDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && !new URLSearchParams(location.search).has('sw');
+// FablesCore watches for a new day or a new release (version.json) and reloads or offers to, once a
+// waiting service worker has taken over.
 if ('serviceWorker' in navigator && !isDevHost) {
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController) showUpdateNotice();
-  });
-  navigator.serviceWorker.register('sw.js').then((reg) => {
-    if (reg.waiting && hadController) {
-      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-      showUpdateNotice();
-    }
-  }).catch(() => {});
+  navigator.serviceWorker.register('sw.js')
+    .then((reg) => reg.waiting?.postMessage({ type: 'SKIP_WAITING' }))
+    .catch(() => {});
 }

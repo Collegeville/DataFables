@@ -105,6 +105,9 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
   }
   writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day, numbers, ...(config.rampFrom && { rampFrom: config.rampFrom }) }));
 
+  // Open pages read this to learn about a new day or a new release (FablesCore does the looking).
+  writeFileSync(join(outDir, 'version.json'), `${JSON.stringify({ build: `${version}-${day}`, day })}\n`);
+
   // Unlimited puzzles don't belong to a date, so the whole pool is published at once.
   const unlimitedDir = join(puzzleDir, 'unlimited');
   mkdirSync(unlimitedDir, { recursive: true });
