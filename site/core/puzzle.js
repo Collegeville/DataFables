@@ -4,10 +4,10 @@ import { checkTable, nearDefects } from './checks.js';
 import { addDays, dayNumber } from './dates.js';
 import { DEFECT_TYPES } from './defect-types.js';
 import { INJECTORS, cleanResult, columnsOf, isNumeric } from './defects.js';
-import { DOMAINS, domainOf, projectDomain } from './domains.js';
+import { DOMAINS, GENERAL, domainOf, projectDomain } from './domains.js';
 import { createRng } from './rng.js';
 import { buildRuleDay } from './ruleday.js';
-import { planForDate, planSetForDate, planSetV2, planUnlimitedV2 } from './schedule.js';
+import { planForDate, planPackDomains, planSetForDate, planSetV2, planUnlimitedPack, planUnlimitedV2 } from './schedule.js';
 import { SET_SLOTS } from './sets.js';
 import { withIds } from './ids.js';
 import { isRampDay, rampPlan, setScore } from './ramp.js';
@@ -32,10 +32,15 @@ export function generatorVersionFor(date, config = {}) {
 
 export const unlimitedGeneratorVersion = (number, config = {}) => (config.unlimitedV2From && number >= config.unlimitedV2From ? 2 : 1);
 
-export function domainsFor(type) {
-  if (type === 'clean' || type === 'audit') return Object.values(DOMAINS);
-  return Object.values(DOMAINS).filter((d) => INJECTORS[type].supports(d));
+export function domainsFor(type, domains = DOMAINS) {
+  if (type === 'clean' || type === 'audit') return Object.values(domains);
+  return Object.values(domains).filter((d) => INJECTORS[type].supports(d));
 }
+
+// Domain packs (packs.js) join the daily rotation on a date and Unlimited at a number, so nothing
+// published before them changes.
+export const packsOn = (date, config = {}) => !!config.domainPacksFrom && dayNumber(date) >= dayNumber(config.domainPacksFrom);
+export const unlimitedPacksOn = (number, config = {}) => !!config.unlimitedPacksFrom && number >= config.unlimitedPacksFrom;
 
 // Generator changes switch on by date, so puzzles that are already published never change.
 export function featuresFor(date, config = {}) {
@@ -109,7 +114,8 @@ function buildOnce(o, label) {
   }
 
   const pool = domainsFor(o.type);
-  let dom = o.domain ? DOMAINS[o.domain] : rng.pick(pool);
+  // With no domain named (generator version 1), the choice is among the general ones, as it always was.
+  let dom = o.domain ? DOMAINS[o.domain] : rng.pick(domainsFor(o.type, GENERAL));
   if (!dom || !pool.includes(dom)) throw new Error(`Domain ${o.domain} cannot host ${o.type}`);
 
   if (o.type === 'audit') {
@@ -178,7 +184,12 @@ function phraseStart(salt, type, rampFrom) {
   return 0;
 }
 
-const supporting = (type, domainId) => (type === 'clean' || INJECTORS[type].supports(DOMAINS[domainId]) ? domainId : domainsFor(type)[0].id);
+// The planned domain, or one that can host the type: from the same pack.
+function supporting(type, domainId) {
+  if (type === 'clean' || INJECTORS[type].supports(DOMAINS[domainId])) return domainId;
+  const { pack } = DOMAINS[domainId];
+  return domainsFor(type).find((d) => d.pack === pack).id;
+}
 
 // One file per date holding three tables in order: find, audit, then a rule table about the find table.
 export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
@@ -188,7 +199,7 @@ export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
   const ramp = version >= 3 ? rampPlan(date, salt, config.rampFrom, PHRASINGS) : null;
   const v2 = version >= 2 ? planSetV2(date, salt) : null;
   // On ramp days each find type's wording advances once per appearance of that type.
-  const plan = v2 ? { ...v2, ...(ramp && { findType: ramp.findType, findVariant: (ramp.phrasing + phraseStart(salt, ramp.findType, config.rampFrom)) % PHRASINGS }) } : planSetForDate(date, salt);
+  const plan = v2 ? { ...v2, ...(packsOn(date, config) && planPackDomains(date, salt)), ...(ramp && { findType: ramp.findType, findVariant: (ramp.phrasing + phraseStart(salt, ramp.findType, config.rampFrom)) % PHRASINGS }) } : planSetForDate(date, salt);
   const seed = (slot) => `datafables:${date}:${slot}`;
   const common = { salt, date, number, difficulty: plan.difficulty, version };
   const find = buildPuzzle({
@@ -263,14 +274,14 @@ export function generateUnlimited(number, { salt = '', config = {} } = {}) {
     features: { columnWideFormat: true },
     version,
     ...UNLIMITED_TIERS[tier],
-    ...(plan && { domain: supporting(type, plan.domain), variant: plan.variant }),
+    ...(plan && { domain: supporting(type, unlimitedPacksOn(number, config) ? planUnlimitedPack(tier, k, salt) : plan.domain), variant: plan.variant }),
   }));
 }
 
-export function unlimitedIndex(count) {
+export function unlimitedIndex(count, config = {}) {
   const tiers = Object.fromEntries(Object.keys(UNLIMITED_TIERS).map((t) => [t, []]));
   for (let n = 1; n <= count; n++) tiers[unlimitedTier(n)].push(n);
-  return { count, tiers };
+  return { count, ...(config.unlimitedPacksFrom && { packsFrom: config.unlimitedPacksFrom }), tiers };
 }
 
 // Numbers run 1, 2, 3, … from the configured first puzzle date.

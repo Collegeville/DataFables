@@ -165,5 +165,24 @@ export function nearDefects(table) {
       if (ageAtHire < 16) issues.push(`row ${i + 1} was hired at about age ${ageAtHire}`);
     });
   }
+  // Someone invited, or a sensor relayed, by one that came later.
+  for (const [ref, id, date] of [['invited_by', 'member_id', 'joined'], ['relay_id', 'sensor_id', 'installed']]) {
+    const [r, k, d] = [ref, id, date].map((name) => columns.indexOf(name));
+    if (r < 0 || d < 0) continue;
+    const when = new Map(rows.map((row) => [row[k], row[d]]));
+    rows.forEach((row, i) => {
+      const before = when.get(row[r]);
+      if (before && isValidIsoDate(before) && isValidIsoDate(row[d]) && before > row[d]) issues.push(`row ${i + 1} points to ${row[r]}, which came later`);
+    });
+  }
+  // A day with more than 24 hours in it.
+  const sleep = columns.indexOf('sleep_hours');
+  const travel = columns.indexOf('travel_minutes');
+  if (sleep >= 0 && travel >= 0) {
+    rows.forEach((row, i) => {
+      const [h, m] = [Number(row[sleep]), Number(row[travel])];
+      if (h >= 0 && h <= 24 && m >= 0 && m <= 1440 && h + m / 60 > 24) issues.push(`row ${i + 1} holds more than 24 hours`);
+    });
+  }
   return issues;
 }

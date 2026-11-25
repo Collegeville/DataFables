@@ -1,28 +1,6 @@
-import { addDays, dayNumber, fromDayNumber } from './dates.js';
-
-const FIRST = ['Ava', 'Liam', 'Noah', 'Mia', 'Sofia', 'Mateo', 'Amara', 'Kenji', 'Priya', 'Omar',
-  'Elena', 'Jonah', 'Zara', 'Diego', 'Hana', 'Luca', 'Nia', 'Ravi', 'Ingrid', 'Tomás',
-  'Leila', 'Chen', 'Maya', 'Felix', 'Aisha', 'Owen', 'Yuki', 'Sami', 'Iris', 'Kofi'];
-const LAST = ['Patel', 'Garcia', 'Kim', 'Nguyen', 'Okafor', 'Rossi', 'Silva', 'Cohen', 'Haddad',
-  'Larsen', 'Moreno', 'Tanaka', 'Novak', 'Mensah', 'Dubois', 'Kowalski', 'Reyes', 'Singh',
-  'Ito', 'Fischer'];
-
-function uniqueNames(rng, n) {
-  const seen = new Set();
-  const out = [];
-  while (out.length < n) {
-    const name = `${rng.pick(FIRST)} ${rng.pick(LAST)}`;
-    if (!seen.has(name)) {
-      seen.add(name);
-      out.push(name);
-    }
-  }
-  return out;
-}
-
-function randomDate(rng, from, to) {
-  return fromDayNumber(rng.int(dayNumber(from), dayNumber(to)));
-}
+import { addDays } from './dates.js';
+import { randomDate, uniqueNames } from './domain-tools.js';
+import { PACK_DOMAINS } from './packs.js';
 
 // The year the tables are read in; used to keep ages and hire dates consistent.
 export const REFERENCE_YEAR = 2026;
@@ -191,7 +169,9 @@ const readings = {
   },
 };
 
-export const DOMAINS = { employees, orders, readings };
+// The first three make up the general pack; everything published before domain packs uses only them.
+export const GENERAL = { employees, orders, readings };
+export const DOMAINS = { ...GENERAL, ...PACK_DOMAINS };
 
 // A domain restricted to the columns a table actually has (tables can drop `droppable` columns).
 export function projectDomain(domain, columnNames) {

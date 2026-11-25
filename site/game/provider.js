@@ -58,9 +58,20 @@ export function toCoreUnlimited(file) {
 }
 
 // Next unplayed Unlimited number at a level, falling back to the nearest level that still has
-// some (as DataFables always did). `index` is puzzles/unlimited/index.json.
+// some (as DataFables always did). `index` is puzzles/unlimited/index.json: the numbers of each
+// level, and `packsFrom`, the first number of the domain packs. The packs' puzzles are offered in
+// turn with the general ones, so a player meets both from the start.
 export function pickAtLevel(index, played, want) {
-  const unplayed = (tier) => (index?.tiers?.[tier] ?? []).filter((n) => !played.has(n));
+  const from = index?.packsFrom ?? Infinity;
+  const unplayed = (tier) => {
+    const left = (index?.tiers?.[tier] ?? []).filter((n) => !played.has(n));
+    const all = index?.tiers?.[tier] ?? [];
+    const [general, packs] = [left.filter((n) => n < from), left.filter((n) => n >= from)];
+    // Whichever kind has been played less at this level comes next; the general ones on a tie.
+    const seen = (list, keep) => list.filter((n) => keep(n) && played.has(n)).length;
+    const packFirst = packs.length && (!general.length || seen(all, (n) => n >= from) < seen(all, (n) => n < from));
+    return packFirst ? [...packs, ...general] : [...general, ...packs];
+  };
   const order = [want];
   for (let d = 1; d < MAX_TIER; d++) order.push(want - d, want + d);
   for (const tier of order.filter((t) => t >= 1 && t <= MAX_TIER)) {

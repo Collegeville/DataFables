@@ -40,7 +40,7 @@ createServer(async (req, res) => {
   }
   if (pathname === '/puzzles/unlimited/index.json') {
     res.writeHead(200, { 'content-type': TYPES['.json'] });
-    res.end(JSON.stringify(unlimitedIndex(config.unlimitedPoolSize ?? 0)));
+    res.end(JSON.stringify(unlimitedIndex(config.unlimitedPoolSize ?? 0, config)));
     return;
   }
   const unlimitedMatch = /^\/puzzles\/unlimited\/U-(\d+)\.json$/.exec(pathname);
