@@ -15,5 +15,5 @@
     { "packs": ["sensor", "survey"], "dailyFrom": "2026-12-07", "unlimitedFrom": 1001 },
     { "packs": ["health", "finance", "lab"], "dailyFrom": "2026-12-07", "unlimitedFrom": 2001 }
   ],
-  "rampFrom": "2026-12-07"
+  "rampFrom": "2026-11-30"
 }
