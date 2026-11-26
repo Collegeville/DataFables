@@ -107,6 +107,21 @@ async function main() {
       unlimitedLevels: 'run',
       runLevels: { levels: 5, perLevel: 3 },
       conceptLabels: { find: 'Find' },
+      about: `
+        <h2>Why these puzzles</h2>
+        <p>DataFables is a daily puzzle about data quality. Each day brings three small tables: find what is wrong with one, or decide that nothing is; judge a cleaning job someone else did; then pick the rule that would have caught the problem.</p>
+        <h2>Why now</h2>
+        <p>AI can clean a table in seconds. It can also delete real values, invent missing ones and misread dates, with the same confidence. Someone still has to certify that the result can be trusted. That takes a trained eye: the instinct to spot what is off, and the restraint to leave good data alone.</p>
+        <p>A table is clean when someone has checked it, not when no one has looked.</p>
+        <h2>What you'll learn</h2>
+        <ol>
+          <li><strong>The common defects:</strong> duplicate rows, inconsistent formats, placeholder codes, impossible values and broken references, and how each one distorts a result.</li>
+          <li><strong>Placeholder or error:</strong> a code that means “unknown” has a known fix; an impossible value needs investigating.</li>
+          <li><strong>When to leave data alone:</strong> unusual is not wrong, and over-cleaning is a defect too.</li>
+          <li><strong>Auditing a cleaning:</strong> checking each decision that someone, or something, made, not just the final table.</li>
+          <li><strong>Rules that last:</strong> turning one fix into a check that runs on every new batch.</li>
+          <li><strong>Data from many fields:</strong> surveys, sensors, health records, finance and lab work each have their own habits and traps.</li>
+        </ol>`,
     },
     provider: {
       ...provider,
