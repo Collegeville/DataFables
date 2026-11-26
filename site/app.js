@@ -88,7 +88,8 @@ function showUpdateNotice(text = 'New version available.') {
 async function main() {
   await rewriteLegacyLinks(provider);
   // The weekly ramp starts on the date the published index names (config.rampFrom).
-  const rampFrom = (await provider.index())?.rampFrom;
+  const index = await provider.index();
+  const rampFrom = index?.rampFrom;
   let game;
   game = Fables.start({
     game: {
@@ -101,6 +102,7 @@ async function main() {
       year: 2026,
       maxAttempts: 4,
       url: SITE_URL,
+      version: index?.gameVersion, // stamped by the publish
       feedbackUrl: `${REPO_URL}/issues/new?template=puzzle-fairness.yml&title=Puzzle%20{serial}%3A%20was%20it%20fair%3F&puzzle={serial}`,
       weeklyRamp: rampFrom ? { from: rampFrom } : false,
       archive: { days: 60 },

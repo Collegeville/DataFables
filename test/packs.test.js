@@ -87,6 +87,16 @@ describe('domain packs', () => {
   });
 
   // The first wave is published: its Unlimited puzzles must not depend on the waves after it.
+  it('give every puzzle a version: one more for each reissue', () => {
+    assert.equal(generateUnlimited(1, { config }).puzzleVersion, 2); // U-1 to U-500: generator version 2
+    assert.equal(generateUnlimited(501, { config }).puzzleVersion, 1);
+    assert.equal(generateUnlimited(1500, { config }).puzzleVersion, 2); // reissued 2026-11-25
+    assert.equal(generateUnlimited(2500, { config }).puzzleVersion, 1);
+    assert.equal(day(config.firstPuzzle).puzzleVersion, 2); // first a single table, then a set
+    const later = day(firstDaily);
+    assert.deepEqual([later.puzzleVersion, ...later.tables.map((t) => t.puzzleVersion)], [1, 1, 1, 1]);
+  });
+
   it('mark the reissued numbers, and only those', () => {
     const { from, through } = config.unlimitedReissues[0];
     for (const n of [from, through]) assert.equal(generateUnlimited(n, { config }).reissue, 1);

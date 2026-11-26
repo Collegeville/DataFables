@@ -15,7 +15,7 @@ export const categoryOf = (mode, answer) => (mode === 'find' ? answer.type : mod
 // What the store adapter needs to know about a puzzle to save it the way DataFables always has.
 const metaOf = (t, answer) => ({
   mode: t.mode, category: categoryOf(t.mode, answer), difficulty: t.difficulty, date: t.date ?? null, number: t.number,
-  slot: t.slot ?? null, series: t.series ?? null, tier: t.tier ?? null, generatorVersion: t.generatorVersion ?? 1, reissue: t.reissue ?? 0,
+  slot: t.slot ?? null, series: t.series ?? null, tier: t.tier ?? null, generatorVersion: t.generatorVersion ?? 1, reissue: t.reissue ?? 0, puzzleVersion: t.puzzleVersion ?? 1,
   knobs: t.knobs ?? null, answer,
 });
 
@@ -45,6 +45,7 @@ export function toCoreDay(file) {
       // capstone flag; earlier days fall back to the average of the tables' settings.
       difficulty: file.difficultyScore ?? parts.reduce((sum, p) => sum + (p.difficulty ?? 0), 0) / parts.length,
       capstone: !!file.capstone,
+      puzzleVersion: file.puzzleVersion ?? 1,
       parts: parts.map((p) => ({ ...p, id: p.id ?? `${dayId(file.number)}${{ find: 'a', audit: 'b', rule: 'c' }[p.slot]}` })),
     };
   }

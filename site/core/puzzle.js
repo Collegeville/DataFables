@@ -249,7 +249,11 @@ export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
 // What gets published for a date: a daily set from config.dailySetFrom on, a single table before.
 // Every published file carries permanent IDs (see ids.js).
 export function generateDay(date, options = {}) {
-  return withIds(isSetDay(date, options.config) ? generateSet(date, options) : generatePuzzle(date, options));
+  const file = isSetDay(date, options.config) ? generateSet(date, options) : generatePuzzle(date, options);
+  // Days published first as single tables and reissued as sets are on their second version.
+  const retired = options.config?.dailyV1RetiredThrough && dayNumber(date) <= dayNumber(options.config.dailyV1RetiredThrough);
+  const puzzleVersion = retired ? 2 : 1;
+  return withIds({ ...file, puzzleVersion, ...(file.tables && { tables: file.tables.map((t) => ({ ...t, puzzleVersion })) }) });
 }
 
 // ---------- Unlimited ----------
@@ -292,7 +296,9 @@ export function generateUnlimited(number, { salt = '', config = {} } = {}) {
     ...UNLIMITED_TIERS[tier],
     ...(plan && { domain: supporting(type, wave >= 0 ? planUnlimitedPack(tier, k, salt, config.packWaves[wave], wave) : plan.domain), variant: plan.variant }),
   });
-  return withIds(reissue ? { ...table, reissue } : table);
+  // Each reissue is a new version: U-1 to U-500 once when generator version 2 came, and any listed reissue.
+  const puzzleVersion = 1 + (version >= 2 && number <= (config.unlimitedV1RetiredThrough ?? 0) ? 1 : 0) + reissue;
+  return withIds({ ...(reissue ? { ...table, reissue } : table), puzzleVersion });
 }
 
 export function unlimitedIndex(count, config = {}) {
