@@ -7,6 +7,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { createRequire } from 'node:module';
 import { addDays, dayNumber, isValidIsoDate } from '../site/core/dates.js';
 import { checkTable, nearDefects } from '../site/core/checks.js';
 import { generateDay, generateUnlimited, puzzleNumber, unlimitedIndex } from '../site/core/puzzle.js';
@@ -19,6 +20,18 @@ export const loadConfig = () => JSON.parse(readFileSync(join(ROOT, 'datafables.c
 const STATIC = ['index.html', 'styles.css', 'manifest.webmanifest', 'icons', 'fables-core'];
 // FablesCore is a plain script loaded by index.html, not an import, so it is listed here.
 const CORE_FILES = ['fables-core/fables.js', 'fables-core/fables.css'];
+
+// FablesCore's build-site.js is a CommonJS file, and this package treats .js files as ES modules,
+// so it is loaded the CommonJS way by hand: the shared file stays exactly as the core ships it.
+function coreBuildSite() {
+  const load = (file) => {
+    const module = { exports: {} };
+    const require = (name) => (name.startsWith('.') ? load(join(dirname(file), name)) : createRequire(file)(name));
+    new Function('require', 'module', 'exports', '__dirname', readFileSync(file, 'utf8'))(require, module, module.exports, dirname(file));
+    return module.exports;
+  };
+  return load(join(SITE, 'fables-core', 'build-site.js'));
+}
 
 export function todayIn(timeZone, now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
@@ -103,10 +116,13 @@ export function build({ outDir = join(ROOT, 'dist'), today, salt = '' } = {}) {
     writeFileSync(join(puzzleDir, `${d}.json`), JSON.stringify(published));
     numbers[number] = d;
   }
-  writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day, numbers, ...(config.rampFrom && { rampFrom: config.rampFrom }) }));
+  // The game version: the date of the change being published and which change of that day it is,
+  // computed as for every Fables game (FablesCore's build-site.js).
+  const gameVersion = coreBuildSite().gameVersion(ROOT, config.timeZone);
+  writeFileSync(join(puzzleDir, 'index.json'), JSON.stringify({ first: config.firstPuzzle, last: day, numbers, ...(config.rampFrom && { rampFrom: config.rampFrom }), ...(gameVersion && { gameVersion }) }));
 
   // Open pages read this to learn about a new day or a new release (FablesCore does the looking).
-  writeFileSync(join(outDir, 'version.json'), `${JSON.stringify({ build: `${version}-${day}`, day })}\n`);
+  writeFileSync(join(outDir, 'version.json'), `${JSON.stringify({ build: `${version}-${day}`, day, ...(gameVersion && { version: gameVersion }) })}\n`);
 
   // Unlimited puzzles don't belong to a date, so the whole pool is published at once.
   const unlimitedDir = join(puzzleDir, 'unlimited');

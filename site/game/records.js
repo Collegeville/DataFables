@@ -118,7 +118,9 @@ export function createAdapter({ store, known, today, onFinished }) {
       // The same for any puzzle reissued since the guesses were saved.
       if (meta.series === 'unlimited' && (saved.reissue ?? 0) !== (meta.reissue ?? 0)) return null;
       const results = saved.guesses.map((g) => grade(meta.answer, g));
-      return { answers: saved.guesses, marks: results.map(markFor), solved: results.some((r) => r.solved) };
+      // `v`: the puzzle version the guesses were made on. Saves from before versions were made on the
+      // version that is current now (reissues were already handled above), so they count as it.
+      return { answers: saved.guesses, marks: results.map(markFor), solved: results.some((r) => r.solved), v: saved.puzzleVersion ?? meta.puzzleVersion ?? 1 };
     },
     saveState(id, state) {
       if (id === '__intro:today') return state && store.markIntroSeen();
@@ -129,6 +131,7 @@ export function createAdapter({ store, known, today, onFinished }) {
       if (!key) return false;
       return store.saveGame(key, {
         guesses: state.answers,
+        ...(state.v && { puzzleVersion: state.v }),
         scored: meta.series === 'unlimited' ? false : meta.date === today,
         ...(meta.series === 'unlimited' && { generatorVersion: meta.generatorVersion ?? 1, ...(meta.reissue && { reissue: meta.reissue }) }),
       });

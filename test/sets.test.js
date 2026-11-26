@@ -72,7 +72,9 @@ describe('daily set files', () => {
 
   it('are published only from the configured date; earlier dates stay single tables', () => {
     const before = addDays(config.dailySetFrom, -1);
-    assert.deepEqual(generateDay(before, { number: 5, config }), withIds(generatePuzzle(before, { number: 5, config })));
+    const { puzzleVersion, ...day } = generateDay(before, { number: 5, config });
+    assert.deepEqual(day, withIds(generatePuzzle(before, { number: 5, config })));
+    assert.ok(puzzleVersion >= 1);
     assert.equal(generateDay(config.dailySetFrom, { config }).kind, 'set');
   });
 
