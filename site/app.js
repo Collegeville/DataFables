@@ -14,7 +14,6 @@ import { PURPOSE, helpSections, intro, statsSections } from './game/sections.js'
 
 const Fables = window.Fables;
 const SITE_URL = `${location.origin}${location.pathname}`;
-const REPO_URL = 'https://github.com/Collegeville/DataFables';
 
 store.runMigrations();
 const today = localToday();
@@ -103,7 +102,6 @@ async function main() {
       maxAttempts: 4,
       url: SITE_URL,
       version: index?.gameVersion, // stamped by the publish
-      feedbackUrl: `${REPO_URL}/issues/new?template=puzzle-fairness.yml&title=Puzzle%20{serial}%3A%20was%20it%20fair%3F&puzzle={serial}`,
       weeklyRamp: rampFrom ? { from: rampFrom } : false,
       archive: { days: 60 },
       unlimitedLevels: 'run',
