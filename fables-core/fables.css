@@ -86,8 +86,12 @@ body.fables {
 .fables-tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
 /* Six tabs (with Archive and About) still fit one line on a phone. */
 @media (max-width: 420px) {
-  .fables-tabs { gap: 0; padding: 6px 8px 0; }
-  .fables-tabs a { padding: 8px 7px; }
+  .fables-tabs { gap: 0; padding: 6px 6px 0; }
+  .fables-tabs a { padding: 8px 5px; font-size: 0.86rem; }
+}
+@media (max-width: 340px) {
+  .fables-tabs { padding: 6px 2px 0; }
+  .fables-tabs a { padding: 8px 3px; font-size: 0.8rem; }
 }
 .fables-about ol li { margin-bottom: 6px; }
 
@@ -113,7 +117,7 @@ body.fables {
   white-space: nowrap;
 }
 
-.fables-notice { color: var(--muted); font-size: 0.92rem; }
+.fables-notice, .fables-intro-note { color: var(--muted); font-size: 0.92rem; }
 
 /* Puzzle header ------------------------------------------------------------ */
 
@@ -347,6 +351,22 @@ body.fables {
 }
 .fables-button.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
 .fables-button:disabled { opacity: 0.5; cursor: default; }
+/* Stats: Skills. Set in full here, so a game's own table styles never reach it. */
+.fables-skills table { width: 100%; border-collapse: collapse; border-spacing: 0; font: inherit; font-size: 0.9rem; margin: 6px 0 10px; }
+.fables-skills th, .fables-skills td { padding: 6px 4px; text-align: left; white-space: normal; font: inherit; color: inherit; background: none; border-bottom: 1px solid var(--line); }
+.fables-skills thead th { color: var(--muted); font-weight: 600; }
+.fables-skills tbody th { font-weight: 400; }
+.fables-skills tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+.fables-skills .fables-num { white-space: nowrap; color: var(--muted); }
+.fables-skills .fables-bar-cell { width: 35%; }
+.fables-bar-track { display: block; height: 10px; }
+.fables-bar-fill { display: block; height: 100%; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
+/* Unlimited: Run or Pick. */
+.fables-modes { display: flex; gap: 16px; margin-bottom: 8px; font-weight: 600; }
+.fables-modes label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+/* "Your data" in Help: the import button is a label for a hidden file input. */
+.fables-data-buttons label.fables-button { display: inline-block; }
+.fables-data-buttons input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .fables-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .fables-choice {
