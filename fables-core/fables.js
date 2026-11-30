@@ -888,6 +888,8 @@
     const day = isValidDate(params.get('date')) ? params.get('date') : today(new Date(), game.timeZone);
     const bank = options.bank ? withRepeats(options.bank, day) : null;
     const maxAttempts = game.maxAttempts ?? 3;
+    // The Archive tab (past days as practice) is on by default, for the last 60 days; false turns it off.
+    const archive = game.archive === false ? null : { days: 60, ...(game.archive ?? {}) };
     // true by default; false for no ramp; { from: 'YYYY-MM-DD' } for a ramp that starts on a Monday.
     const ramp = game.weeklyRamp === false ? false : game.weeklyRamp?.from ?? options.bank?.rampFrom ?? true;
     const runMode = game.unlimitedLevels === 'run';
@@ -921,13 +923,13 @@
     let unlimitedNotice = null;
     let viewingPart = params.get('t') ? params.get('t').charCodeAt(0) - 97 : null;
     let linkedId = params.get('p'); // a shared link (?p=<id>) opens that puzzle once
-    const archiveDate = game.archive && isValidDate(params.get('archive')) && dayNumber(params.get('archive')) < dayNumber(day)
+    const archiveDate = archive && isValidDate(params.get('archive')) && dayNumber(params.get('archive')) < dayNumber(day)
       ? params.get('archive') : null;
     let nav = 0; // bumped on every route, so a slow load never draws over a newer view
     let justFinished = null; // { puzzle, track } handed to the results screen by the last answer
     let firstRoute = true;
 
-    if (game.archive) {
+    if (archive) {
       shell.tabs.querySelector('[data-view="unlimited"]').after(h('a', { href: '#archive', 'data-view': 'archive' }, 'Archive'));
     }
 
@@ -978,7 +980,7 @@
       }
       if (target) return showResults(target);
       if (view === 'unlimited') return showUnlimited(token);
-      if (view === 'archive' && game.archive) return showArchive(token);
+      if (view === 'archive' && archive) return showArchive(token);
       if (view === 'stats') return showStats();
       if (view === 'help') return showHelp();
       if (view === 'about' && game.about) return showAbout();
@@ -1296,7 +1298,7 @@
       loading();
       const all = await provider.dates();
       if (token !== nav) return;
-      const days = game.archive.days ?? 60;
+      const { days } = archive;
       const past = [...new Set(all)].filter((d) => dayNumber(d) < dayNumber(day)).sort((a, b) => dayNumber(b) - dayNumber(a)).slice(0, days);
       const records = store.records().filter((r) => r.track === 'daily');
       const statusOf = (d) => {
@@ -1654,7 +1656,7 @@
         h('section', { class: 'fables-help', html: game.help ?? '' }),
         h('section', { class: 'fables-help' },
           h('h2', {}, ramp !== false ? 'How the week works' : 'Daily and Unlimited'),
-          h('p', {}, week + unlimitedText + (game.archive ? ' Past days are in the Archive as practice.' : ''))),
+          h('p', {}, week + unlimitedText + (archive ? ' Past days are in the Archive as practice.' : ''))),
         ...[].concat(options.help?.(ctx()) ?? []),
         makeItAHabit(),
         yourData(),

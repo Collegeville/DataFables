@@ -119,7 +119,6 @@ const game = Fables.start({
     feedbackUrl: 'https://github.com/Collegeville/DataFables/issues/new?title=Puzzle%20{id}%20({serial})',
     version: bank?.version, // stamped by the site builder
     weeklyRamp: { from: bank?.rampFrom ?? '2026-11-30' },
-    archive: { days: 60 },
     unlimitedLevels: 'run',
     runLevels: { levels: 5, perLevel: 3 },
     conceptLabels: { find: 'Find' },
