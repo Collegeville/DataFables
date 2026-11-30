@@ -3,11 +3,11 @@
 // DataFables keeps its storage exactly as it was (datafables:* keys, history records keyed
 // "date/slot" or "U-312", saved games with their guesses). Nothing is copied or converted: the
 // core reads and writes through this adapter, so every streak, point and saved game carries over.
-import { grade } from '../core/grade.js';
-import { dayId, tableId, unlimitedId } from '../core/ids.js';
-import { SET_SLOTS, SLOT_LETTERS, recordKey } from '../core/sets.js';
-import { currentRecords } from '../core/stats.js';
-import { isUnlimitedRecord, unlimitedKey } from '../core/unlimited.js';
+import { grade } from '../gen/grade.js';
+import { dayId, tableId, unlimitedId } from '../gen/ids.js';
+import { SET_SLOTS, SLOT_LETTERS, recordKey } from '../gen/sets.js';
+import { currentRecords } from '../gen/stats.js';
+import { isUnlimitedRecord, unlimitedKey } from '../gen/unlimited.js';
 
 const LETTER_SLOT = Object.fromEntries(Object.entries(SLOT_LETTERS).map(([slot, letter]) => [letter, slot]));
 
@@ -70,7 +70,7 @@ export function markFor(result) {
 
 const CURRENT_UNLIMITED = 'datafables:unlimited-current';
 
-// `store` is site/store.js; `known(id)` gives the provider's facts about a loaded puzzle;
+// `store` is game/store.js; `known(id)` gives the provider's facts about a loaded puzzle;
 // `today` is the player's date; `onFinished(entry, meta)` lets the game log extras (difficulty log).
 export function createAdapter({ store, known, today, onFinished }) {
   const read = (key) => {

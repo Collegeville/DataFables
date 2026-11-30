@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { KEYS, SCHEMA_VERSION, migrateStorage, readData, storedVersion } from '../site/core/migrate.js';
-import { exportData, mergeData, parseImport } from '../site/core/transfer.js';
-import { currentStreak, summary } from '../site/core/stats.js';
+import { KEYS, SCHEMA_VERSION, migrateStorage, readData, storedVersion } from '../gen/migrate.js';
+import { exportData, mergeData, parseImport } from '../gen/transfer.js';
+import { currentStreak, summary } from '../gen/stats.js';
 
 function fakeStore(initial = {}, { failOn } = {}) {
   const map = new Map(Object.entries(initial));

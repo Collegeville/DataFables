@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../site/core/answer.js';
-import { addDays, dayNumber, fromDayNumber } from '../site/core/dates.js';
-import { DEFECT_TYPES } from '../site/core/defect-types.js';
-import { detectAll } from '../site/core/detectors.js';
-import { DOMAINS, domainOf } from '../site/core/domains.js';
-import { generateDay, generatePuzzle, generateSet, puzzleNumber } from '../site/core/puzzle.js';
-import { QUIET_RULE_MORALS } from '../site/core/phrasing.js';
-import { applyRule, overlaps, ruleText } from '../site/core/rules.js';
-import { SET_CYCLE_DAYS, planSetForDate } from '../site/core/schedule.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { addDays, dayNumber, fromDayNumber } from '../gen/dates.js';
+import { DEFECT_TYPES } from '../gen/defect-types.js';
+import { detectAll } from '../gen/detectors.js';
+import { DOMAINS, domainOf } from '../gen/domains.js';
+import { generateDay, generatePuzzle, generateSet, puzzleNumber } from '../gen/puzzle.js';
+import { QUIET_RULE_MORALS } from '../gen/phrasing.js';
+import { applyRule, overlaps, ruleText } from '../gen/rules.js';
+import { SET_CYCLE_DAYS, planSetForDate } from '../gen/schedule.js';
 import {
   SET_SLOTS, nextSlot, parseClassCode, recordKey, setProgress, slotFromLetter,
-} from '../site/core/sets.js';
+} from '../gen/sets.js';
 import {
   currentStreak, maxStreak, setShareText, setsCompleted, summary, weekly,
-} from '../site/core/stats.js';
-import { withIds } from '../site/core/ids.js';
+} from '../gen/stats.js';
+import { withIds } from '../gen/ids.js';
 
 const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
 const setDates = Array.from({ length: 120 }, (_, i) => addDays(config.dailySetFrom, i));
@@ -96,8 +96,8 @@ describe('clean rule tables', () => {
   it('exist in the sample', () => assert.ok(cleanDays.length >= 10, `${cleanDays.length}`));
 
   it('have exactly one rule that stays quiet on the clean table', async () => {
-    const { buildRuleDay } = await import('../site/core/ruleday.js');
-    const { createRng } = await import('../site/core/rng.js');
+    const { buildRuleDay } = await import('../gen/ruleday.js');
+    const { createRng } = await import('../gen/rng.js');
     for (const [i, set] of cleanDays.entries()) {
       const find = set.tables[0];
       const built = buildRuleDay({ rng: createRng(`clean-rule:${i}`), previous: find });
@@ -113,8 +113,8 @@ describe('clean rule tables', () => {
 
 describe('defect rule tables in a set', () => {
   it('have exactly one rule that catches the find defect', async () => {
-    const { buildRuleDay } = await import('../site/core/ruleday.js');
-    const { createRng } = await import('../site/core/rng.js');
+    const { buildRuleDay } = await import('../gen/ruleday.js');
+    const { createRng } = await import('../gen/rng.js');
     for (const [i, d] of setDates.entries()) {
       const find = generateSet(d, { config }).tables[0];
       const prev = decodePuzzleAnswer(find);

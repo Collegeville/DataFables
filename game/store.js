@@ -1,5 +1,5 @@
-import { KEYS, SCHEMA_VERSION, migrateStorage, readData, writeData } from './core/migrate.js';
-import { recordKey } from './core/sets.js';
+import { KEYS, SCHEMA_VERSION, migrateStorage, readData, writeData } from '../gen/migrate.js';
+import { recordKey } from '../gen/sets.js';
 
 // localStorage can be missing or throw (private mode, blocked storage); the game still works for the visit.
 const storage = {

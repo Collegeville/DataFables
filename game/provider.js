@@ -1,11 +1,11 @@
 // FablesCore's puzzle provider for DataFables: fetches the published files one day (or one
 // Unlimited number) at a time, exactly as before, and hands them to the core in its shape.
-import { decodePuzzleAnswer } from '../core/answer.js';
-import { addDays, dayNumber } from '../core/dates.js';
-import { maxGuesses } from '../core/grade.js';
-import { dayId, unlimitedId } from '../core/ids.js';
-import { SET_SLOTS, SLOT_LABELS } from '../core/sets.js';
-import { MAX_TIER, LOW_POOL } from '../core/unlimited.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { addDays, dayNumber } from '../gen/dates.js';
+import { maxGuesses } from '../gen/grade.js';
+import { dayId, unlimitedId } from '../gen/ids.js';
+import { SET_SLOTS, SLOT_LABELS } from '../gen/sets.js';
+import { MAX_TIER, LOW_POOL } from '../gen/unlimited.js';
 
 // Single-table files are version 1 or 2; daily-set files are version 3.
 export const SUPPORTED_PUZZLE_VERSION = 3;

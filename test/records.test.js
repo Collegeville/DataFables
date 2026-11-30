@@ -2,16 +2,16 @@
 // players already have. These tests build saved data the way the pre-core app wrote it.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../site/core/answer.js';
-import { generateDay, generateUnlimited } from '../site/core/puzzle.js';
-import { recordKey } from '../site/core/sets.js';
-import { currentStreak, maxStreak, summary } from '../site/core/stats.js';
-import { runs } from '../site/core/unlimited.js';
-import { fromCoreRecord, gameKeyFor, markFor, toCoreRecord, toCoreRecords } from '../site/game/records.js';
-import { toCoreDay, toCoreUnlimited } from '../site/game/provider.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { generateDay, generateUnlimited } from '../gen/puzzle.js';
+import { recordKey } from '../gen/sets.js';
+import { currentStreak, maxStreak, summary } from '../gen/stats.js';
+import { runs } from '../gen/unlimited.js';
+import { fromCoreRecord, gameKeyFor, markFor, toCoreRecord, toCoreRecords } from '../game/records.js';
+import { toCoreDay, toCoreUnlimited } from '../game/provider.js';
 
 // FablesCore is a plain script; in this ES-module package it attaches itself to the global object.
-await import('../site/fables-core/fables.js');
+await import('../fables-core/fables.js');
 const { Fables } = globalThis;
 const today = '2026-11-23';
 

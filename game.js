@@ -2,11 +2,11 @@
 // streaks, stats, Archive, Unlimited runs); this file connects DataFables to it: its puzzle
 // files (provider), its saved data (store adapter), its puzzle screens (render, check) and its
 // own Stats and Help sections. See docs/MIGRATION.md.
-import { grade } from './core/grade.js';
-import { localToday } from './core/dates.js';
-import { parseClassCode } from './core/sets.js';
-import { puzzleTag } from './core/stats.js';
-import * as store from './store.js';
+import { grade } from './gen/grade.js';
+import { localToday } from './gen/dates.js';
+import { parseClassCode } from './gen/sets.js';
+import { puzzleTag } from './gen/stats.js';
+import * as store from './game/store.js';
 import { createAdapter, markFor } from './game/records.js';
 import { NeedsUpdate, createProvider } from './game/provider.js';
 import { h, renderPuzzle, verdictFor } from './game/render.js';

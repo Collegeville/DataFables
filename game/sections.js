@@ -1,14 +1,14 @@
 // DataFables' own sections, given to FablesCore through its hooks: the first-visit cards, the
 // extra Help sections (rules, habit, class code, difficulty log, your data) and the extra Stats
 // sections (points, this week, skills, practice your weakest). Same content as before the move.
-import { addDays } from '../core/dates.js';
-import { reminderIcs } from '../core/ics.js';
-import { CATEGORY_LABELS, byCategory, strengths, summary, weekly } from '../core/stats.js';
-import { SLOT_LETTERS, recordKey } from '../core/sets.js';
-import { exportData, mergeData, parseImport } from '../core/transfer.js';
+import { addDays } from '../gen/dates.js';
+import { reminderIcs } from '../gen/ics.js';
+import { CATEGORY_LABELS, byCategory, strengths, summary, weekly } from '../gen/stats.js';
+import { SLOT_LETTERS, recordKey } from '../gen/sets.js';
+import { exportData, mergeData, parseImport } from '../gen/transfer.js';
 import {
   clearCalibration, loadCalibration, loadGame, loadHistory, loadSettings, readAll, saveSettings, writeAll,
-} from '../store.js';
+} from './store.js';
 import { h, locationMark, typeMark } from './render.js';
 
 export const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";

@@ -3,15 +3,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../site/core/answer.js';
-import { addDays, dayNumber } from '../site/core/dates.js';
-import { DEFECT_TYPES } from '../site/core/defect-types.js';
-import { checkTable, nearDefects } from '../site/core/checks.js';
-import { generateDay, puzzleNumber } from '../site/core/puzzle.js';
-import { CAPSTONE, findKnobs, levelFor } from '../site/core/ramp.js';
-import { toCoreDay } from '../site/game/provider.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { addDays, dayNumber } from '../gen/dates.js';
+import { DEFECT_TYPES } from '../gen/defect-types.js';
+import { checkTable, nearDefects } from '../gen/checks.js';
+import { generateDay, puzzleNumber } from '../gen/puzzle.js';
+import { CAPSTONE, findKnobs, levelFor } from '../gen/ramp.js';
+import { toCoreDay } from '../game/provider.js';
 
-await import('../site/fables-core/fables.js');
+await import('../fables-core/fables.js');
 const { Fables } = globalThis;
 
 const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));

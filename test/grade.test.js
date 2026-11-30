@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { gameStatus, grade } from '../site/core/grade.js';
+import { gameStatus, grade } from '../gen/grade.js';
 
 const cellAnswer = { type: 'sentinel_value', targets: [{ kind: 'cell', row: 8, col: 4 }] };
 const dupAnswer = { type: 'duplicate_row', targets: [{ kind: 'row', row: 1 }, { kind: 'row', row: 6 }] };

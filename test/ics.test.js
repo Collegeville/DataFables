@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { reminderIcs } from '../site/core/ics.js';
+import { reminderIcs } from '../gen/ics.js';
 
 const now = new Date(Date.UTC(2026, 10, 12, 23, 5, 9));
 

@@ -3,15 +3,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../site/core/answer.js';
-import { checkTable, nearDefects } from '../site/core/checks.js';
-import { addDays, dayNumber } from '../site/core/dates.js';
-import { DEFECT_TYPES } from '../site/core/defect-types.js';
-import { DOMAINS, GENERAL } from '../site/core/domains.js';
-import { PACKS, PACK_DOMAINS } from '../site/core/packs.js';
-import { buildPuzzle, domainsFor, generateDay, generateUnlimited, packsOn, puzzleNumber, unlimitedIndex, unlimitedWave } from '../site/core/puzzle.js';
-import { AUDIT_MISTAKE_IDS, DOMAIN_IDS, dailyDomains, planPackDomains, waveDomains } from '../site/core/schedule.js';
-import { pickAtLevel } from '../site/game/provider.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { checkTable, nearDefects } from '../gen/checks.js';
+import { addDays, dayNumber } from '../gen/dates.js';
+import { DEFECT_TYPES } from '../gen/defect-types.js';
+import { DOMAINS, GENERAL } from '../gen/domains.js';
+import { PACKS, PACK_DOMAINS } from '../gen/packs.js';
+import { buildPuzzle, domainsFor, generateDay, generateUnlimited, packsOn, puzzleNumber, unlimitedIndex, unlimitedWave } from '../gen/puzzle.js';
+import { AUDIT_MISTAKE_IDS, DOMAIN_IDS, dailyDomains, planPackDomains, waveDomains } from '../gen/schedule.js';
+import { pickAtLevel } from '../game/provider.js';
 
 const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
 const without = { ...config, packWaves: undefined };

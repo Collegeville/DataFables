@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { addDays } from '../site/core/dates.js';
-import { dayId, tableId, unlimitedId, withIds } from '../site/core/ids.js';
-import { generateDay, generateUnlimited, puzzleNumber } from '../site/core/puzzle.js';
+import { addDays } from '../gen/dates.js';
+import { dayId, tableId, unlimitedId, withIds } from '../gen/ids.js';
+import { generateDay, generateUnlimited, puzzleNumber } from '../gen/puzzle.js';
 import { contentOf, diffPublished } from '../scripts/reproduce.js';
 
 const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
