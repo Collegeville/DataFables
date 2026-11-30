@@ -4,8 +4,7 @@ import { detectAll } from '../gen/detectors.js';
 import { domainOf } from '../gen/domains.js';
 import { UNLIMITED_TIERS, makeUnlimited } from '../gen/puzzle.js';
 import { config } from './helpers/days.js';
-import { currentStreak, summary } from '../gen/stats.js';
-import { runs } from '../gen/unlimited.js';
+import { currentStreak, runs, summary } from './helpers/legacy-stats.js';
 
 const POOL = 500;
 

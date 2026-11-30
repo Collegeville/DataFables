@@ -1,48 +1,49 @@
 // DataFables on FablesCore, set up like every Fables game: the daily puzzles come from the bank in
 // puzzles/bank.js (built by tools/build-bank.js), and Unlimited puzzles are made on demand by the
-// same generator (gen/bank.js). This file connects them to the core with DataFables' saved data
-// (store adapter), its table screens (render, check) and its own Stats and Help sections.
+// same generator (gen/bank.js). Results are saved in FablesCore's storage, like every game's. This
+// file connects DataFables' table screens (render, check) and its own Stats and Help sections.
 import { metaOf, unlimitedGenerator, unlimitedPuzzle } from './gen/bank.js';
 import { localToday } from './gen/dates.js';
-import { grade } from './gen/grade.js';
+import { grade, markFor } from './gen/grade.js';
 import { currentId } from './gen/ids.js';
 import { CATEGORY_LABELS } from './gen/stats.js';
-import * as store from './game/store.js';
-import { createAdapter, markFor } from './game/records.js';
+import { fromLegacy, isLegacyFile, readLegacy } from './game/legacy.js';
 import { h, renderPuzzle, verdictFor } from './game/render.js';
 import { PURPOSE, helpSections, intro, statsSections } from './game/sections.js';
 
 const Fables = window.Fables;
 const bank = window.DATAFABLES_BANK;
 
-store.runMigrations();
 const today = localToday();
 
 // DataFables used a service worker until 2026-11-30. sw.js now removes itself; this makes sure.
 navigator.serviceWorker?.getRegistrations?.().then((list) => list.forEach((r) => r.unregister())).catch(() => {});
-// Class codes were removed on 2026-11-30: a stored code is dropped.
-if ('classCode' in store.loadSettings()) {
-  const { classCode, ...settings } = store.loadSettings();
-  store.saveSettings(settings);
-}
-
 // ---------- what the game knows about each puzzle (saved with results, used for grading)
 
-const known = new Map();
 for (const day of bank?.daily ?? []) {
-  for (const part of day.parts ?? [day]) {
-    part.meta = metaOf(part, day);
-    known.set(part.id, part.meta);
-  }
+  for (const part of day.parts ?? [day]) part.meta = metaOf(part, day);
 }
 const makeUnlimited = (n) => {
   const puzzle = unlimitedPuzzle(n);
   puzzle.meta = metaOf(puzzle);
-  known.set(puzzle.id, puzzle.meta);
   return puzzle;
 };
-// A repeat (df-d-0005a@2) is the same puzzle as its first play.
-const knownFor = (id) => known.get(id) ?? known.get(String(id).replace(/@\d+$/, '')) ?? null;
+
+// ---------- saved data: FablesCore's storage, once moved from DataFables' own
+
+const store = Fables.createStore('datafables');
+const puzzles = { dayOn: (date) => bank?.daily.find((d) => d.date === date && !d.of) ?? null, unlimited: makeUnlimited };
+// Until 2026-12-01 DataFables kept its own storage (datafables:* keys). The first visit after that
+// moves it into the core's, once; the old keys stay as they were.
+if (!store.read('moved', null)) {
+  try {
+    const legacy = readLegacy();
+    if (legacy) store.importData(fromLegacy(legacy, puzzles));
+    store.write('moved', new Date().toISOString());
+  } catch (err) {
+    console.error('DataFables: could not move saved data', err);
+  }
+}
 
 // ---------- old links keep working
 
@@ -123,7 +124,8 @@ Fables.start({
   },
   bank,
   unlimitedGenerator: unlimitedGenerator(makeUnlimited),
-  store: createAdapter({ store, known: knownFor, today }),
+  // "Your data" also takes stats files exported before the move.
+  store: { ...store, importData: (data) => store.importData(isLegacyFile(data) ? fromLegacy(data, puzzles) : data) },
   // The difficulty log (FablesCore, opt-in under Help) also notes each table's settings.
   logDetails: (p) => ({ mode: p.mode, generatorVersion: p.generatorVersion, knobs: p.knobs, ...(p.tier && { tier: p.tier }) }),
   render: renderPuzzle,
@@ -135,6 +137,6 @@ Fables.start({
   resultNote: (puzzle) => [h('p', { class: 'df-verdict' }, verdictFor(puzzle)), h('p', { class: 'purpose' }, PURPOSE)],
   // Skills group tables by kind: the defect type of a find table, or audit or rule.
   conceptOf: (puzzle) => puzzle.meta?.category ?? null,
-  stats: () => statsSections({ today }),
+  stats: statsSections,
   help: helpSections,
 });

@@ -54,3 +54,9 @@ export function grade(answer, guess) {
   }
   return { location, type, solved: type === 'right' && location === 'exact' };
 }
+
+// Each guess's square in the shared grid: solved is green; right place or right family is yellow.
+export function markFor(result) {
+  if (result.solved) return 'hit';
+  return result.location !== 'miss' || result.type !== 'wrong' ? 'near' : 'miss';
+}

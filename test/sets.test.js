@@ -14,7 +14,7 @@ import {
 } from '../gen/sets.js';
 import {
   currentStreak, maxStreak, setsCompleted, summary, weekly,
-} from '../gen/stats.js';
+} from './helpers/legacy-stats.js';
 
 
 const setDates = Array.from({ length: 120 }, (_, i) => addDays(config.dailySetFrom, i));

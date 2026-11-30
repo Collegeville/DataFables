@@ -11,7 +11,7 @@ export const unlimitedSerial = (id) => {
 };
 
 // Unlimited puzzles from the pool that DataFables served until 2026-11-30. They are no longer
-// served; the ID only keeps their results apart from the new puzzles' (see game/records.js).
+// served; the ID only keeps their results apart from the new puzzles' (see game/legacy.js).
 export const retiredUnlimitedId = (number) => `df-u1-${number}`;
 
 // IDs from before 2026-12-01 (df-47, df-47a) as today's IDs, so old shared links still open.
