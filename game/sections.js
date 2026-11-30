@@ -1,5 +1,5 @@
 // DataFables' own sections, given to FablesCore through its hooks: the first-visit cards, the
-// extra Help sections (rules, habit, class code, difficulty log, your data) and the extra Stats
+// extra Help sections (rules, habit, difficulty log, your data) and the extra Stats
 // sections (points, this week, skills, practice your weakest). Same content as before the move.
 import { addDays } from '../gen/dates.js';
 import { reminderIcs } from '../gen/ics.js';
@@ -110,18 +110,6 @@ export function helpSections({ siteUrl, today, rerender }) {
       h('h2', {}, 'Make it a habit'),
       h('p', {}, 'Install DataFables to your home screen from your browser menu (Share → Add to Home Screen on iPhone) so it opens like an app.'),
       h('p', {}, reminderButton(siteUrl, today))),
-    settings.classCode && h('section', { class: 'fables-help' },
-      h('h2', {}, 'Class code'),
-      h('p', {}, 'Class code: ', h('strong', {}, settings.classCode),
-        '. Your results are tagged with it so you can export them for your instructor.'),
-      h('button', {
-        type: 'button',
-        class: 'fables-button secondary',
-        onclick: () => {
-          saveSettings({ ...loadSettings(), classCode: null });
-          rerender();
-        },
-      }, 'Clear class code')),
     h('section', { class: 'fables-help' },
       h('h2', {}, 'Difficulty log'),
       h('label', { class: 'toggle' },
@@ -177,14 +165,15 @@ const bar = (fraction, label) => {
 };
 
 // Finds an unplayed archive table of the player's weakest kind and opens it as practice.
-async function practiceWeakSpot(category, button, { provider, today }) {
+// `bank` is the game's puzzle bank, whose parts carry their `meta` (see game.js).
+function practiceWeakSpot(category, button, { bank, today }) {
   button.disabled = true;
   button.textContent = 'Finding a puzzle…';
   const history = loadHistory();
-  const dates = (await provider.dates()).filter((d) => d < today).reverse().slice(0, 60);
-  for (const d of dates) {
-    const day = await provider.daily(d).catch(() => null);
-    for (const part of day?.parts ?? (day ? [day] : [])) {
+  const days = bank.daily.filter((day) => !day.of && day.date < today).reverse().slice(0, 60);
+  for (const day of days) {
+    const d = day.date;
+    for (const part of day.parts ?? [day]) {
       const key = recordKey(d, part.slot);
       if (history[key] || loadGame(key)?.guesses?.length) continue;
       if (part.meta.category === category) {
@@ -196,7 +185,7 @@ async function practiceWeakSpot(category, button, { provider, today }) {
   button.textContent = 'No unplayed puzzle of that kind in the archive yet';
 }
 
-export function statsSections({ today, provider }) {
+export function statsSections({ today, bank }) {
   const records = Object.values(loadHistory());
   if (!records.length) return [];
   const s = summary(records, today);
@@ -204,7 +193,6 @@ export function statsSections({ today, provider }) {
   const skills = byCategory(records);
   const { reliable, needsWork, weakest } = strengths(records);
   const names = (list) => list.map((c) => c.label).join(', ');
-  const { classCode } = loadSettings();
   return [
     h('h2', {}, 'Points'),
     h('div', { class: 'fables-tiles' },
@@ -213,8 +201,6 @@ export function statsSections({ today, provider }) {
     h('p', { class: 'fables-notice' },
       h('strong', {}, 'Your streak'), ' counts days you play all three tables of the daily set, solved or not. ',
       h('strong', {}, 'Points'), ' count solves: fewer guesses earn more.'),
-    classCode && h('p', { class: 'class-code' }, 'Class code: ', h('strong', {}, classCode),
-      '. It is saved with your results and included when you export your stats.'),
     h('h2', {}, 'This week'),
     h('p', {}, `${week.setsCompleted} of 7 daily sets completed. `,
       `${week.solved} of ${week.played} tables solved${week.practice ? `, plus ${week.practice} practice` : ''}.`),
@@ -229,6 +215,6 @@ export function statsSections({ today, provider }) {
         h('td', { class: 'bar-cell' }, bar(c.accuracy, `${Math.round(c.accuracy * 100)}% solved`)))))),
     weakest && weakest.accuracy < 1 && h('p', { class: 'actions' },
       h('span', { class: 'hint' }, `Weakest so far: ${CATEGORY_LABELS[weakest.category] ?? weakest.category}`),
-      h('button', { type: 'button', class: 'fables-button secondary', onclick: (e) => practiceWeakSpot(weakest.category, e.currentTarget, { provider, today }) }, 'Practice it')),
+      h('button', { type: 'button', class: 'fables-button secondary', onclick: (e) => practiceWeakSpot(weakest.category, e.currentTarget, { bank, today }) }, 'Practice it')),
   ].filter(Boolean);
 }

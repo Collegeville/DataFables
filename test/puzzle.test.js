@@ -14,7 +14,7 @@ import { CYCLE_DAYS, planForDate } from '../gen/schedule.js';
 import { applyDecisions, judge } from './helpers/audit-judge.js';
 
 const DEFECT_IDS = DEFECT_TYPES.map((t) => t.id);
-const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
 const targetKey = (t) => ({ row: `row:${t.row}`, column: `col:${t.col}` }[t.kind] ?? `cell:${t.row}:${t.col}`);
 // What a per-cell rule flags for a target: a column target means every cell in that column.
 const flaggedKeys = (targets, rowCount) => targets.flatMap((t) => (t.kind === 'column'

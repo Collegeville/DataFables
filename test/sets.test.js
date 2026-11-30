@@ -11,14 +11,14 @@ import { QUIET_RULE_MORALS } from '../gen/phrasing.js';
 import { applyRule, overlaps, ruleText } from '../gen/rules.js';
 import { SET_CYCLE_DAYS, planSetForDate } from '../gen/schedule.js';
 import {
-  SET_SLOTS, nextSlot, parseClassCode, recordKey, setProgress, slotFromLetter,
+  SET_SLOTS, nextSlot, recordKey, setProgress, slotFromLetter,
 } from '../gen/sets.js';
 import {
   currentStreak, maxStreak, setShareText, setsCompleted, summary, weekly,
 } from '../gen/stats.js';
 import { withIds } from '../gen/ids.js';
 
-const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
 const setDates = Array.from({ length: 120 }, (_, i) => addDays(config.dailySetFrom, i));
 
 describe('daily set files', () => {
@@ -156,17 +156,6 @@ describe('set navigation', () => {
     assert.equal(nextSlot('rule'), null);
     assert.equal(recordKey('2026-12-01', 'rule'), '2026-12-01/rule');
     assert.equal(recordKey('2026-11-12'), '2026-11-12');
-  });
-});
-
-describe('class codes', () => {
-  it('accept short letter-and-number codes only', () => {
-    assert.equal(parseClassCode('DS101-fall'), 'DS101-fall');
-    assert.equal(parseClassCode('  CS_2 '), 'CS_2');
-    assert.equal(parseClassCode(''), null);
-    assert.equal(parseClassCode('<script>'), null);
-    assert.equal(parseClassCode('a'.repeat(33)), null);
-    assert.equal(parseClassCode(null), null);
   });
 });
 

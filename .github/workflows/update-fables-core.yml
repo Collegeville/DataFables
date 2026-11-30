@@ -19,7 +19,7 @@ permissions:
 
 env:
   # Where this game keeps its copy of the core. DataFables would use site/fables-core.
-  CORE_DIR: site/fables-core
+  CORE_DIR: fables-core
   CORE_REPO: Collegeville/FablesCore
 
 jobs:

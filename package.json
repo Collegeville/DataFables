@@ -6,8 +6,9 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "generate": "node scripts/generate.js",
-    "dev": "node scripts/serve.js"
+    "bank": "node tools/build-bank.js",
+    "site": "node tools/build-site.js",
+    "dev": "node tools/serve.js"
   },
   "engines": {
     "node": ">=20"

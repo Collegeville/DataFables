@@ -1,27 +1,40 @@
 // The bridge between DataFables' saved data and FablesCore's records.
 //
 // DataFables keeps its storage exactly as it was (datafables:* keys, history records keyed
-// "date/slot" or "U-312", saved games with their guesses). Nothing is copied or converted: the
-// core reads and writes through this adapter, so every streak, point and saved game carries over.
+// "date/slot", saved games with their guesses). Nothing is copied or converted: the core reads and
+// writes through this adapter, so every streak, point and saved game carries over.
+//
+// Unlimited: until 2026-11-30 DataFables served a fixed pool (records keyed "U-312"). From
+// 2026-12-01 Unlimited puzzles are made on demand, and U-312 is a new puzzle. Its results are
+// keyed "U2-312" with `edition: 2`; the old pool's results keep counting in stats and runs under
+// retired IDs (df-u1-312), so the two never mix.
 import { grade } from '../gen/grade.js';
-import { dayId, tableId, unlimitedId } from '../gen/ids.js';
+import { dayId, retiredUnlimitedId, tableId, unlimitedId } from '../gen/ids.js';
 import { SET_SLOTS, SLOT_LETTERS, recordKey } from '../gen/sets.js';
 import { currentRecords } from '../gen/stats.js';
-import { isUnlimitedRecord, unlimitedKey } from '../gen/unlimited.js';
+import { isUnlimitedRecord } from '../gen/unlimited.js';
 
 const LETTER_SLOT = Object.fromEntries(Object.entries(SLOT_LETTERS).map(([slot, letter]) => [letter, slot]));
 
 // ---------- pure mapping (tested in test/records.test.js)
 
+export const UNLIMITED_EDITION = 2;
+const unlimitedKey = (number) => `U2-${number}`;
+// A repeat of a daily puzzle (ID df-d-0005a@2) is saved apart from its first play.
+const playOf = (id) => Number(/@(\d+)$/.exec(id ?? '')?.[1] ?? 0) || null;
+const withPlay = (key, play) => (play ? `${key}@${play}` : key);
+
 // One DataFables history record, as the core sees it.
 export function toCoreRecord(r) {
-  const common = { solved: !!r.solved, attempts: r.guesses, maxAttempts: r.max, category: r.category, ...(r.classCode && { classCode: r.classCode }) };
+  const common = { solved: !!r.solved, attempts: r.guesses, maxAttempts: r.max, category: r.category };
   if (isUnlimitedRecord(r)) {
-    return { id: unlimitedId(r.number), serial: r.number, track: 'unlimited', date: r.date, at: r.playedAt, ...common };
+    const id = r.edition === UNLIMITED_EDITION ? unlimitedId(r.number) : retiredUnlimitedId(r.number);
+    return { id, serial: r.number, track: 'unlimited', date: r.date, at: r.playedAt, ...common };
   }
   const base = { serial: r.number, track: 'daily', date: r.date, onTime: r.scored !== false, at: r.playedAt ?? `${r.date}T12:00:00`, ...common };
   if (r.slot) {
-    return { ...base, id: tableId(r.number, r.slot), set: dayId(r.number), part: SLOT_LETTERS[r.slot], parts: SET_SLOTS.length };
+    const play = (id) => withPlay(id, r.play);
+    return { ...base, id: play(tableId(r.number, r.slot)), set: play(dayId(r.number)), part: SLOT_LETTERS[r.slot], parts: SET_SLOTS.length };
   }
   // A single-table day from before daily sets.
   return { ...base, id: Number.isInteger(r.number) ? dayId(r.number) : `df-date-${r.date}` };
@@ -32,7 +45,7 @@ export function toCoreRecord(r) {
 // never counted twice.
 export const toCoreRecords = (history) => currentRecords(Object.values(history)).map(toCoreRecord);
 
-// A core record, plus what the provider knows about the puzzle, as a DataFables history record.
+// A core record, plus what the game knows about the puzzle, as a DataFables history record.
 export function fromCoreRecord(entry, meta) {
   const shared = {
     mode: meta.mode,
@@ -41,23 +54,23 @@ export function fromCoreRecord(entry, meta) {
     guesses: entry.attempts,
     max: entry.maxAttempts,
     difficulty: meta.difficulty,
-    ...(entry.classCode && { classCode: entry.classCode }),
   };
   if (meta.series === 'unlimited') {
-    return { key: unlimitedKey(meta.number), record: { series: 'unlimited', number: meta.number, tier: meta.tier, date: entry.date, playedAt: entry.at, ...shared, scored: false } };
+    return { key: unlimitedKey(meta.number), record: { series: 'unlimited', edition: UNLIMITED_EDITION, number: meta.number, tier: meta.tier, date: entry.date, playedAt: entry.at, ...shared, scored: false } };
   }
+  const play = playOf(entry.id);
   return {
-    key: recordKey(meta.date, meta.slot),
-    record: { date: meta.date, ...(Number.isInteger(meta.number) && { number: meta.number }), ...(meta.slot && { slot: meta.slot }), ...shared, scored: entry.onTime !== false },
+    key: withPlay(recordKey(meta.date, meta.slot), play),
+    record: { date: play ? entry.date : meta.date, ...(Number.isInteger(meta.number) && { number: meta.number }), ...(meta.slot && { slot: meta.slot }), ...(play && { play }), ...shared, scored: entry.onTime !== false },
   };
 }
 
-// The saved-game key for a puzzle ID: "date/slot" for a daily table, "U-312" for Unlimited.
+// The saved-game key for a puzzle ID: "date/slot" for a daily table, "U2-312" for Unlimited.
 export function gameKeyFor(id, meta) {
   const u = /^df-u-(\d+)$/.exec(id);
   if (u) return unlimitedKey(Number(u[1]));
   if (!meta) return null;
-  return recordKey(meta.date, meta.slot);
+  return withPlay(recordKey(meta.date, meta.slot), playOf(id));
 }
 
 // Each guess's square in the shared grid: solved is green; right place or right family is yellow.
@@ -70,7 +83,7 @@ export function markFor(result) {
 
 const CURRENT_UNLIMITED = 'datafables:unlimited-current';
 
-// `store` is game/store.js; `known(id)` gives the provider's facts about a loaded puzzle;
+// `store` is game/store.js; `known(id)` gives the game's facts about a puzzle (gen/bank.js metaOf);
 // `today` is the player's date; `onFinished(entry, meta)` lets the game log extras (difficulty log).
 export function createAdapter({ store, known, today, onFinished }) {
   const read = (key) => {
@@ -95,8 +108,7 @@ export function createAdapter({ store, known, today, onFinished }) {
     record(entry) {
       const meta = known(entry.id);
       if (!meta) return false;
-      const { classCode } = store.loadSettings();
-      const { key, record } = fromCoreRecord({ ...entry, ...(classCode && { classCode }) }, meta);
+      const { key, record } = fromCoreRecord(entry, meta);
       if (store.loadHistory()[key]) return false;
       store.saveRecord({ ...record, ...(meta.series !== 'unlimited' && { playedAt: entry.at }) }, key);
       onFinished?.(entry, meta);
@@ -112,11 +124,6 @@ export function createAdapter({ store, known, today, onFinished }) {
       const key = gameKeyFor(id, meta);
       const saved = key && store.loadGame(key);
       if (!saved?.guesses?.length || !meta) return null;
-      // Unlimited U-1 to U-500 were reissued with generator version 2; guesses saved against the
-      // older table no longer point at the same rows, so that puzzle starts fresh.
-      if (meta.series === 'unlimited' && (saved.generatorVersion ?? 1) !== (meta.generatorVersion ?? 1)) return null;
-      // The same for any puzzle reissued since the guesses were saved.
-      if (meta.series === 'unlimited' && (saved.reissue ?? 0) !== (meta.reissue ?? 0)) return null;
       const results = saved.guesses.map((g) => grade(meta.answer, g));
       // `v`: the puzzle version the guesses were made on. Saves from before versions were made on the
       // version that is current now (reissues were already handled above), so they count as it.
@@ -133,7 +140,6 @@ export function createAdapter({ store, known, today, onFinished }) {
         guesses: state.answers,
         ...(state.v && { puzzleVersion: state.v }),
         scored: meta.series === 'unlimited' ? false : meta.date === today,
-        ...(meta.series === 'unlimited' && { generatorVersion: meta.generatorVersion ?? 1, ...(meta.reissue && { reissue: meta.reissue }) }),
       });
     },
 

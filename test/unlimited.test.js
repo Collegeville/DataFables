@@ -78,7 +78,7 @@ describe('stored Unlimited puzzles never change', () => {
   // Players share ?u= links and keep history against these, so snapshots pin them.
   // unlimited-v1.json pins the retired version 1 pool (U-1 to U-500 as first published);
   // unlimited-v2.json pins the live pool, which reissued U-1 to U-500 with generator version 2.
-  const liveConfig = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+  const liveConfig = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
   const snapshot = (n, config) => {
     const p = generateUnlimited(n, { config });
     return { rows: p.rows, domain: p.domain, tier: p.tier, answer: decodePuzzleAnswer(p) };

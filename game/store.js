@@ -58,7 +58,7 @@ export function saveRecord(record, key = recordKey(record.date, record.slot)) {
   write(KEYS.history, history);
 }
 
-const DEFAULT_SETTINGS = { sound: false, classCode: null, calibrate: false };
+const DEFAULT_SETTINGS = { sound: false, calibrate: false };
 
 // Opt-in difficulty log: guess counts per table and its generator knobs, kept on this device only.
 const CALIBRATION = 'datafables:calibration';

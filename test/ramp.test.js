@@ -9,12 +9,12 @@ import { DEFECT_TYPES } from '../gen/defect-types.js';
 import { checkTable, nearDefects } from '../gen/checks.js';
 import { generateDay, puzzleNumber } from '../gen/puzzle.js';
 import { CAPSTONE, findKnobs, levelFor } from '../gen/ramp.js';
-import { toCoreDay } from '../game/provider.js';
+import { toBankDay } from '../gen/bank.js';
 
 await import('../fables-core/fables.js');
 const { Fables } = globalThis;
 
-const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
 const day = (date) => generateDay(date, { number: puzzleNumber(date, config.firstPuzzle), config });
 const WEEKS = 26;
 const weeks = Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, i) => day(addDays(config.rampFrom, 7 * w + i))));
@@ -93,7 +93,7 @@ describe('the weekly ramp', () => {
 
   it('gives FablesCore days it accepts, with the ramp from its first Monday', () => {
     const before = Array.from({ length: 10 }, (_, i) => day(addDays(config.rampFrom, i - 10)));
-    const daily = [...before, ...weeks.slice(0, 4).flat()].map(toCoreDay);
+    const daily = [...before, ...weeks.slice(0, 4).flat()].map((f) => toBankDay(f));
     assert.deepEqual(Fables.validateBank({ daily }, { ramp: config.rampFrom }), { ok: true, errors: [] });
     assert.equal(daily.at(-1).capstone, true);
   });

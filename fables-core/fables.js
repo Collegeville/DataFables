@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  const VERSION = '0.9.0';
+  const VERSION = '0.10.0';
 
   // ---------------------------------------------------------------- dates
   // Dates are ISO strings (YYYY-MM-DD). Arithmetic is done in UTC day numbers so results never
@@ -87,7 +87,9 @@
   // days are checked without it.
   const rampOn = (ramp, date) => ramp === true || (typeof ramp === 'string' && dayNumber(date) >= dayNumber(ramp));
 
-  function validateBank(bank, { ramp = true } = {}) {
+  // A bank may name the Monday its own ramp starts (`rampFrom`), for a game that added the ramp
+  // after it had players; an explicit `ramp` still wins.
+  function validateBank(bank, { ramp = bank?.rampFrom ?? true } = {}) {
     const errors = [];
     if (!bank || typeof bank !== 'object') return { ok: false, errors: ['The puzzle bank is missing.'] };
     const ids = new Map();
@@ -374,7 +376,7 @@
   const levelForRun = (run, { levels = 5, perLevel = 3 } = {}) => Math.min(levels, 1 + Math.floor(run / perLevel));
 
   // The puzzle provider: how the core gets puzzles. A game with all its puzzles in one bank needs
-  // nothing more; a game that loads puzzles from files day by day (DataFables) supplies its own
+  // nothing more; a game that loads puzzles from files day by day supplies its own
   // provider with the same async methods.
   function bankProvider(bank, generated) {
     const unlimited = bank.unlimited ?? [];
@@ -785,7 +787,7 @@
     const bank = options.bank ? withRepeats(options.bank, day) : null;
     const maxAttempts = game.maxAttempts ?? 3;
     // true by default; false for no ramp; { from: 'YYYY-MM-DD' } for a ramp that starts on a Monday.
-    const ramp = game.weeklyRamp === false ? false : game.weeklyRamp?.from ?? true;
+    const ramp = game.weeklyRamp === false ? false : game.weeklyRamp?.from ?? options.bank?.rampFrom ?? true;
     const runMode = game.unlimitedLevels === 'run';
     // A game may plug in its own storage (see README, "Store adapter"); otherwise the core's.
     const store = options.store ?? createStore(game.id, undefined, options.migrations);
@@ -1622,7 +1624,7 @@
       main,
       live,
       h('footer', { class: 'fables-footer' },
-        h('p', {}, `© ${year} Michael A. Heroux`),
+        h('p', {}, `© ${year} ${game.author ?? 'Michael A. Heroux'}`),
         h('p', {}, 'Code under ', h('a', { href: 'https://opensource.org/license/mit', rel: 'noopener', target: '_blank' }, 'MIT'),
           ', content under ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', rel: 'noopener', target: '_blank' }, 'CC BY 4.0'), '.')));
     return {

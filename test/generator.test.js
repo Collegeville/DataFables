@@ -11,7 +11,7 @@ import {
 } from '../gen/puzzle.js';
 import { AUDIT_MISTAKE_IDS, DOMAIN_IDS } from '../gen/schedule.js';
 
-const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
 const tablesOf = (day) => day.tables ?? [day];
 const day = (d) => generateDay(d, { config, number: puzzleNumber(d, config.firstPuzzle) });
 const v2Days = Array.from({ length: 150 }, (_, i) => addDays(config.generatorV2From, i));
