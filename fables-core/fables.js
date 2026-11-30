@@ -432,6 +432,65 @@
     };
   }
 
+  // ---------------------------------------------------------------- calendar reminder
+  // A small calendar file (RFC 5545) with a daily event that links to the game, offered under
+  // "Make it a habit" in Help. The time is the calendar's own local time (floating), so it follows
+  // the player across time zones. Nothing is sent anywhere. Moved from DataFables.
+
+  const CRLF = '\r\n';
+  const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  // Lines over 75 octets continue on the next line after a single space.
+  function icsFold(line) {
+    const size = (s) => new TextEncoder().encode(s).length;
+    if (size(line) <= 75) return line;
+    const parts = [];
+    let current = '';
+    let n = 0;
+    for (const ch of line) {
+      const k = size(ch);
+      if (n + k > (parts.length ? 74 : 75)) {
+        parts.push(current);
+        current = '';
+        n = 0;
+      }
+      current += ch;
+      n += k;
+    }
+    parts.push(current);
+    return parts.join(`${CRLF} `);
+  }
+
+  function reminderIcs({ id, name, url, description = '', startDate, time = '08:00', now = new Date() }) {
+    const compact = (iso) => iso.replace(/-/g, '');
+    const [hh, mm] = time.split(':').map(Number);
+    const endMinutes = Math.min(hh * 60 + mm + 10, 23 * 60 + 59);
+    const end = `${String(Math.floor(endMinutes / 60)).padStart(2, '0')}${String(endMinutes % 60).padStart(2, '0')}00`;
+    const title = `Today's ${name} puzzle`;
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      `PRODID:-//${name}//Daily reminder//EN`,
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      `UID:${id}-daily-${compact(startDate)}-${time.replace(':', '')}@${id}`,
+      `DTSTAMP:${now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
+      `DTSTART:${compact(startDate)}T${time.replace(':', '')}00`,
+      `DTEND:${compact(startDate)}T${end}`,
+      'RRULE:FREQ=DAILY',
+      `SUMMARY:${icsText(title)}`,
+      `DESCRIPTION:${icsText(description ? `${description} ${url}` : url)}`,
+      `URL:${url}`,
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${icsText(title)}`,
+      'TRIGGER:PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ];
+    return lines.map(icsFold).join(CRLF) + CRLF;
+  }
+
   // ---------------------------------------------------------------- progress and streaks
   // A record is written once per finished puzzle:
   // { id, serial, track, date, onTime, solved, attempts, maxAttempts }
@@ -1510,6 +1569,25 @@
     // "Your data" in Help: results live only on this device, so a player can download them to keep
     // a copy or move to another phone or browser, and import the file there. A game with its own
     // storage supplies exportData and importData on its store adapter.
+    function makeItAHabit() {
+      if (!game.url) return null;
+      const time = '08:00';
+      return h('section', { class: 'fables-help' },
+        h('h2', {}, 'Make it a habit'),
+        h('p', {}, h('button', {
+          type: 'button',
+          class: 'fables-button secondary',
+          onclick: () => {
+            const text = reminderIcs({ id: game.id, name: game.name, url: game.url, description: game.tagline, startDate: addDays(day, 1), time });
+            const link = h('a', { href: root.URL.createObjectURL(new root.Blob([text], { type: 'text/calendar' })), download: `${game.id}-daily-reminder.ics` });
+            doc.body.append(link);
+            link.click();
+            link.remove();
+          },
+        }, 'Add a daily 8:00 AM reminder to your calendar')),
+        h('p', { class: 'fables-notice' }, 'It downloads a small calendar file with a daily event that links here. Your calendar app does the reminding; nothing is sent anywhere.'));
+    }
+
     function yourData() {
       if (typeof store.exportData !== 'function' || typeof store.importData !== 'function') return null;
       const status = h('p', { class: 'fables-data-status', role: 'status' });
@@ -1578,6 +1656,7 @@
           h('h2', {}, ramp !== false ? 'How the week works' : 'Daily and Unlimited'),
           h('p', {}, week + unlimitedText + (game.archive ? ' Past days are in the Archive as practice.' : ''))),
         ...[].concat(options.help?.(ctx()) ?? []),
+        makeItAHabit(),
         yourData(),
         h('section', { class: 'fables-help' },
           h('h2', {}, 'Settings'),
@@ -1757,7 +1836,7 @@
     // browser helper for games' hooks
     el: (...args) => h(...args),
     // progress
-    createStore, memoryStorage, streakDays, currentStreak, maxStreak, trackStats,
+    createStore, memoryStorage, reminderIcs, streakDays, currentStreak, maxStreak, trackStats,
     // sharing
     MARKS, shareParts, shareText, shareUrl, feedbackLink, drawShareCard,
     // results screen

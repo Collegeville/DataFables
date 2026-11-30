@@ -1,8 +1,6 @@
 // DataFables' own sections, given to FablesCore through its hooks: the first-visit cards, the
-// extra Help sections (rules, habit, difficulty log, your data) and the extra Stats
+// extra Help sections (rules, difficulty log) and the extra Stats
 // sections (days played, this week, skills, practice your weakest).
-import { addDays } from '../gen/dates.js';
-import { reminderIcs } from '../gen/ics.js';
 import { CATEGORY_LABELS, byCategory, strengths, summary, weekly } from '../gen/stats.js';
 import { SLOT_LETTERS, recordKey } from '../gen/sets.js';
 import {
@@ -11,8 +9,6 @@ import {
 import { h, locationMark, typeMark } from './render.js';
 
 export const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
-const REMINDER_TIME = '08:00';
-
 export function download(filename, text, type) {
   const link = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: filename });
   document.body.append(link);
@@ -21,13 +17,6 @@ export function download(filename, text, type) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-export function reminderButton(siteUrl, today) {
-  return h('button', {
-    type: 'button',
-    class: 'link-button',
-    onclick: () => download('datafables-daily-reminder.ics', reminderIcs({ url: siteUrl, startDate: addDays(today, 1), time: REMINDER_TIME }), 'text/calendar'),
-  }, 'Add a daily 8:00 AM reminder to your calendar');
-}
 
 // How a find table works; both Today (table a) and Unlimited use it.
 function findRules() {
@@ -81,15 +70,12 @@ export const intro = () => ({ today: h('div', {}, dailyHelp()), unlimited: h('di
 
 // ---------- Help
 
-export function helpSections({ siteUrl, today, rerender }) {
+export function helpSections({ today, rerender }) {
   const settings = loadSettings();
   const calibrationCount = Object.keys(loadCalibration()).length;
   return [
     h('section', { class: 'fables-help' }, dailyHelp()),
     h('section', { class: 'fables-help' }, unlimitedHelp()),
-    h('section', { class: 'fables-help' },
-      h('h2', {}, 'Make it a habit'),
-      h('p', {}, reminderButton(siteUrl, today))),
     h('section', { class: 'fables-help' },
       h('h2', {}, 'Difficulty log'),
       h('label', { class: 'toggle' },

@@ -14,7 +14,6 @@ import { PURPOSE, helpSections, intro, statsSections } from './game/sections.js'
 
 const Fables = window.Fables;
 const bank = window.DATAFABLES_BANK;
-const SITE_URL = `${location.origin}${location.pathname}`;
 
 store.runMigrations();
 const today = localToday();
@@ -151,5 +150,5 @@ const game = Fables.start({
   intro: intro(),
   resultNote: (puzzle) => [h('p', { class: 'df-verdict' }, verdictFor(puzzle)), h('p', { class: 'purpose' }, PURPOSE)],
   stats: () => statsSections({ today, bank }),
-  help: () => helpSections({ siteUrl: SITE_URL, today, rerender: () => game.rerender() }),
+  help: () => helpSections({ today, rerender: () => game.rerender() }),
 });
