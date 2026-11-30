@@ -4,6 +4,8 @@ A daily data-cleaning puzzle. Each day brings a small set of tables: find what i
 
 The full design is in [docs/SPEC.md](docs/SPEC.md).
 
+> **Spoiler warning:** this repo holds the code that makes and checks every puzzle, and the answers to puzzles already published. Future puzzles depend on a secret value kept outside the repo, so they can't be read here. If you'd like to play fair, [play DataFables](https://collegeville.github.io/DataFables/) first and browse here afterward.
+
 ## Daily sets
 
 From `dailySetFrom` in `datafables.config.json` (launch day, 2026-11-12), each date publishes three tables played in order, labeled #47a, #47b, #47c:
