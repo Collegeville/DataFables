@@ -9,6 +9,7 @@
 // keyed "U2-312" with `edition: 2`; the old pool's results keep counting in stats and runs under
 // retired IDs (df-u1-312), so the two never mix.
 import { grade } from '../gen/grade.js';
+import { exportData, mergeData, parseImportData } from '../gen/transfer.js';
 import { dayId, retiredUnlimitedId, tableId, unlimitedId } from '../gen/ids.js';
 import { SET_SLOTS, SLOT_LETTERS, recordKey } from '../gen/sets.js';
 import { currentRecords } from '../gen/stats.js';
@@ -145,6 +146,15 @@ export function createAdapter({ store, known, today, onFinished }) {
 
     settings: () => store.loadSettings(),
     saveSettings: (s) => store.saveSettings({ ...store.loadSettings(), ...s }),
+
+    // FablesCore's "Your data" in Help. DataFables keeps its own export format, so files saved
+    // before the core offered this still import.
+    exportData: () => exportData({ ...store.readAll(), settings: store.loadSettings() }),
+    importData(data) {
+      const merged = mergeData(store.readAll(), parseImportData(data));
+      if (!store.writeAll(merged)) throw new Error('This browser would not save the imported results.');
+      return { added: merged.added, upgraded: merged.upgraded, inProgress: merged.inProgress };
+    },
   };
 }
 

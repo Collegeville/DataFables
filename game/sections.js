@@ -5,9 +5,8 @@ import { addDays } from '../gen/dates.js';
 import { reminderIcs } from '../gen/ics.js';
 import { CATEGORY_LABELS, byCategory, strengths, summary, weekly } from '../gen/stats.js';
 import { SLOT_LETTERS, recordKey } from '../gen/sets.js';
-import { exportData, mergeData, parseImport } from '../gen/transfer.js';
 import {
-  clearCalibration, loadCalibration, loadGame, loadHistory, loadSettings, readAll, saveSettings, writeAll,
+  clearCalibration, loadCalibration, loadGame, loadHistory, loadSettings, saveSettings,
 } from './store.js';
 import { h, locationMark, typeMark } from './render.js';
 
@@ -84,24 +83,6 @@ export const intro = () => ({ today: h('div', {}, dailyHelp()), unlimited: h('di
 
 export function helpSections({ siteUrl, today, rerender }) {
   const settings = loadSettings();
-  const importMessage = h('p', { class: 'hint', role: 'status' });
-  const fileInput = h('input', {
-    type: 'file', accept: 'application/json,.json', class: 'visually-hidden', id: 'import-file',
-    onchange: (e) => {
-      const input = e.currentTarget;
-      const file = input.files?.[0];
-      if (!file) return;
-      file.text().then((text) => {
-        const merged = mergeData(readAll(), parseImport(text));
-        if (!writeAll(merged)) throw new Error('This browser would not save the imported stats.');
-        importMessage.textContent = `Imported. ${merged.added} day${merged.added === 1 ? '' : 's'} added, ${merged.upgraded} upgraded to solved.`;
-      }).catch((err) => {
-        importMessage.textContent = err.message;
-      }).finally(() => {
-        input.value = '';
-      });
-    },
-  });
   const calibrationCount = Object.keys(loadCalibration()).length;
   return [
     h('section', { class: 'fables-help' }, dailyHelp()),
@@ -139,19 +120,6 @@ export function helpSections({ siteUrl, today, rerender }) {
             rerender();
           },
         }, 'Clear log'))),
-    h('section', { class: 'fables-help' },
-      h('h2', {}, 'Your data'),
-      h('p', {}, 'Streaks and stats stay on this device. Nothing is sent anywhere, and there is no account.'),
-      h('p', {}, 'Export your stats to keep a backup or move to another device. Importing merges by date and never replaces a solved day with an unsolved one.'),
-      h('div', { class: 'share-buttons' },
-        h('button', {
-          type: 'button',
-          class: 'fables-button secondary',
-          onclick: () => download(`datafables-stats-${today}.json`, JSON.stringify(exportData({ ...readAll(), settings: loadSettings() }), null, 2), 'application/json'),
-        }, 'Export my stats'),
-        h('label', { class: 'fables-button secondary button-label', for: 'import-file' }, 'Import stats'),
-        fileInput),
-      importMessage),
   ].filter(Boolean);
 }
 

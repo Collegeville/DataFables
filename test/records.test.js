@@ -7,7 +7,7 @@ import { generateDay } from '../gen/puzzle.js';
 import { recordKey } from '../gen/sets.js';
 import { currentStreak, maxStreak, summary } from '../gen/stats.js';
 import { runs } from '../gen/unlimited.js';
-import { fromCoreRecord, gameKeyFor, markFor, toCoreRecord, toCoreRecords } from '../game/records.js';
+import { createAdapter, fromCoreRecord, gameKeyFor, markFor, toCoreRecord, toCoreRecords } from '../game/records.js';
 
 // A bank day with each part's meta attached, as game.js does.
 const coreDay = (file) => {
@@ -144,5 +144,27 @@ describe('puzzles in the core\'s shape', () => {
     assert.equal(markFor({ solved: false, location: 'near', type: 'wrong' }), 'near');
     assert.equal(markFor({ solved: false, location: 'miss', type: 'close' }), 'near');
     assert.equal(markFor({ solved: false, location: 'miss', type: 'wrong' }), 'miss');
+  });
+});
+
+describe('the store adapter and FablesCore\'s "Your data"', () => {
+  // A stand-in for game/store.js, holding data the way DataFables saves it.
+  const fakeStore = (data) => ({
+    readAll: () => structuredClone(data),
+    writeAll: (next) => { data.history = next.history; data.games = next.games; data.settings = next.settings; return true; },
+    loadSettings: () => data.settings,
+  });
+
+  it('exports in DataFables\' own format and imports it on another device, old files included', () => {
+    const phone = createAdapter({ store: fakeStore({ history: set('2026-11-20', 9), games: { '2026-11-21/find': { guesses: [{ type: 'clean' }] } }, settings: { sound: true } }), known: () => null, today });
+    const saved = JSON.parse(JSON.stringify(phone.exportData()));
+    assert.equal(saved.format, 'datafables-stats');
+    const laptopData = { history: {}, games: {}, settings: { sound: false } };
+    const laptop = createAdapter({ store: fakeStore(laptopData), known: () => null, today });
+    assert.deepEqual(laptop.importData(saved), { added: 3, upgraded: 0, inProgress: 1 });
+    assert.equal(Object.keys(laptopData.history).length, 3);
+    assert.equal(laptopData.settings.sound, false, "this device's settings win");
+    assert.deepEqual(laptop.importData(saved), { added: 0, upgraded: 0, inProgress: 0 });
+    assert.throws(() => laptop.importData({ hello: 1 }), /not saved DataFables progress/);
   });
 });

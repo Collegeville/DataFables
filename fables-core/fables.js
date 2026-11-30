@@ -507,6 +507,8 @@
       getItem: (k) => (map.has(k) ? map.get(k) : null),
       setItem: (k, v) => map.set(k, String(v)),
       removeItem: (k) => map.delete(k),
+      key: (i) => [...map.keys()][i] ?? null,
+      get length() { return map.size; },
     };
   }
 
@@ -560,6 +562,47 @@
       saveState: (id, state) => write(`state:${id}`, state),
       settings: () => ({ sound: false, ...read('settings', {}) }),
       saveSettings: (s) => write('settings', s),
+      // Everything this game keeps on the device, for a player moving to another phone or browser:
+      // finished puzzles, puzzles in progress and settings (see "Your data" in Help).
+      exportData() {
+        const prefix = key('state:');
+        const states = {};
+        for (let i = 0; i < (backing.length ?? 0); i++) {
+          const k = backing.key(i);
+          if (k?.startsWith(prefix)) states[k.slice(prefix.length)] = read(k.slice(key('').length), null);
+        }
+        return { schema: read('schema', SCHEMA), records: read('records', {}), states, settings: read('settings', {}) };
+      },
+      // Adds what is missing and never replaces a solved puzzle with an unsolved one; this device's
+      // settings win. Returns how many results were added, how many became solved, and how many
+      // puzzles in progress came across.
+      importData(data) {
+        if (!data || typeof data.records !== 'object' || Array.isArray(data.records)) throw new Error('That file is not saved progress for this game.');
+        if ((data.schema ?? SCHEMA) > read('schema', SCHEMA)) throw new Error('That file is from a newer version of this game. Reload the page and try again.');
+        const all = read('records', {});
+        let added = 0;
+        let upgraded = 0;
+        for (const [id, r] of Object.entries(data.records)) {
+          if (!all[id]) {
+            all[id] = r;
+            added++;
+          } else if (!all[id].solved && r?.solved) {
+            all[id] = r;
+            upgraded++;
+          }
+        }
+        write('records', all);
+        let inProgress = 0;
+        for (const [id, s] of Object.entries(data.states ?? {})) {
+          const mine = read(`state:${id}`, null);
+          if (mine == null || (s?.answers?.length ?? 0) > (mine?.answers?.length ?? 0)) {
+            write(`state:${id}`, s);
+            if (s?.answers?.length && !all[id]) inProgress++;
+          }
+        }
+        write('settings', { ...(data.settings ?? {}), ...read('settings', {}) });
+        return { added, upgraded, inProgress };
+      },
       read,
       write,
     };
@@ -1464,6 +1507,61 @@
             h('a', { href: game.gamesUrl ?? GAMES_URL }, 'Play more Fables?'))));
     }
 
+    // "Your data" in Help: results live only on this device, so a player can download them to keep
+    // a copy or move to another phone or browser, and import the file there. A game with its own
+    // storage supplies exportData and importData on its store adapter.
+    function yourData() {
+      if (typeof store.exportData !== 'function' || typeof store.importData !== 'function') return null;
+      const status = h('p', { class: 'fables-data-status', role: 'status' });
+      const input = h('input', {
+        type: 'file', id: 'fables-import', accept: 'application/json,.json', class: 'fables-sr',
+        onchange: async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            let saved;
+            try {
+              saved = JSON.parse(await file.text());
+            } catch {
+              throw new Error('That file is not saved progress for this game.');
+            }
+            if (saved?.format === 'fables-progress' && saved.game !== game.id) throw new Error(`That file is saved progress for another game (${saved.game}).`);
+            const { added = 0, upgraded = 0, inProgress = 0 } = store.importData(saved?.format === 'fables-progress' ? saved.data : saved);
+            const parts = [
+              added && `${added} new ${added === 1 ? 'result' : 'results'}`,
+              upgraded && `${upgraded} now solved`,
+              inProgress && `${inProgress} ${inProgress === 1 ? 'puzzle' : 'puzzles'} in progress`,
+            ].filter(Boolean);
+            status.textContent = parts.length ? `Imported: ${parts.join(', ')}.` : 'Nothing new to import: this device already has everything in that file.';
+          } catch (err) {
+            status.textContent = err.message;
+          }
+        },
+      });
+      return h('section', { class: 'fables-help' },
+        h('h2', {}, 'Your data'),
+        h('p', {}, 'Your results are saved only on this device. To keep a copy, or to move to another phone or browser, download them here and import the file there. Importing adds what is missing and never replaces a solved puzzle with an unsolved one.'),
+        h('p', { class: 'fables-data-buttons' },
+          h('button', {
+            type: 'button',
+            class: 'fables-button secondary',
+            onclick: () => {
+              const saved = { format: 'fables-progress', game: game.id, exportedAt: new Date().toISOString(), data: store.exportData() };
+              const blob = new root.Blob([JSON.stringify(saved, null, 2)], { type: 'application/json' });
+              const link = h('a', { href: root.URL.createObjectURL(blob), download: `${game.id}-progress-${day}.json` });
+              doc.body.append(link);
+              link.click();
+              link.remove();
+              status.textContent = 'Downloaded.';
+            },
+          }, 'Download my results'),
+          ' ',
+          input,
+          h('label', { class: 'fables-button secondary', for: 'fables-import' }, 'Import results')),
+        status);
+    }
+
     function showHelp() {
       const settings = store.settings();
       const climb = 'they get harder from Monday to Saturday, and Sunday brings a capstone that mixes the week’s ideas.';
@@ -1480,6 +1578,7 @@
           h('h2', {}, ramp !== false ? 'How the week works' : 'Daily and Unlimited'),
           h('p', {}, week + unlimitedText + (game.archive ? ' Past days are in the Archive as practice.' : ''))),
         ...[].concat(options.help?.(ctx()) ?? []),
+        yourData(),
         h('section', { class: 'fables-help' },
           h('h2', {}, 'Settings'),
           h('p', {}, h('button', {

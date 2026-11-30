@@ -13,15 +13,21 @@ export function exportData(data, now = new Date()) {
   };
 }
 
+// A parsed export (from FablesCore's "Your data", or a file saved by DataFables before it), upgraded
+// to the current schema.
+export function parseImportData(file) {
+  if (file?.format !== MARKER || typeof file.history !== 'object') throw new Error('That file is not saved DataFables progress.');
+  return upgradeData({ history: file.history, games: file.games ?? {}, settings: file.settings ?? {} }, file.schemaVersion ?? 0);
+}
+
 export function parseImport(text) {
   let file;
   try {
     file = JSON.parse(text);
   } catch {
-    throw new Error('That file is not a DataFables stats export.');
+    throw new Error('That file is not saved DataFables progress.');
   }
-  if (file?.format !== MARKER || typeof file.history !== 'object') throw new Error('That file is not a DataFables stats export.');
-  return upgradeData({ history: file.history, games: file.games ?? {}, settings: file.settings ?? {} }, file.schemaVersion ?? 0);
+  return parseImportData(file);
 }
 
 // Merge by date. A solved day is never replaced by an unsolved one; otherwise the device's own data wins.
@@ -40,9 +46,13 @@ export function mergeData(local, incoming) {
     }
   }
   const games = { ...local.games };
+  let inProgress = 0;
   for (const [date, game] of Object.entries(incoming.games)) {
     const mine = games[date];
-    if (!mine || (game.guesses?.length ?? 0) > (mine.guesses?.length ?? 0)) games[date] = game;
+    if (!mine || (game.guesses?.length ?? 0) > (mine.guesses?.length ?? 0)) {
+      games[date] = game;
+      if (game.guesses?.length && !history[date]) inProgress++;
+    }
   }
-  return { history, games, settings: { ...incoming.settings, ...local.settings }, added, upgraded };
+  return { history, games, settings: { ...incoming.settings, ...local.settings }, added, upgraded, inProgress };
 }

@@ -103,8 +103,8 @@ describe('export and import', () => {
   });
 
   it('rejects files that are not exports', () => {
-    assert.throws(() => parseImport('not json'), /not a DataFables/);
-    assert.throws(() => parseImport('{"hello":1}'), /not a DataFables/);
+    assert.throws(() => parseImport('not json'), /not saved DataFables/);
+    assert.throws(() => parseImport('{"hello":1}'), /not saved DataFables/);
     assert.throws(() => parseImport(JSON.stringify({ format: 'datafables-stats', schemaVersion: 99, history: {} })), /newer version/);
   });
 
