@@ -360,6 +360,27 @@
     return { puzzle, repeat: !fresh.length };
   }
 
+  // Skills: how often each kind of puzzle (its concept) is solved, across every result, practice and
+  // Unlimited included. Moved from DataFables. `labels` names the concepts.
+  function skillsOf(records, labels = {}) {
+    const map = new Map();
+    for (const r of records) {
+      if (!r.concept) continue;
+      const s = map.get(r.concept) ?? { concept: r.concept, label: labels[r.concept] ?? r.concept, attempts: 0, solved: 0 };
+      s.attempts++;
+      if (r.solved) s.solved++;
+      map.set(r.concept, s);
+    }
+    const list = [...map.values()].map((s) => ({ ...s, accuracy: s.solved / s.attempts }))
+      .sort((a, b) => b.accuracy - a.accuracy || b.attempts - a.attempts);
+    return {
+      list,
+      reliable: list.filter((s) => s.attempts >= 2 && s.accuracy >= 0.75),
+      needsWork: list.filter((s) => s.accuracy < 0.5),
+      weakest: list.length ? [...list].sort((a, b) => a.accuracy - b.accuracy || b.attempts - a.attempts)[0] : null,
+    };
+  }
+
   // Unlimited runs: solves in a row, in the order played. A miss starts a new run.
   function unlimitedRuns(records) {
     const list = records.filter((r) => r.track === 'unlimited').sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')));
@@ -888,6 +909,9 @@
     const day = isValidDate(params.get('date')) ? params.get('date') : today(new Date(), game.timeZone);
     const bank = options.bank ? withRepeats(options.bank, day) : null;
     const maxAttempts = game.maxAttempts ?? 3;
+    // What kind of puzzle this is, for Skills: the game's own conceptOf, or the puzzle's (or its
+    // day's) concept.
+    const conceptOf = (p, set) => options.conceptOf?.(p, set) ?? p?.concept ?? set?.concept ?? null;
     // The Archive tab (past days as practice) is on by default, for the last 60 days; false turns it off.
     const archive = game.archive === false ? null : { days: 60, ...(game.archive ?? {}) };
     // true by default; false for no ramp; { from: 'YYYY-MM-DD' } for a ramp that starts on a Monday.
@@ -1409,6 +1433,7 @@
             onTime: track === 'daily' ? day0.date === day : undefined,
             solved: !!state.solved, attempts: state.answers.length, maxAttempts, at: new Date().toISOString(),
             ...(inSet && { set: inSet.set.id, part: partLetter(inSet.k), parts: inSet.set.parts.length }),
+            ...(conceptOf(puzzle, inSet?.set) && { concept: conceptOf(puzzle, inSet?.set) }),
             ...(options.tagRecord && options.tagRecord()),
           });
           // Redraw the a/b/c steps so the next part unlocks.
@@ -1552,6 +1577,66 @@
       ...(bank ? [...(bank.daily ?? []), ...(bank.unlimited ?? [])].flatMap((p) => [p, ...(p.parts ?? [])]).map((p) => p.maxAttempts ?? 0) : []),
       ...store.records().map((r) => r.maxAttempts ?? 0));
 
+    // Results from before records noted their concept get it from the bank.
+    function withConcepts(records) {
+      return records.map((r) => {
+        if (r.concept || !bank) return r;
+        const found = findPuzzle(bank, String(r.id).replace(/@\d+$/, ''));
+        if (!found) return r;
+        const concept = found.part != null ? conceptOf(found.puzzle.parts[found.part], found.puzzle) : conceptOf(found.puzzle);
+        return concept ? { ...r, concept } : r;
+      });
+    }
+
+    // Practice it: an unplayed puzzle of the weakest kind from the Archive, or else Unlimited's Pick
+    // mode set to that concept.
+    async function practice(concept, button) {
+      button.disabled = true;
+      button.textContent = 'Finding a puzzle…';
+      const finished = new Set(store.records().map((r) => r.id));
+      const past = archive ? [...new Set(await provider.dates())].filter((d) => dayNumber(d) < dayNumber(day)).sort((a, b) => dayNumber(b) - dayNumber(a)).slice(0, archive.days) : [];
+      for (const date of past) {
+        const p = await provider.daily(date).catch(() => null);
+        if (!p) continue;
+        const k = (p.parts ?? [p]).findIndex((q) => !finished.has(q.id) && conceptOf(q, p.parts ? p : null) === concept);
+        if (k >= 0) {
+          root.location.href = `?archive=${date}${p.parts ? `&t=${partLetter(k)}` : ''}`;
+          return;
+        }
+      }
+      if ((provider.concepts?.() ?? []).includes(concept)) {
+        store.saveState(MODE_KEY, 'pick');
+        unlimitedFilter = { concept, level: null, mode: 'next' };
+        current = null;
+        store.saveState(CURRENT_KEY, null);
+        root.location.hash = '#unlimited';
+        return;
+      }
+      button.textContent = 'No unplayed puzzle of that kind yet';
+    }
+
+    function skillsSection(records) {
+      const skills = skillsOf(withConcepts(records), game.conceptLabels);
+      if (skills.list.length < 2) return null;
+      const names = (list) => list.map((s) => s.label).join(', ');
+      const pct = (s) => Math.round(100 * s.accuracy);
+      return h('section', { class: 'fables-skills' },
+        h('h2', {}, 'Skills'),
+        h('p', { class: 'fables-notice' }, 'How often you solve each kind of puzzle, practice and Unlimited included.'),
+        skills.reliable.length > 0 && h('p', {}, h('strong', {}, 'Reliable: '), names(skills.reliable)),
+        skills.needsWork.length > 0 && h('p', {}, h('strong', {}, 'Needs work: '), names(skills.needsWork)),
+        h('table', {},
+          h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Kind'), h('th', { scope: 'col' }, 'Solved'), h('th', { scope: 'col' }, h('span', { class: 'fables-sr' }, 'Share solved')))),
+          h('tbody', {}, skills.list.map((s) => h('tr', {},
+            h('th', { scope: 'row' }, s.label),
+            h('td', { class: 'fables-num' }, `${s.solved}/${s.attempts}`),
+            h('td', { class: 'fables-bar-cell' }, h('span', { class: 'fables-bar-track', role: 'img', 'aria-label': `${pct(s)}% solved` },
+              pct(s) > 0 && h('span', { class: 'fables-bar-fill', style: `width:${pct(s)}%` }))))))),
+        skills.weakest && skills.weakest.accuracy < 1 && h('p', { class: 'fables-practice-it' },
+          h('span', { class: 'fables-notice' }, `Weakest so far: ${skills.weakest.label}. `),
+          h('button', { type: 'button', class: 'fables-button secondary', onclick: (e) => practice(skills.weakest.concept, e.currentTarget) }, 'Practice it')));
+    }
+
     function showStats() {
       const records = store.records();
       const daily = trackStats(records, 'daily');
@@ -1578,6 +1663,7 @@
         h('p', { class: 'fables-notice' }, 'Unlimited puzzles have their own numbers and never change your daily streak.'),
         h('div', { class: 'fables-tiles' }, tile(runs.current, 'Current run'), tile(runs.best, 'Best run'), tile(unlimited.played, 'Played'), tile(`${unlimited.winRate}%`, 'Solved')),
         dist(unlimited),
+        skillsSection(records),
         ...[].concat(options.stats?.(ctx()) ?? []),
         h('p', { class: 'fables-notice' }, 'Your progress is saved on this device only. Nothing is sent anywhere.'),
       ].filter(Boolean));
@@ -1862,7 +1948,7 @@
     // browser helper for games' hooks
     el: (...args) => h(...args),
     // progress
-    createStore, memoryStorage, reminderIcs, streakDays, currentStreak, maxStreak, trackStats,
+    createStore, memoryStorage, reminderIcs, skillsOf, streakDays, currentStreak, maxStreak, trackStats,
     // sharing
     MARKS, shareParts, shareText, shareUrl, feedbackLink, drawShareCard,
     // results screen

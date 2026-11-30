@@ -76,11 +76,17 @@ describe('the store adapter reads existing saved data faithfully', () => {
   it('maps IDs, parts and practice the way the core expects', () => {
     const r = toCoreRecord(history[recordKey('2026-11-15', 'audit')]);
     assert.deepEqual(r, { id: 'df-d-0004b', serial: 4, track: 'daily', date: '2026-11-15', onTime: true, at: '2026-11-15T12:00:00',
-      solved: false, attempts: 2, maxAttempts: 2, category: 'audit', set: 'df-d-0004', part: 'b', parts: 3 });
+      solved: false, attempts: 2, maxAttempts: 2, category: 'audit', concept: 'audit', set: 'df-d-0004', part: 'b', parts: 3 });
     assert.equal(toCoreRecord(history[recordKey('2026-11-14', 'find')]).onTime, false);
     // Results from the retired Unlimited pool keep counting, under IDs the new puzzles never use.
     assert.equal(toCoreRecord(history['U-7']).id, 'df-u1-7');
     assert.equal(toCoreRecord({ ...history['U-7'], edition: 2 }).id, 'df-u-7');
+  });
+
+  it('gives each result its kind, for FablesCore\'s Skills', () => {
+    const skills = Fables.skillsOf(core);
+    assert.deepEqual(skills.list.map((s) => s.concept).sort(), ['audit', 'clean', 'duplicate_row', 'rule']);
+    assert.equal(skills.list.find((s) => s.concept === 'duplicate_row').attempts, core.filter((r) => r.category === 'duplicate_row').length);
   });
 
   it('drops an old single-table record once that day\'s set has been played', () => {
@@ -100,7 +106,7 @@ describe('the store adapter writes records the way DataFables always has', () =>
     assert.equal(key, '2026-11-23/audit');
     assert.deepEqual(record, { date: '2026-11-23', number: 12, slot: 'audit', mode: 'audit', category: 'audit', solved: true, guesses: 1, max: 2, difficulty: part.meta.difficulty, scored: true });
     // ...and reads back as the same core record.
-    assert.deepEqual(toCoreRecord({ ...record, playedAt: entry.at }), { ...entry, category: 'audit', part: 'b', set: 'df-d-0012', parts: 3 });
+    assert.deepEqual(toCoreRecord({ ...record, playedAt: entry.at }), { ...entry, category: 'audit', concept: 'audit', part: 'b', set: 'df-d-0012', parts: 3 });
   });
 
   it('a finished Unlimited puzzle becomes a U2-n record, apart from the retired pool\'s U-n', () => {

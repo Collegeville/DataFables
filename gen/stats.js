@@ -85,30 +85,6 @@ export function summary(all, today) {
   };
 }
 
-// Skill tracking uses every game, practice included.
-export function byCategory(records) {
-  const map = new Map();
-  for (const r of records) {
-    const c = map.get(r.category) ?? { category: r.category, attempts: 0, solved: 0, firstTry: 0 };
-    c.attempts++;
-    if (r.solved) c.solved++;
-    if (r.solved && r.guesses === 1) c.firstTry++;
-    map.set(r.category, c);
-  }
-  return [...map.values()]
-    .map((c) => ({ ...c, accuracy: c.solved / c.attempts, label: CATEGORY_LABELS[c.category] ?? c.category }))
-    .sort((a, b) => b.accuracy - a.accuracy || b.attempts - a.attempts);
-}
-
-export function strengths(records) {
-  const cats = byCategory(records);
-  return {
-    reliable: cats.filter((c) => c.attempts >= 2 && c.accuracy >= 0.75),
-    needsWork: cats.filter((c) => c.accuracy < 0.5),
-    weakest: cats.length ? [...cats].sort((a, b) => a.accuracy - b.accuracy || b.attempts - a.attempts)[0] : null,
-  };
-}
-
 export function weekly(all, today) {
   const records = currentRecords(all);
   const from = dayNumber(today) - 6;
@@ -119,7 +95,6 @@ export function weekly(all, today) {
     solved: scored.filter((r) => r.solved).length,
     practice: week.length - scored.length,
     setsCompleted: setsCompleted(week),
-    ...strengths(week),
   };
 }
 

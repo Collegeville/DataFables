@@ -347,6 +347,16 @@ body.fables {
 }
 .fables-button.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
 .fables-button:disabled { opacity: 0.5; cursor: default; }
+/* Stats: Skills. Set in full here, so a game's own table styles never reach it. */
+.fables-skills table { width: 100%; border-collapse: collapse; border-spacing: 0; font: inherit; font-size: 0.9rem; margin: 6px 0 10px; }
+.fables-skills th, .fables-skills td { padding: 6px 4px; text-align: left; white-space: normal; font: inherit; color: inherit; background: none; border-bottom: 1px solid var(--line); }
+.fables-skills thead th { color: var(--muted); font-weight: 600; }
+.fables-skills tbody th { font-weight: 400; }
+.fables-skills tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+.fables-skills .fables-num { white-space: nowrap; color: var(--muted); }
+.fables-skills .fables-bar-cell { width: 35%; }
+.fables-bar-track { display: block; height: 10px; }
+.fables-bar-fill { display: block; height: 100%; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
 /* Unlimited: Run or Pick. */
 .fables-modes { display: flex; gap: 16px; margin-bottom: 8px; font-weight: 600; }
 .fables-modes label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }

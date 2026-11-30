@@ -1,10 +1,10 @@
 // DataFables' own sections, given to FablesCore through its hooks: the first-visit cards, the
 // extra Help sections (rules, difficulty log) and the extra Stats
-// sections (days played, this week, skills, practice your weakest).
-import { CATEGORY_LABELS, byCategory, strengths, summary, weekly } from '../gen/stats.js';
-import { SLOT_LETTERS, recordKey } from '../gen/sets.js';
+// sections (days played, this week). Skills come from FablesCore.
+import { summary, weekly } from '../gen/stats.js';
+
 import {
-  clearCalibration, loadCalibration, loadGame, loadHistory, loadSettings, saveSettings,
+  clearCalibration, loadCalibration, loadHistory, loadSettings, saveSettings,
 } from './store.js';
 import { h, locationMark, typeMark } from './render.js';
 
@@ -16,7 +16,6 @@ export function download(filename, text, type) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
-
 
 // How a find table works; both Today (table a) and Unlimited use it.
 function findRules() {
@@ -111,41 +110,11 @@ export function helpSections({ today, rerender }) {
 
 // ---------- Stats
 
-const bar = (fraction, label) => {
-  const pct = Math.max(0, Math.min(1, fraction)) * 100;
-  return h('span', { class: 'bar-track', title: label, role: 'img', 'aria-label': label },
-    pct > 0 && h('span', { class: 'bar-fill', style: `width: ${pct}%` }));
-};
-
-// Finds an unplayed archive table of the player's weakest kind and opens it as practice.
-// `bank` is the game's puzzle bank, whose parts carry their `meta` (see game.js).
-function practiceWeakSpot(category, button, { bank, today }) {
-  button.disabled = true;
-  button.textContent = 'Finding a puzzle…';
-  const history = loadHistory();
-  const days = bank.daily.filter((day) => !day.of && day.date < today).reverse().slice(0, 60);
-  for (const day of days) {
-    const d = day.date;
-    for (const part of day.parts ?? [day]) {
-      const key = recordKey(d, part.slot);
-      if (history[key] || loadGame(key)?.guesses?.length) continue;
-      if (part.meta.category === category) {
-        location.href = `./?archive=${d}${part.slot ? `&t=${SLOT_LETTERS[part.slot]}` : ''}`;
-        return;
-      }
-    }
-  }
-  button.textContent = 'No unplayed puzzle of that kind in the archive yet';
-}
-
-export function statsSections({ today, bank }) {
+export function statsSections({ today }) {
   const records = Object.values(loadHistory());
   if (!records.length) return [];
   const s = summary(records, today);
   const week = weekly(records, today);
-  const skills = byCategory(records);
-  const { reliable, needsWork, weakest } = strengths(records);
-  const names = (list) => list.map((c) => c.label).join(', ');
   return [
     h('h2', {}, 'Daily sets'),
     h('div', { class: 'fables-tiles' },
@@ -155,17 +124,5 @@ export function statsSections({ today, bank }) {
     h('h2', {}, 'This week'),
     h('p', {}, `${week.setsCompleted} of 7 daily sets completed. `,
       `${week.solved} of ${week.played} tables solved${week.practice ? `, plus ${week.practice} practice` : ''}.`),
-    h('h2', {}, 'Skills'),
-    reliable.length > 0 && h('p', {}, h('strong', {}, 'Catches reliably: '), names(reliable)),
-    needsWork.length > 0 && h('p', {}, h('strong', {}, 'Needs work: '), names(needsWork)),
-    h('table', { class: 'skills' },
-      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Kind'), h('th', { scope: 'col' }, 'Solved'), h('th', { scope: 'col' }, h('span', { class: 'visually-hidden' }, 'Share solved')))),
-      h('tbody', {}, skills.map((c) => h('tr', {},
-        h('th', { scope: 'row' }, c.label),
-        h('td', { class: 'num' }, `${c.solved}/${c.attempts}`),
-        h('td', { class: 'bar-cell' }, bar(c.accuracy, `${Math.round(c.accuracy * 100)}% solved`)))))),
-    weakest && weakest.accuracy < 1 && h('p', { class: 'actions' },
-      h('span', { class: 'hint' }, `Weakest so far: ${CATEGORY_LABELS[weakest.category] ?? weakest.category}`),
-      h('button', { type: 'button', class: 'fables-button secondary', onclick: (e) => practiceWeakSpot(weakest.category, e.currentTarget, { bank, today }) }, 'Practice it')),
   ].filter(Boolean);
 }

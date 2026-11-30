@@ -27,7 +27,7 @@ const withPlay = (key, play) => (play ? `${key}@${play}` : key);
 
 // One DataFables history record, as the core sees it.
 export function toCoreRecord(r) {
-  const common = { solved: !!r.solved, attempts: r.guesses, maxAttempts: r.max, category: r.category };
+  const common = { solved: !!r.solved, attempts: r.guesses, maxAttempts: r.max, category: r.category, ...(r.category && { concept: r.category }) };
   if (isUnlimitedRecord(r)) {
     const id = r.edition === UNLIMITED_EDITION ? unlimitedId(r.number) : retiredUnlimitedId(r.number);
     return { id, serial: r.number, track: 'unlimited', date: r.date, at: r.playedAt, ...common };

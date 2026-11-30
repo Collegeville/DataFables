@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  currentRecords, byCategory, currentStreak, maxStreak, strengths, summary, weekly,
+  currentRecords, currentStreak, maxStreak, summary, weekly,
 } from '../gen/stats.js';
 
 const rec = (date, solved, extra = {}) => ({
@@ -46,27 +46,13 @@ describe('summary', () => {
   });
 });
 
-describe('skills', () => {
+describe('this week', () => {
   const records = [
     rec('2026-11-01', true, { category: 'duplicate_row', guesses: 1 }),
     rec('2026-11-02', true, { category: 'duplicate_row' }),
     rec('2026-11-03', false, { category: 'format_inconsistency' }),
     rec('2026-11-04', true, { category: 'clean', scored: false }),
   ];
-
-  it('reports per-category accuracy, including practice', () => {
-    const cats = byCategory(records);
-    const dup = cats.find((c) => c.category === 'duplicate_row');
-    assert.deepEqual([dup.attempts, dup.solved, dup.firstTry], [2, 2, 1]);
-    assert.ok(cats.find((c) => c.category === 'clean'));
-  });
-
-  it('separates reliable types from those needing work', () => {
-    const s = strengths(records);
-    assert.deepEqual(s.reliable.map((c) => c.category), ['duplicate_row']);
-    assert.deepEqual(s.needsWork.map((c) => c.category), ['format_inconsistency']);
-    assert.equal(s.weakest.category, 'format_inconsistency');
-  });
 
   it('limits the weekly view to the last seven days', () => {
     const w = weekly(records, '2026-11-08');

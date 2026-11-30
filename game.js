@@ -6,7 +6,7 @@ import { metaOf, unlimitedGenerator, unlimitedPuzzle } from './gen/bank.js';
 import { localToday } from './gen/dates.js';
 import { grade } from './gen/grade.js';
 import { currentId } from './gen/ids.js';
-import { puzzleTag } from './gen/stats.js';
+import { CATEGORY_LABELS, puzzleTag } from './gen/stats.js';
 import * as store from './game/store.js';
 import { createAdapter, markFor } from './game/records.js';
 import { h, renderPuzzle, verdictFor } from './game/render.js';
@@ -121,7 +121,7 @@ const game = Fables.start({
     weeklyRamp: { from: bank?.rampFrom ?? '2026-11-30' },
     unlimitedLevels: 'run',
     runLevels: { levels: 5, perLevel: 3 },
-    conceptLabels: { find: 'Find' },
+    conceptLabels: { find: 'Find', ...CATEGORY_LABELS }, // Skills (FablesCore) groups results by these
     about: `
       <h2>Why these puzzles</h2>
       <p>DataFables is a daily puzzle about data quality. Each day brings three small tables: find what is wrong with one, or decide that nothing is; judge a cleaning job someone else did; then pick the rule that would have caught the problem.</p>
@@ -148,6 +148,8 @@ const game = Fables.start({
   },
   intro: intro(),
   resultNote: (puzzle) => [h('p', { class: 'df-verdict' }, verdictFor(puzzle)), h('p', { class: 'purpose' }, PURPOSE)],
-  stats: () => statsSections({ today, bank }),
+  // Skills group tables by kind: the defect type of a find table, or audit or rule.
+  conceptOf: (puzzle) => puzzle.meta?.category ?? null,
+  stats: () => statsSections({ today }),
   help: () => helpSections({ today, rerender: () => game.rerender() }),
 });
