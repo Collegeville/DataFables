@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  const VERSION = '0.11.1';
+  const VERSION = '0.12.0';
 
   // ---------------------------------------------------------------- dates
   // Dates are ISO strings (YYYY-MM-DD). Arithmetic is done in UTC day numbers so results never
@@ -790,11 +790,28 @@
   }
 
   // Fills {id}, {serial} and {track} in a game's feedback address, for "Report a problem" links.
-  function feedbackLink(template, puzzle, track) {
+  // The problem-report link: a new issue in the game's own repo. The template may use {id}, {serial}
+  // and {track}; the issue is prefilled with what's needed to find the exact puzzle (the game and its
+  // version, the puzzle's permanent ID, number and version) unless the template sets its own body.
+  function feedbackLink(template, puzzle, track, { game = '', version = '', puzzleVersion = 1 } = {}) {
     if (!template) return '';
-    const fill = { id: puzzle.id, serial: track === 'unlimited' ? `U-${puzzle.serial}` : `#${puzzle.serial}`, track };
-    return template.replace(/\{(id|serial|track)\}/g, (_, k) => encodeURIComponent(fill[k]));
+    const number = track === 'unlimited' ? `U-${puzzle.serial}` : `#${puzzle.serial}`;
+    const fill = { id: puzzle.id, serial: number, track };
+    const url = template.replace(/\{(id|serial|track)\}/g, (_, k) => encodeURIComponent(fill[k]));
+    if (/[?&]body=/.test(url)) return url;
+    const body = [
+      `Game: ${game}${version ? ` (version ${version})` : ''}`,
+      `Puzzle: ${puzzle.id} (${number}${track === 'unlimited' ? ', Unlimited' : ''}), version ${puzzleVersion}`,
+      '',
+      'What looks wrong?',
+      '',
+    ].join('\n');
+    return `${url}${url.includes('?') ? '&' : '?'}body=${encodeURIComponent(body)}`;
   }
+
+  // Settings every game must give, so no game quietly differs from the family.
+  const REQUIRED_SETTINGS = ['id', 'name', 'url', 'feedbackUrl'];
+  const missingSettings = (game) => REQUIRED_SETTINGS.filter((k) => typeof game?.[k] !== 'string' || !game[k].trim());
 
   // Default marks: one square per attempt, in a single row.
   const defaultRows = (marks) => [marks];
@@ -926,6 +943,12 @@
     const shell = mountShell(game);
     const provider = options.provider ?? bankProvider(bank ?? {}, options.unlimitedGenerator);
     const ctx = () => ({ store, records: store.records(), day, el: h });
+    const missing = missingSettings(game);
+    if (missing.length) {
+      console.error(`FablesCore: this game's settings are missing ${missing.join(', ')}`);
+      shell.main.replaceChildren(h('p', { class: 'fables-notice' }, `This game can't start: its settings are missing ${missing.join(', ')}. Details are in the browser console.`));
+      return { store, errors: missing.map((k) => `missing setting: ${k}`) };
+    }
 
     const refuse = (errors) => {
       console.error('FablesCore: puzzle problems', errors);
@@ -1058,10 +1081,14 @@
       `Practice: ${shortDate(puzzle.date)} is from the archive, so it doesn't change your streak. `,
       h('a', { href: shell.tabs.querySelector('[data-view="today"]').href }, 'Back to today'));
 
+    // A quiet line under every finished puzzle and on the results screen. A repeat reports the
+    // original puzzle's ID; a multi-part day reports the part.
     const reportLink = (puzzle, track, set) => {
       const target = set ? { id: puzzle.of ?? puzzle.id, serial: `${set.serial}${partLetter(set.parts.indexOf(puzzle))}` } : { id: puzzle.of ?? puzzle.id, serial: puzzle.serial };
-      const href = feedbackLink(game.feedbackUrl, target, track);
-      return href && h('a', { class: 'fables-report', href, target: '_blank', rel: 'noopener' }, `Report a problem with ${target.id}`);
+      const href = feedbackLink(game.feedbackUrl, target, track, { game: game.name, version: game.version, puzzleVersion: puzzle.puzzleVersion ?? set?.puzzleVersion ?? 1 });
+      return href && h('p', { class: 'fables-report' },
+        h('a', { href, target: '_blank', rel: 'noopener' }, 'Spotted a problem with this puzzle? Tell us.'),
+        ' Reporting uses a free GitHub account.');
     };
 
     const partName = (part, k) => `Part ${partLetter(k)}${part.label ? `, ${part.label}` : ''}`;
@@ -1119,8 +1146,8 @@
         h('p', { class: 'fables-after' },
           track === 'unlimited' && h('button', { type: 'button', class: 'fables-button', onclick: nextUnlimited }, 'Next puzzle'),
           h('a', { class: `fables-button${track === 'unlimited' ? ' secondary' : ''} fables-more`, href: game.gamesUrl ?? GAMES_URL }, 'Play more Fables?'),
-          track === 'daily' && h('a', { href: '#unlimited' }, 'Play more in Unlimited'),
-          reportLink(last, track, set)),
+          track === 'daily' && h('a', { href: '#unlimited' }, 'Play more in Unlimited')),
+        reportLink(last, track, set),
       ].filter(Boolean));
       const tag = `${track === 'unlimited' ? `U-${puzzle.serial}` : `#${puzzle.serial}`} v${puzzle.puzzleVersion ?? 1}${track === 'unlimited' ? '' : ` · ${shortDate(puzzle.date)}`}`;
       shell.main.replaceChildren(...[
@@ -1504,8 +1531,8 @@
           }, `Next: part ${partLetter(nextPart)}${inSet.set.parts[nextPart].label ? `, ${inSet.set.parts[nextPart].label}` : ''} →`)),
           h('p', { class: 'fables-after' },
             over && h('a', { class: 'fables-button', href: resultHash(day0) }, 'See your results'),
-            over && track === 'unlimited' && h('button', { type: 'button', class: 'fables-button secondary', onclick: nextUnlimited }, 'Next puzzle'),
-            reportLink(puzzle, track, inSet?.set)),
+            over && track === 'unlimited' && h('button', { type: 'button', class: 'fables-button secondary', onclick: nextUnlimited }, 'Next puzzle')),
+          reportLink(puzzle, track, inSet?.set),
         ].filter(Boolean));
         if (fresh) {
           shell.say(`${verdict}${puzzle.moral ? ` Moral: ${puzzle.moral}` : ''}`);
@@ -2020,7 +2047,7 @@
     // progress
     createStore, memoryStorage, reminderIcs, skillsOf, streakDays, currentStreak, maxStreak, trackStats,
     // sharing
-    MARKS, shareParts, shareText, shareUrl, feedbackLink, drawShareCard,
+    MARKS, shareParts, shareText, shareUrl, feedbackLink, missingSettings, drawShareCard,
     // results screen
     MESSAGES, outcomeOf, resultMessage,
     // browser
