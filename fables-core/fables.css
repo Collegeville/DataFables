@@ -86,8 +86,12 @@ body.fables {
 .fables-tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
 /* Six tabs (with Archive and About) still fit one line on a phone. */
 @media (max-width: 420px) {
-  .fables-tabs { gap: 0; padding: 6px 8px 0; }
-  .fables-tabs a { padding: 8px 7px; }
+  .fables-tabs { gap: 0; padding: 6px 6px 0; }
+  .fables-tabs a { padding: 8px 5px; font-size: 0.86rem; }
+}
+@media (max-width: 340px) {
+  .fables-tabs { padding: 6px 2px 0; }
+  .fables-tabs a { padding: 8px 3px; font-size: 0.8rem; }
 }
 .fables-about ol li { margin-bottom: 6px; }
 
@@ -113,7 +117,7 @@ body.fables {
   white-space: nowrap;
 }
 
-.fables-notice { color: var(--muted); font-size: 0.92rem; }
+.fables-notice, .fables-intro-note { color: var(--muted); font-size: 0.92rem; }
 
 /* Puzzle header ------------------------------------------------------------ */
 

@@ -1141,7 +1141,7 @@
     // (`intro: { today, unlimited }`); otherwise Today's card is the game's "How to play" help.
     // `intro: false` turns them off.
     function intro(tab) {
-      const fallback = tab === 'today' && game.help ? `${game.help}<p class="fables-notice">This is always under Help.</p>` : null;
+      const fallback = tab === 'today' && game.help ? `${game.help}<p class="fables-intro-note">This is always under Help.</p>` : null;
       const content = options.intro === false ? null : options.intro ? options.intro[tab] : fallback;
       if (!content || store.loadState(`__intro:${tab}`)) return null;
       const card = h('section', { class: 'fables-intro', 'aria-label': 'How to play' },
@@ -1234,7 +1234,9 @@
     // The level a run has earned: every `perLevel` solves in a row climbs one step through the game's
     // levels, in order; a miss starts again at the first.
     function runLevel() {
-      const levels = [...(provider.levels?.() ?? [])].sort((a, b) => a - b);
+      // The game's levels in order; a provider that doesn't list them counts 1 to runLevels.levels.
+      const listed = [...(provider.levels?.() ?? [])].sort((a, b) => a - b);
+      const levels = listed.length ? listed : Array.from({ length: game.runLevels?.levels ?? 5 }, (_, i) => i + 1);
       const steps = Math.min(game.runLevels?.levels ?? levels.length, levels.length) || 1;
       const run = unlimitedRuns(store.records());
       const step = levelForRun(run.current, { levels: steps, perLevel: game.runLevels?.perLevel ?? 3 });
