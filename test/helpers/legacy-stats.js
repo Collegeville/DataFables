@@ -1,17 +1,17 @@
+'use strict';
 // How DataFables counted streaks and totals from its own saved records before it moved to
 // FablesCore's storage, kept so the tests can check that the move changes none of them.
-import { addDays, dayNumber } from '../../gen/dates.js';
-import { SET_SLOTS } from '../../gen/sets.js';
-import { currentRecords } from '../../game/legacy.js';
+const { addDays, dayNumber } = require('../../gen/dates.js');
+const { SET_SLOTS } = require('../../gen/sets.js');
+const { currentRecords } = require('../../game/legacy.js');
 
-export { currentRecords };
 
 // A record was written once per finished table:
 // { date, mode, category, solved, guesses, max, difficulty, scored, slot?, number? }
 
 // Days that keep a streak going. A daily set counts once all three tables were played that day,
 // solved or not. A single-table day (no slot) counts exactly as it always did: solved that day.
-export function streakDays(records) {
+function streakDays(records) {
   const slotsByDate = new Map();
   const days = new Set();
   for (const r of records) {
@@ -28,11 +28,11 @@ export function streakDays(records) {
   return days;
 }
 
-export const setsCompleted = (records) => [...streakDays(records)]
+const setsCompleted = (records) => [...streakDays(records)]
   .filter((date) => records.some((r) => r.date === date && r.slot)).length;
 
 // Today still counts as pending, so an unfinished today does not break the streak.
-export function currentStreak(records, today) {
+function currentStreak(records, today) {
   const counted = streakDays(records);
   let day = counted.has(today) ? today : addDays(today, -1);
   let streak = 0;
@@ -43,7 +43,7 @@ export function currentStreak(records, today) {
   return streak;
 }
 
-export function maxStreak(records) {
+function maxStreak(records) {
   const days = [...streakDays(records)].map(dayNumber).sort((a, b) => a - b);
   let best = 0;
   let run = 0;
@@ -54,7 +54,7 @@ export function maxStreak(records) {
   return best;
 }
 
-export function summary(all, today) {
+function summary(all, today) {
   const records = currentRecords(all);
   const scored = records.filter((r) => r.scored);
   const solved = scored.filter((r) => r.solved);
@@ -71,7 +71,7 @@ export function summary(all, today) {
   };
 }
 
-export function weekly(all, today) {
+function weekly(all, today) {
   const records = currentRecords(all);
   const from = dayNumber(today) - 6;
   const week = records.filter((r) => dayNumber(r.date) >= from && dayNumber(r.date) <= dayNumber(today));
@@ -86,7 +86,7 @@ export function weekly(all, today) {
 
 
 // Unlimited runs: solves in a row, in the order played.
-export function runs(records) {
+function runs(records) {
   const list = records.filter((r) => r.series === 'unlimited').sort((a, b) => (a.playedAt ?? '').localeCompare(b.playedAt ?? ''));
   let best = 0;
   let current = 0;
@@ -96,3 +96,5 @@ export function runs(records) {
   }
   return { current, best, played: list.length, solved: list.filter((r) => r.solved).length };
 }
+
+module.exports = { streakDays, setsCompleted, currentStreak, maxStreak, summary, weekly, runs, currentRecords };

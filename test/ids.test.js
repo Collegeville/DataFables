@@ -1,8 +1,9 @@
+'use strict';
 // Permanent puzzle IDs, in the form every Fables game uses, unique across daily tables and Unlimited.
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { currentId, dayId, retiredUnlimitedId, tableId, unlimitedId, unlimitedSerial, withIds } from '../gen/ids.js';
-import { loadBank } from '../tools/build-bank.js';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { currentId, dayId, retiredUnlimitedId, tableId, unlimitedId, unlimitedSerial, withIds } = require('../gen/ids.js');
+const { loadBank } = require('../tools/build-bank.js');
 
 describe('puzzle IDs', () => {
   it('read like every Fables game\'s', () => {

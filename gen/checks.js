@@ -1,10 +1,13 @@
 // Quality gate for generated tables, run by the build (and tests) on everything published.
 // A table passes only if the game's own validation rules agree with its answer key.
-import { isValidIsoDate } from './dates.js';
-import { detectAll } from './detectors.js';
-import { REFERENCE_YEAR, domainOf } from './domains.js';
-import { overStrictRules } from './ruleday.js';
-import { applyRule, overlaps, rulePool, ruleText } from './rules.js';
+(function (DataFables) {
+  'use strict';
+
+const { isValidIsoDate } = DataFables;
+const { detectAll } = DataFables;
+const { REFERENCE_YEAR, domainOf } = DataFables;
+const { overStrictRules } = DataFables;
+const { applyRule, overlaps, rulePool, ruleText } = DataFables;
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
   'August', 'September', 'October', 'November', 'December'];
@@ -36,7 +39,7 @@ function convention(rows, c) {
 }
 
 // Rules on one cleaning decision from first principles, without the answer key.
-export function judge(domain, rows, d) {
+function judge(domain, rows, d) {
   if (d.action === 'drop') {
     if (d.ref !== undefined) return JSON.stringify(rows[d.row]) === JSON.stringify(rows[d.ref]) ? 'good' : 'bad';
     const rowHasProblem = detectAll(domain, rows).some((f) => f.targets.some((t) => t.row === d.row));
@@ -68,7 +71,7 @@ export function judge(domain, rows, d) {
   return 'undecidable';
 }
 
-export function applyDecisions(rows, decisions, override = {}) {
+function applyDecisions(rows, decisions, override = {}) {
   const out = rows.map((r) => r.slice());
   const dropped = new Set();
   for (const d of decisions) {
@@ -124,7 +127,7 @@ function checkRule(table, answer) {
 }
 
 // Errors mean the answer key and the game's own rules disagree. Any error fails the build.
-export function checkTable(table) {
+function checkTable(table) {
   const { answer } = table;
   if (!answer || typeof answer !== 'object') return ['the table has no answer'];
   if (table.mode === 'audit') return checkAudit(table, answer);
@@ -133,7 +136,7 @@ export function checkTable(table) {
 }
 
 // Things a careful player could defensibly flag even though they are not the intended defect.
-export function nearDefects(table) {
+function nearDefects(table) {
   const { columns, rows } = table;
   const issues = [];
   columns.forEach((name, c) => {
@@ -195,3 +198,8 @@ export function nearDefects(table) {
   }
   return issues;
 }
+
+Object.assign(DataFables, { judge, applyDecisions, checkTable, nearDefects });
+})(typeof module === 'object' && module.exports
+  ? (require('./dates.js'), require('./detectors.js'), require('./domains.js'), require('./ruleday.js'), require('./rules.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

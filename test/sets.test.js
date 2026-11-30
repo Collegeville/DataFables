@@ -1,20 +1,21 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { addDays, dayNumber, fromDayNumber } from '../gen/dates.js';
-import { DEFECT_TYPES } from '../gen/defect-types.js';
-import { detectAll } from '../gen/detectors.js';
-import { domainOf } from '../gen/domains.js';
-import { generateDay, generateSet } from '../gen/puzzle.js';
-import { config, puzzleNumber } from './helpers/days.js';
-import { QUIET_RULE_MORALS } from '../gen/phrasing.js';
-import { applyRule, overlaps, ruleText } from '../gen/rules.js';
-import { SET_CYCLE_DAYS, planSetForDate } from '../gen/schedule.js';
-import {
+'use strict';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { addDays, dayNumber, fromDayNumber } = require('../gen/dates.js');
+const { DEFECT_TYPES } = require('../gen/defect-types.js');
+const { detectAll } = require('../gen/detectors.js');
+const { domainOf } = require('../gen/domains.js');
+const { generateDay, generateSet } = require('../gen/puzzle.js');
+const { config, puzzleNumber } = require('./helpers/days.js');
+const { QUIET_RULE_MORALS } = require('../gen/phrasing.js');
+const { applyRule, overlaps, ruleText } = require('../gen/rules.js');
+const { SET_CYCLE_DAYS, planSetForDate } = require('../gen/schedule.js');
+const {
   SET_SLOTS, recordKey,
-} from '../gen/sets.js';
-import {
+} = require('../gen/sets.js');
+const {
   currentStreak, maxStreak, setsCompleted, summary, weekly,
-} from './helpers/legacy-stats.js';
+} = require('./helpers/legacy-stats.js');
 
 
 const setDates = Array.from({ length: 120 }, (_, i) => addDays(config.dailySetFrom, i));
@@ -78,8 +79,8 @@ describe('clean rule tables', () => {
   it('exist in the sample', () => assert.ok(cleanDays.length >= 10, `${cleanDays.length}`));
 
   it('have exactly one rule that stays quiet on the clean table', async () => {
-    const { buildRuleDay } = await import('../gen/ruleday.js');
-    const { createRng } = await import('../gen/rng.js');
+    const { buildRuleDay } = require('../gen/ruleday.js');
+    const { createRng } = require('../gen/rng.js');
     for (const [i, set] of cleanDays.entries()) {
       const find = set.tables[0];
       const built = buildRuleDay({ rng: createRng(`clean-rule:${i}`), previous: find });
@@ -95,8 +96,8 @@ describe('clean rule tables', () => {
 
 describe('defect rule tables in a set', () => {
   it('have exactly one rule that catches the find defect', async () => {
-    const { buildRuleDay } = await import('../gen/ruleday.js');
-    const { createRng } = await import('../gen/rng.js');
+    const { buildRuleDay } = require('../gen/ruleday.js');
+    const { createRng } = require('../gen/rng.js');
     for (const [i, d] of setDates.entries()) {
       const find = generateSet(d, { config }).tables[0];
       const prev = find.answer;

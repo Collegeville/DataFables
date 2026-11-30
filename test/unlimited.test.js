@@ -1,10 +1,11 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { detectAll } from '../gen/detectors.js';
-import { domainOf } from '../gen/domains.js';
-import { UNLIMITED_TIERS, makeUnlimited } from '../gen/puzzle.js';
-import { config } from './helpers/days.js';
-import { currentStreak, runs, summary } from './helpers/legacy-stats.js';
+'use strict';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { detectAll } = require('../gen/detectors.js');
+const { domainOf } = require('../gen/domains.js');
+const { UNLIMITED_TIERS, makeUnlimited } = require('../gen/puzzle.js');
+const { config } = require('./helpers/days.js');
+const { currentStreak, runs, summary } = require('./helpers/legacy-stats.js');
 
 const POOL = 500;
 

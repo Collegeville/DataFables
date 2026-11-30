@@ -1,9 +1,12 @@
-import { addDays } from './dates.js';
-import { randomDate, uniqueNames } from './domain-tools.js';
-import { PACK_DOMAINS } from './packs.js';
+(function (DataFables) {
+  'use strict';
+
+const { addDays } = DataFables;
+const { randomDate, uniqueNames } = DataFables;
+const { PACK_DOMAINS } = DataFables;
 
 // The year the tables are read in; used to keep ages and hire dates consistent.
-export const REFERENCE_YEAR = 2026;
+const REFERENCE_YEAR = 2026;
 
 function hireDateFor(rng, age) {
   const earliest = Math.max(2012, REFERENCE_YEAR - age + 18);
@@ -170,17 +173,22 @@ const readings = {
 };
 
 // The first three make up the general pack; everything published before domain packs uses only them.
-export const GENERAL = { employees, orders, readings };
-export const DOMAINS = { ...GENERAL, ...PACK_DOMAINS };
+const GENERAL = { employees, orders, readings };
+const DOMAINS = { ...GENERAL, ...PACK_DOMAINS };
 
 // A domain restricted to the columns a table actually has (tables can drop `droppable` columns).
-export function projectDomain(domain, columnNames) {
+function projectDomain(domain, columnNames) {
   if (columnNames.length === domain.columns.length) return domain;
   return { ...domain, columns: domain.columns.filter((c) => columnNames.includes(c.name)) };
 }
 
-export const domainOf = (table) => projectDomain(DOMAINS[table.domain], table.columns);
+const domainOf = (table) => projectDomain(DOMAINS[table.domain], table.columns);
 
-export function columnIndex(domain, name) {
+function columnIndex(domain, name) {
   return domain.columns.findIndex((c) => c.name === name);
 }
+
+Object.assign(DataFables, { REFERENCE_YEAR, GENERAL, DOMAINS, projectDomain, domainOf, columnIndex });
+})(typeof module === 'object' && module.exports
+  ? (require('./dates.js'), require('./domain-tools.js'), require('./packs.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

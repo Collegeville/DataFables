@@ -7,21 +7,24 @@
 // 2026-12-01 Unlimited puzzles are made on demand and U-312 is a new puzzle, whose results were
 // keyed "U2-312" with `edition: 2`. The old pool's results keep counting in runs and Skills under
 // retired IDs (df-u1-312), so the two never mix.
-import { grade, markFor } from '../gen/grade.js';
-import { dayId, retiredUnlimitedId, tableId, unlimitedId } from '../gen/ids.js';
-import { SET_SLOTS, SLOT_LETTERS } from '../gen/sets.js';
+(function (DataFables) {
+  'use strict';
+
+const { grade, markFor } = DataFables;
+const { dayId, retiredUnlimitedId, tableId, unlimitedId } = DataFables;
+const { SET_SLOTS, SLOT_LETTERS } = DataFables;
 
 const isUnlimitedRecord = (r) => r.series === 'unlimited';
 
 // Daily sets were moved back to launch day, so #1 and #2 were reissued as sets. Once a player had
 // played a date's set, its records replaced the date's old single-table record in totals.
-export function currentRecords(records) {
+function currentRecords(records) {
   const setDates = new Set(records.filter((r) => r.slot).map((r) => r.date));
   return records.filter((r) => r.slot || isUnlimitedRecord(r) || !setDates.has(r.date));
 }
 
 // One DataFables history record, as a core record.
-export function toCoreRecord(r) {
+function toCoreRecord(r) {
   const common = { solved: !!r.solved, attempts: r.guesses, maxAttempts: r.max, ...(r.category && { category: r.category, concept: r.category }) };
   if (isUnlimitedRecord(r)) {
     const id = r.edition === 2 ? unlimitedId(r.number) : retiredUnlimitedId(r.number);
@@ -36,13 +39,13 @@ export function toCoreRecord(r) {
   return { ...base, id: Number.isInteger(r.number) ? dayId(r.number) : `df-date-${r.date}` };
 }
 
-export const toCoreRecords = (history) => currentRecords(Object.values(history ?? {})).map(toCoreRecord);
+const toCoreRecords = (history) => currentRecords(Object.values(history ?? {})).map(toCoreRecord);
 
 // Saved games, keyed "date/slot" (a daily table, "@2" for a repeat) or "U2-312" (Unlimited), as the
 // core's in-progress states, each guess marked again against the puzzle. `dayOn(date)` gives the
 // bank day for a date and `unlimited(n)` makes Unlimited U-n. Older keys (single tables, the
 // retired pool) have nothing left to resume and are skipped.
-export function toCoreStates(games, { dayOn, unlimited }) {
+function toCoreStates(games, { dayOn, unlimited }) {
   const states = {};
   for (const [key, game] of Object.entries(games ?? {})) {
     if (!game?.guesses?.length) continue;
@@ -70,7 +73,7 @@ export function toCoreStates(games, { dayOn, unlimited }) {
 
 // Everything DataFables kept, as the core's data. `flags` holds the smaller keys: the intro cards,
 // the current Unlimited puzzle, the difficulty log and FablesCore's own choices.
-export function fromLegacy({ history = {}, games = {}, settings = {}, flags = {} }, puzzles) {
+function fromLegacy({ history = {}, games = {}, settings = {}, flags = {} }, puzzles) {
   const states = toCoreStates(games, puzzles);
   if (flags.introSeen) states['__intro:today'] = true;
   if (flags.unlimitedIntroSeen) states['__intro:unlimited'] = true;
@@ -85,7 +88,7 @@ export function fromLegacy({ history = {}, games = {}, settings = {}, flags = {}
 }
 
 // What this browser kept under the datafables:* keys, or null if nothing.
-export function readLegacy(storage = globalThis.localStorage) {
+function readLegacy(storage = globalThis.localStorage) {
   const read = (key) => {
     try {
       const raw = storage.getItem(key);
@@ -102,7 +105,9 @@ export function readLegacy(storage = globalThis.localStorage) {
     else if (key?.startsWith('datafables:core:')) core[key.slice('datafables:core:'.length)] = read(key);
   }
   const history = read('datafables:history');
-  if (!history && !Object.keys(games).length) return null;
+  let any = false;
+  for (let i = 0; i < storage.length && !any; i++) any = !!storage.key(i)?.startsWith('datafables:');
+  if (!any) return null;
   return {
     history: history ?? {},
     games,
@@ -120,4 +125,9 @@ export function readLegacy(storage = globalThis.localStorage) {
 // A stats file exported by DataFables before the move ({ format: 'datafables-stats', history,
 // games, settings }), or by FablesCore's "Your data" while DataFables used its own storage (the
 // same file inside `data`).
-export const isLegacyFile = (file) => file?.format === 'datafables-stats' && typeof file.history === 'object';
+const isLegacyFile = (file) => file?.format === 'datafables-stats' && typeof file.history === 'object';
+
+Object.assign(DataFables, { currentRecords, toCoreRecord, toCoreRecords, toCoreStates, fromLegacy, readLegacy, isLegacyFile });
+})(typeof module === 'object' && module.exports
+  ? (require('../gen/grade.js'), require('../gen/ids.js'), require('../gen/sets.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

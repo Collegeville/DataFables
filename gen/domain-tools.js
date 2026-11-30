@@ -1,5 +1,8 @@
 // Helpers shared by the table domains.
-import { dayNumber, fromDayNumber } from './dates.js';
+(function (DataFables) {
+  'use strict';
+
+const { dayNumber, fromDayNumber } = DataFables;
 
 const FIRST = ['Ava', 'Liam', 'Noah', 'Mia', 'Sofia', 'Mateo', 'Amara', 'Kenji', 'Priya', 'Omar',
   'Elena', 'Jonah', 'Zara', 'Diego', 'Hana', 'Luca', 'Nia', 'Ravi', 'Ingrid', 'Tomás',
@@ -8,7 +11,7 @@ const LAST = ['Patel', 'Garcia', 'Kim', 'Nguyen', 'Okafor', 'Rossi', 'Silva', 'C
   'Larsen', 'Moreno', 'Tanaka', 'Novak', 'Mensah', 'Dubois', 'Kowalski', 'Reyes', 'Singh',
   'Ito', 'Fischer'];
 
-export function uniqueNames(rng, n) {
+function uniqueNames(rng, n) {
   const seen = new Set();
   const out = [];
   while (out.length < n) {
@@ -21,6 +24,11 @@ export function uniqueNames(rng, n) {
   return out;
 }
 
-export function randomDate(rng, from, to) {
+function randomDate(rng, from, to) {
   return fromDayNumber(rng.int(dayNumber(from), dayNumber(to)));
 }
+
+Object.assign(DataFables, { uniqueNames, randomDate });
+})(typeof module === 'object' && module.exports
+  ? (require('./dates.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

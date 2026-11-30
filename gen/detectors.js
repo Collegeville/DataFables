@@ -1,4 +1,7 @@
-import { isValidIsoDate } from './dates.js';
+(function (DataFables) {
+  'use strict';
+
+const { isValidIsoDate } = DataFables;
 
 const INT = /^-?\d+$/;
 
@@ -30,7 +33,7 @@ function isWellFormatted(col, value) {
 const sentinelSet = (col) => new Set([...col.sentinels.easy, ...col.sentinels.hard].map(Number));
 
 // Every rule a careful analyst would run on this domain. Returns one finding per problem.
-export function detectAll(domain, rows) {
+function detectAll(domain, rows) {
   const findings = [];
   const { columns } = domain;
 
@@ -84,3 +87,8 @@ export function detectAll(domain, rows) {
 
   return findings;
 }
+
+Object.assign(DataFables, { detectAll });
+})(typeof module === 'object' && module.exports
+  ? (require('./dates.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

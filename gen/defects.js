@@ -1,5 +1,8 @@
-import { toLongForm, toUsSlash } from './dates.js';
-import { CLEAN_MORALS, explain, moral, pickPhrase } from './phrasing.js';
+(function (DataFables) {
+  'use strict';
+
+const { toLongForm, toUsSlash } = DataFables;
+const { CLEAN_MORALS, explain, moral, pickPhrase } = DataFables;
 
 const cell = (row, col) => ({ kind: 'cell', row, col });
 const rowTarget = (row) => ({ kind: 'row', row });
@@ -12,12 +15,12 @@ function levelFor(rng, difficulty) {
   return rng.pick(['easy', 'hard']);
 }
 
-export function columnsOf(domain, predicate) {
+function columnsOf(domain, predicate) {
   return domain.columns.map((c, i) => ({ ...c, index: i })).filter(predicate);
 }
 
-export const isNumeric = (c) => c.kind === 'int' || c.kind === 'decimal';
-export const allSentinels = (c) => [...c.sentinels.easy, ...c.sentinels.hard];
+const isNumeric = (c) => c.kind === 'int' || c.kind === 'decimal';
+const allSentinels = (c) => [...c.sentinels.easy, ...c.sentinels.hard];
 const isFormattable = (c) => c.kind === 'date' || c.kind === 'category' || (c.kind === 'decimal' && c.unitForms);
 
 const columnWideCandidates = (domain) => columnsOf(domain, (c) => c.kind === 'date' || (c.kind === 'decimal' && c.unitForms));
@@ -41,7 +44,7 @@ function wholeColumnFormat({ rng, domain, rows, variant }) {
   return { rows: out, targets: [{ kind: 'column', col: col.index }], explanation, level: 'column', ...withRule(ruleSpec, variant) };
 }
 
-export const INJECTORS = {
+const INJECTORS = {
   duplicate_row: {
     supports: () => true,
     inject({ rng, domain, rows, difficulty, variant = 0 }) {
@@ -170,7 +173,7 @@ export const INJECTORS = {
   },
 };
 
-export function cleanResult(variant = 0) {
+function cleanResult(variant = 0) {
   return {
     targets: [],
     level: null,
@@ -180,4 +183,9 @@ export function cleanResult(variant = 0) {
   };
 }
 
-export const CLEAN_RESULT = cleanResult(0);
+const CLEAN_RESULT = cleanResult(0);
+
+Object.assign(DataFables, { columnsOf, isNumeric, allSentinels, INJECTORS, cleanResult, CLEAN_RESULT });
+})(typeof module === 'object' && module.exports
+  ? (require('./dates.js'), require('./phrasing.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

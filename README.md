@@ -62,18 +62,17 @@ Requires Node 20 or later. There are no dependencies.
 ```sh
 npm test        # generator, bank, grading, stats, share text, calendar file, site build
 npm run bank    # rebuild puzzles/bank.js
-npm run dev     # preview at http://localhost:8080
 ```
 
-DataFables is written as JavaScript modules, which browsers won't load from a page opened straight from Finder, so preview it with `npm run dev`. The preview serves the full bank: add `?date=YYYY-MM-DD` to see any day, or `?archive=YYYY-MM-DD` to play a past day as practice.
+To see it working, open `index.html` from Finder (in GitHub Desktop, **Repository > Show in Finder**), as with every Fables game. The repo holds the full bank: add `?date=YYYY-MM-DD` to the address to see any day, or `?archive=YYYY-MM-DD` to play a past day as practice.
 
 ## Layout
 
 - `index.html`, `game.js`, `game.css`: the page. `game.js` starts FablesCore with the bank and the Unlimited generator.
 - `game/`: DataFables' pieces for the core: `render.js` (the tables and sheets), `sections.js` (the rules in Help, and Days played and This week in Stats), `legacy.js` (the one-time move from DataFables' own storage).
-- `gen/`: the generator and the puzzle rules, as plain ES modules that run in Node and in the browser. `bank.js` turns generated tables into bank puzzles and makes Unlimited ones; `config.js` holds the dates each generator change and domain pack took effect.
+- `gen/`: the generator and the puzzle rules, as plain scripts that run in the browser and in Node, like every game's: each adds its functions to one shared object, `DataFables`, and in Node first loads the files it uses. `index.html` loads them in order. `bank.js` turns generated tables into bank puzzles and makes Unlimited ones; `config.js` holds the dates each generator change and domain pack took effect.
 - `puzzles/bank.js`: the bank. `puzzles/past.json`: the days published before the bank.
-- `tools/build-bank.js`, `tools/build-site.js` (FablesCore's site builder, which publishes daily puzzles only through today), `tools/serve.js` (preview), `tools/freeze-live.js` (used once).
+- `tools/build-bank.js`, `tools/build-site.js` (FablesCore's site builder, which publishes daily puzzles only through today), `tools/freeze-live.js` (used once).
 - `icon.json`: the icon, in the family style (a small table with one flagged cell). To redraw it, run `node tools/make-icon.js ../DataFables/icon.json` from FablesCore; it writes every size into `icons/`, plus `alt.txt`.
 
 ## Publishing

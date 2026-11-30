@@ -1,12 +1,13 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { checkTable, nearDefects } from '../gen/checks.js';
-import { addDays, dayNumber, fromDayNumber } from '../gen/dates.js';
-import { DEFECT_TYPES } from '../gen/defect-types.js';
-import { CLEAN_MORALS, PHRASINGS, moralVariants } from '../gen/phrasing.js';
-import { generateDay, generatorVersionFor, makeUnlimited } from '../gen/puzzle.js';
-import { config, puzzleNumber } from './helpers/days.js';
-import { AUDIT_MISTAKE_IDS, DOMAIN_IDS } from '../gen/schedule.js';
+'use strict';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { checkTable, nearDefects } = require('../gen/checks.js');
+const { addDays, dayNumber, fromDayNumber } = require('../gen/dates.js');
+const { DEFECT_TYPES } = require('../gen/defect-types.js');
+const { CLEAN_MORALS, PHRASINGS, moralVariants } = require('../gen/phrasing.js');
+const { generateDay, generatorVersionFor, makeUnlimited } = require('../gen/puzzle.js');
+const { config, puzzleNumber } = require('./helpers/days.js');
+const { AUDIT_MISTAKE_IDS, DOMAIN_IDS } = require('../gen/schedule.js');
 
 
 const tablesOf = (day) => day.tables ?? [day];

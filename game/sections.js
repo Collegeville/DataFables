@@ -1,10 +1,12 @@
 // DataFables' own sections, given to FablesCore through its hooks: the first-visit cards, the
 // extra Help sections (the rules) and the extra Stats
 // sections (days played, this week). Skills come from FablesCore.
+(function (DataFables) {
+  'use strict';
 
-import { h, locationMark, typeMark } from './render.js';
+const { h, locationMark, typeMark } = DataFables;
 
-export const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
+const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
 
 // How a find table works; both Today (table a) and Unlimited use it.
 function findRules() {
@@ -18,7 +20,7 @@ function findRules() {
       ' (duplicate row, referential break), and ', h('em', {}, 'formatting'), '.'));
 }
 
-export function dailyHelp() {
+function dailyHelp() {
   return [
     h('h2', {}, 'How to play'),
     h('p', {}, 'Each day brings three small tables, played in order. Each one is a small fable, ',
@@ -37,7 +39,7 @@ export function dailyHelp() {
   ];
 }
 
-export function unlimitedHelp() {
+function unlimitedHelp() {
   return [
     h('h2', {}, 'How Unlimited works'),
     h('p', {}, 'As many extra tables as you like, numbered U-1, U-2 and so on. ',
@@ -54,11 +56,11 @@ export function unlimitedHelp() {
 }
 
 // The first-visit cards, built fresh each time they are asked for.
-export const intro = () => ({ today: h('div', {}, dailyHelp()), unlimited: h('div', {}, unlimitedHelp()) });
+const intro = () => ({ today: h('div', {}, dailyHelp()), unlimited: h('div', {}, unlimitedHelp()) });
 
 // ---------- Help
 
-export const helpSections = () => [
+const helpSections = () => [
   h('section', { class: 'fables-help' }, dailyHelp()),
   h('section', { class: 'fables-help' }, unlimitedHelp()),
 ];
@@ -67,7 +69,7 @@ export const helpSections = () => [
 
 // `records` are FablesCore's (from the stats hook). A day counts once all three of its tables
 // were finished on the day, solved or not, as for the streak.
-export function statsSections({ records, day }) {
+function statsSections({ records, day }) {
   if (!records.length) return [];
   const Fables = window.Fables;
   const days = Fables.streakDays(records);
@@ -86,3 +88,8 @@ export function statsSections({ records, day }) {
       `${onTime.filter((r) => r.solved).length} of ${onTime.length} tables solved${week.length > onTime.length ? `, plus ${week.length - onTime.length} practice` : ''}.`),
   ];
 }
+
+Object.assign(DataFables, { PURPOSE, dailyHelp, unlimitedHelp, intro, helpSections, statsSections });
+})(typeof module === 'object' && module.exports
+  ? (require('./render.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

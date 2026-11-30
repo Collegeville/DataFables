@@ -4,28 +4,31 @@
 // Saturday holds every defect type once and one clean table, in a seeded shuffle, so the weekday
 // never gives the answer away. The capstone revisits one of the week's defect types (never
 // Saturday's) at the hardest settings. Generator only: never shipped to the browser.
-import { addDays, dayNumber } from './dates.js';
-import { DEFECT_TYPES } from './defect-types.js';
-import { createRng } from './rng.js';
+(function (DataFables) {
+  'use strict';
 
-export const CAPSTONE = 7;
+const { addDays, dayNumber } = DataFables;
+const { DEFECT_TYPES } = DataFables;
+const { createRng } = DataFables;
+
+const CAPSTONE = 7;
 
 // The find table's settings per level. Every step up adds two rows and one decoy (an unusual but
 // valid value); from Thursday the defect itself is the subtler version.
-export function findKnobs(level) {
+function findKnobs(level) {
   const l = Math.min(level, CAPSTONE);
   return { difficulty: l >= 4 ? 3 : 1, rows: 10 + 2 * (l - 1), decoys: l - 1 };
 }
 
-export const isRampDay = (date, config = {}) => !!config.rampFrom && dayNumber(date) >= dayNumber(config.rampFrom);
+const isRampDay = (date, config = {}) => !!config.rampFrom && dayNumber(date) >= dayNumber(config.rampFrom);
 
 // 1 (Monday) to 6 (Saturday), or CAPSTONE on Sunday. 1970-01-01 was a Thursday.
-export function levelFor(date) {
+function levelFor(date) {
   const weekday = (((dayNumber(date) + 4) % 7) + 7) % 7;
   return weekday === 0 ? CAPSTONE : weekday;
 }
 
-export const mondayOf = (date) => addDays(date, -(levelFor(date) === CAPSTONE ? 6 : levelFor(date) - 1));
+const mondayOf = (date) => addDays(date, -(levelFor(date) === CAPSTONE ? 6 : levelFor(date) - 1));
 
 const weekDays = (monday) => createRng(`datafables-ramp-week:${monday}`).shuffle([...DEFECT_TYPES.map((t) => t.id), 'clean']);
 
@@ -33,7 +36,7 @@ const weekDays = (monday) => createRng(`datafables-ramp-week:${monday}`).shuffle
 // every defect type and one clean table. The Sunday capstone goes to the week's defect type that
 // has waited longest since its last capstone (never Saturday's), so capstones rotate evenly.
 // `rampFrom` is the ramp's first Monday; capstones are counted from there.
-export function weekPlan(date, rampFrom = mondayOf(date)) {
+function weekPlan(date, rampFrom = mondayOf(date)) {
   const target = mondayOf(date);
   const lastCapstone = new Map(DEFECT_TYPES.map((t, i) => [t.id, -1 - i]));
   let days;
@@ -49,7 +52,7 @@ export function weekPlan(date, rampFrom = mondayOf(date)) {
 
 // How many times `type` has been the find type on ramp days before `date`. Each type's wording
 // advances once per appearance, so it comes back only after every variant has been used.
-export function appearancesBefore(type, date, rampFrom) {
+function appearancesBefore(type, date, rampFrom) {
   let count = 0;
   for (let monday = rampFrom; dayNumber(monday) <= dayNumber(date); monday = addDays(monday, 7)) {
     const { types } = weekPlan(monday, rampFrom);
@@ -60,7 +63,7 @@ export function appearancesBefore(type, date, rampFrom) {
   return count;
 }
 
-export function rampPlan(date, rampFrom = date, phrasings = 5) {
+function rampPlan(date, rampFrom = date, phrasings = 5) {
   const level = levelFor(date);
   const { types } = weekPlan(date, mondayOf(rampFrom));
   const findType = types[level - 1];
@@ -74,26 +77,26 @@ export function rampPlan(date, rampFrom = date, phrasings = 5) {
 
 // How well each defect type hides, before the settings: a duplicate row is easy to see; an ID
 // that points to nothing takes cross-checking.
-export const TYPE_BASE = { duplicate_row: 0, out_of_range: 0.1, sentinel_value: 0.2, format_inconsistency: 0.3, referential_break: 0.5, clean: 0.25 };
+const TYPE_BASE = { duplicate_row: 0, out_of_range: 0.1, sentinel_value: 0.2, format_inconsistency: 0.3, referential_break: 0.5, clean: 0.25 };
 
 
 // The find table counts most; audit and rule add a little for their size.
-export const WEIGHTS = { find: 0.6, audit: 0.2, rule: 0.2 };
+const WEIGHTS = { find: 0.6, audit: 0.2, rule: 0.2 };
 
 // Subtlety comes from the level's setting (1 or 3) for every kind of table, clean ones included:
 // on hard days a clean table is surrounded by more decoys, and a defect is the subtler version.
 // Each level adds 1.0 (two rows, one decoy), Thursday adds another 1.0 for subtlety, and type
 // differences stay under 0.5, so the score climbs every day from Monday to Saturday.
-export function findScore(table, type) {
+function findScore(table, type) {
   const k = table.knobs ?? {};
   const subtlety = (table.difficulty ?? 2) >= 3 ? 2 : 1;
   return subtlety + (TYPE_BASE[type] ?? 0) + 0.2 * (k.rows ?? table.rows.length) + 0.6 * (k.decoys ?? 0);
 }
 
-export const auditScore = (table) => 1 + 0.1 * table.decisions.length;
-export const ruleScore = (table) => 1 + 0.1 * table.options.length + 0.05 * table.rows.length;
+const auditScore = (table) => 1 + 0.1 * table.decisions.length;
+const ruleScore = (table) => 1 + 0.1 * table.options.length + 0.05 * table.rows.length;
 
-export function setScore(find, audit, rule, type) {
+function setScore(find, audit, rule, type) {
   const inputs = {
     find: Math.round(findScore(find, type) * 100) / 100,
     audit: Math.round(auditScore(audit) * 100) / 100,
@@ -102,3 +105,8 @@ export function setScore(find, audit, rule, type) {
   const score = WEIGHTS.find * inputs.find + WEIGHTS.audit * inputs.audit + WEIGHTS.rule * inputs.rule;
   return { difficultyScore: Math.round(score * 100) / 100, difficultyInputs: inputs };
 }
+
+Object.assign(DataFables, { CAPSTONE, findKnobs, isRampDay, levelFor, mondayOf, weekPlan, appearancesBefore, rampPlan, TYPE_BASE, WEIGHTS, findScore, auditScore, ruleScore, setScore });
+})(typeof module === 'object' && module.exports
+  ? (require('./dates.js'), require('./defect-types.js'), require('./rng.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

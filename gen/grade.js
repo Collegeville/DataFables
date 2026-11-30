@@ -1,10 +1,13 @@
-import { typeTier } from './defect-types.js';
+(function (DataFables) {
+  'use strict';
 
-export const MAX_GUESSES = 4;
+const { typeTier } = DataFables;
+
+const MAX_GUESSES = 4;
 const CHOICE_GUESSES = 2;
 
 // Audit and rule days are multiple choice, so fewer guesses keep them from being brute-forced.
-export function maxGuesses(mode = 'find') {
+function maxGuesses(mode = 'find') {
   return mode === 'find' ? MAX_GUESSES : CHOICE_GUESSES;
 }
 
@@ -40,7 +43,7 @@ function locationScore(answerTargets, target) {
 // Find days: guess is { type, target }, where target is null for a "clean" guess,
 // or { kind: 'cell' | 'row' | 'column', row?, col? }. `type` is 'right', 'close' or 'wrong'.
 // Audit and rule days: guess is { choice }.
-export function grade(answer, guess) {
+function grade(answer, guess) {
   if (answer.type === 'audit' || answer.type === 'rule') {
     const solved = guess.choice === answer.correct;
     return { location: solved ? 'exact' : 'miss', type: solved ? 'right' : 'wrong', solved };
@@ -56,7 +59,12 @@ export function grade(answer, guess) {
 }
 
 // Each guess's square in the shared grid: solved is green; right place or right family is yellow.
-export function markFor(result) {
+function markFor(result) {
   if (result.solved) return 'hit';
   return result.location !== 'miss' || result.type !== 'wrong' ? 'near' : 'miss';
 }
+
+Object.assign(DataFables, { MAX_GUESSES, maxGuesses, grade, markFor });
+})(typeof module === 'object' && module.exports
+  ? (require('./defect-types.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

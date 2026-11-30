@@ -1,12 +1,15 @@
 // DataFables' puzzle screens, drawn for FablesCore: the find table with its flag sheet, and the
 // audit and rule tables with their multiple-choice forms. Ported from the pre-core app with the
 // same behavior; the core does everything around them (steps, feedback, sharing, stats).
-import { DEFECT_TYPES, typeLabel } from '../gen/defect-types.js';
-import { grade } from '../gen/grade.js';
-import { SLOT_LETTERS } from '../gen/sets.js';
-import { puzzleTag } from '../gen/stats.js';
+(function (DataFables) {
+  'use strict';
 
-export function h(tag, attrs = {}, ...children) {
+const { DEFECT_TYPES, typeLabel } = DataFables;
+const { grade } = DataFables;
+const { SLOT_LETTERS } = DataFables;
+const { puzzleTag } = DataFables;
+
+function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
     if (value === false || value == null) continue;
@@ -22,10 +25,10 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 const join = (...classes) => classes.filter(Boolean).join(' ');
-export const shown = (v) => (v === '' ? 'blank' : v);
+const shown = (v) => (v === '' ? 'blank' : v);
 const blankCell = (value) => (value === '' ? h('span', { class: 'empty-cell' }, '—') : value);
 
-export function describeTarget(puzzle, target) {
+function describeTarget(puzzle, target) {
   if (!target) return 'Whole table';
   const col = puzzle.columns[target.col];
   if (target.kind === 'cell') return `Row ${target.row + 1}, ${col}`;
@@ -33,20 +36,20 @@ export function describeTarget(puzzle, target) {
   return `Column ${col}`;
 }
 
-export function describeTargets(puzzle, targets) {
+function describeTargets(puzzle, targets) {
   if (targets.length === 0) return '';
   if (targets.every((x) => x.kind === 'row')) return `rows ${targets.map((x) => x.row + 1).join(' and ')}`;
   return describeTarget(puzzle, targets[0]).toLowerCase();
 }
 
-export function describeDecision(puzzle, d) {
+function describeDecision(puzzle, d) {
   if (d.action === 'drop') return `Removed row ${d.row + 1}`;
   return `Row ${d.row + 1}, ${puzzle.columns[d.col]}: ${shown(d.before)} → ${shown(d.after)}`;
 }
 
-export const locationMark = (location, small = false) => h('span', { class: `mark ${location}${small ? ' small' : ''}`, 'aria-hidden': 'true' });
+const locationMark = (location, small = false) => h('span', { class: `mark ${location}${small ? ' small' : ''}`, 'aria-hidden': 'true' });
 const TYPE_GLYPHS = { right: '✓', close: '≈', wrong: '✗' };
-export const typeMark = (type) => h('span', { class: `tmark ${type}`, 'aria-hidden': 'true' }, TYPE_GLYPHS[type]);
+const typeMark = (type) => h('span', { class: `tmark ${type}`, 'aria-hidden': 'true' }, TYPE_GLYPHS[type]);
 
 // ---------- table hints on small screens
 
@@ -119,7 +122,7 @@ document.addEventListener('keydown', (e) => {
 // ---------- the puzzle renderer the core calls
 
 // `play` comes from the core: { answers (the guesses so far), done, solved, attemptsLeft, submit }.
-export function renderPuzzle(puzzle, area, play) {
+function renderPuzzle(puzzle, area, play) {
   const answer = puzzle.meta.answer;
   const results = play.answers.map((g) => grade(answer, g));
   const state = { selection: null };
@@ -398,9 +401,14 @@ export function renderPuzzle(puzzle, area, play) {
 }
 
 // The game's own line in the result: what the answer was (the core adds the explanation and moral).
-export function verdictFor(puzzle) {
+function verdictFor(puzzle) {
   const answer = puzzle.meta.answer;
   if (puzzle.mode === 'audit') return `The mistake: #${answer.correct + 1} (${describeDecision(puzzle, puzzle.decisions[answer.correct])}).`;
   if (puzzle.mode === 'rule') return 'The rule that catches it is marked on the puzzle.';
   return `The answer: ${typeLabel(answer.type)}${answer.targets.length ? ` at ${describeTargets(puzzle, answer.targets)}` : ''}.`;
 }
+
+Object.assign(DataFables, { h, shown, describeTarget, describeTargets, describeDecision, locationMark, typeMark, renderPuzzle, verdictFor });
+})(typeof module === 'object' && module.exports
+  ? (require('../gen/defect-types.js'), require('../gen/grade.js'), require('../gen/sets.js'), require('../gen/stats.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

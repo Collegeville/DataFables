@@ -1,6 +1,9 @@
 // The generator's settings: when each generator change and domain pack took effect. They only
 // matter for making puzzles, so past days in puzzles/bank.js never depend on them.
-export const CONFIG = {
+(function (DataFables) {
+  'use strict';
+
+const CONFIG = {
   firstPuzzle: '2026-11-12',
   timeZone: 'America/Chicago',
   columnWideFormatFrom: '2026-11-12',
@@ -13,3 +16,8 @@ export const CONFIG = {
   // The Monday the weekly ramp (generator version 3) started.
   rampFrom: '2026-11-30',
 };
+
+Object.assign(DataFables, { CONFIG });
+})(typeof module === 'object' && module.exports
+  ? ((module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));
