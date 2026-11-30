@@ -1,9 +1,7 @@
 // DataFables' own sections, given to FablesCore through its hooks: the first-visit cards, the
 // extra Help sections (the rules) and the extra Stats
 // sections (days played, this week). Skills come from FablesCore.
-import { summary, weekly } from '../gen/stats.js';
 
-import { loadHistory } from './store.js';
 import { h, locationMark, typeMark } from './render.js';
 
 export const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
@@ -67,19 +65,24 @@ export const helpSections = () => [
 
 // ---------- Stats
 
-export function statsSections({ today }) {
-  const records = Object.values(loadHistory());
+// `records` are FablesCore's (from the stats hook). A day counts once all three of its tables
+// were finished on the day, solved or not, as for the streak.
+export function statsSections({ records, day }) {
   if (!records.length) return [];
-  const s = summary(records, today);
-  const week = weekly(records, today);
+  const Fables = window.Fables;
+  const days = Fables.streakDays(records);
+  const from = Fables.dayNumber(day) - 6;
+  const inWeek = (date) => date && Fables.dayNumber(date) >= from && Fables.dayNumber(date) <= Fables.dayNumber(day);
+  const week = records.filter((r) => inWeek(r.date));
+  const onTime = week.filter((r) => r.track === 'daily' && r.onTime !== false);
   return [
     h('h2', {}, 'Daily sets'),
     h('div', { class: 'fables-tiles' },
-      h('div', { class: 'fables-tile' }, h('span', { class: 'fables-tile-value' }, String(s.setsCompleted)), h('span', { class: 'fables-tile-label' }, 'Days played'))),
+      h('div', { class: 'fables-tile' }, h('span', { class: 'fables-tile-value' }, String(days.size)), h('span', { class: 'fables-tile-label' }, 'Days played'))),
     h('p', { class: 'fables-notice' },
       h('strong', {}, 'Your streak'), ' counts days you play all three tables of the daily set, solved or not.'),
     h('h2', {}, 'This week'),
-    h('p', {}, `${week.setsCompleted} of 7 daily sets completed. `,
-      `${week.solved} of ${week.played} tables solved${week.practice ? `, plus ${week.practice} practice` : ''}.`),
-  ].filter(Boolean);
+    h('p', {}, `${[...days].filter(inWeek).length} of 7 daily sets completed. `,
+      `${onTime.filter((r) => r.solved).length} of ${onTime.length} tables solved${week.length > onTime.length ? `, plus ${week.length - onTime.length} practice` : ''}.`),
+  ];
 }

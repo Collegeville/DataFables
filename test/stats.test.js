@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   currentRecords, currentStreak, maxStreak, summary, weekly,
-} from '../gen/stats.js';
+} from './helpers/legacy-stats.js';
 
 const rec = (date, solved, extra = {}) => ({
   date, mode: 'find', category: 'sentinel_value', solved, guesses: solved ? 2 : 4, max: 4, difficulty: 2, scored: true, ...extra,
