@@ -4,7 +4,7 @@ A daily data-cleaning puzzle. Each day brings a small set of tables: find what i
 
 The full design is in [docs/SPEC.md](docs/SPEC.md).
 
-> **Spoiler warning:** this repo holds the answers to every puzzle, including ones that haven't been published yet. If you'd like to play fair, [play DataFables](https://collegeville.github.io/DataFables/) and leave the puzzle files alone until you've played.
+> **Spoiler notice:** the puzzles and their answers are open content, and you're welcome to browse them. Reading ahead will spoil your own fun, so play first: [play DataFables](https://collegeville.github.io/DataFables/).
 
 ## Daily sets
 
