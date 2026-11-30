@@ -1,8 +1,11 @@
-import { isValidIsoDate } from './dates.js';
+(function (DataFables) {
+  'use strict';
+
+const { isValidIsoDate } = DataFables;
 
 const INT = /^-?\d+$/;
 
-export function ruleText(spec) {
+function ruleText(spec) {
   switch (spec.kind) {
     case 'unique': return `${spec.col} must be unique across all rows.`;
     case 'range': return `${spec.col} must be between ${spec.lo} and ${spec.hi}.`;
@@ -42,7 +45,7 @@ function cellFails(spec, value) {
 }
 
 // Runs a rule against a table and returns what it flags: rows for `unique`, cells otherwise.
-export function applyRule(spec, columns, rows) {
+function applyRule(spec, columns, rows) {
   const c = columns.indexOf(spec.col);
   if (c < 0) throw new Error(`No column ${spec.col}`);
   if (spec.kind === 'unique') {
@@ -58,7 +61,7 @@ export function applyRule(spec, columns, rows) {
   return rows.flatMap((row, r) => (cellFails(spec, row[c]) ? [{ kind: 'cell', row: r, col: c }] : []));
 }
 
-export function overlaps(flagged, targets) {
+function overlaps(flagged, targets) {
   return flagged.some((f) => targets.some((t) => {
     if (t.kind === 'column') return f.kind === 'cell' && f.col === t.col;
     if (f.row !== t.row) return false;
@@ -67,7 +70,7 @@ export function overlaps(flagged, targets) {
 }
 
 // Every rule a reasonable analyst might propose for this domain, good or bad.
-export function rulePool(domain) {
+function rulePool(domain) {
   const pool = [];
   for (const col of domain.columns) {
     const name = col.name;
@@ -104,3 +107,8 @@ export function rulePool(domain) {
   }
   return pool;
 }
+
+Object.assign(DataFables, { ruleText, applyRule, overlaps, rulePool });
+})(typeof module === 'object' && module.exports
+  ? (require('./dates.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

@@ -1,15 +1,16 @@
+'use strict';
 // Moving DataFables' own saved data into FablesCore's storage (game/legacy.js) must keep exactly
 // the streaks, runs, totals and puzzles in progress that players already have. These tests build
 // saved data the way DataFables wrote it.
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { metaOf, toBankDay, unlimitedPuzzle } from '../gen/bank.js';
-import { grade, markFor } from '../gen/grade.js';
-import { generateDay } from '../gen/puzzle.js';
-import { recordKey } from '../gen/sets.js';
-import { fromLegacy, isLegacyFile, readLegacy, toCoreRecord, toCoreRecords, toCoreStates } from '../game/legacy.js';
-import { loadBank } from '../tools/build-bank.js';
-import { currentStreak, maxStreak, runs, summary } from './helpers/legacy-stats.js';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { metaOf, toBankDay, unlimitedPuzzle } = require('../gen/bank.js');
+const { grade, markFor } = require('../gen/grade.js');
+const { generateDay } = require('../gen/puzzle.js');
+const { recordKey } = require('../gen/sets.js');
+const { fromLegacy, isLegacyFile, readLegacy, toCoreRecord, toCoreRecords, toCoreStates } = require('../game/legacy.js');
+const { loadBank } = require('../tools/build-bank.js');
+const { currentStreak, maxStreak, runs, summary } = require('./helpers/legacy-stats.js');
 
 // A bank day with each part's meta attached, as game.js does.
 const coreDay = (file) => {
@@ -19,8 +20,7 @@ const coreDay = (file) => {
 };
 
 // FablesCore is a plain script; in this ES-module package it attaches itself to the global object.
-await import('../fables-core/fables.js');
-const { Fables } = globalThis;
+const Fables = require('../fables-core/fables.js');
 const today = '2026-11-23';
 const bank = loadBank();
 const puzzles = { dayOn: (date) => bank.daily.find((d) => d.date === date) ?? null, unlimited: unlimitedPuzzle };
@@ -150,6 +150,9 @@ describe('the move into FablesCore\'s storage', () => {
     storage.setItem('datafables:game:2026-11-23/find', JSON.stringify(games['2026-11-23/find']));
     storage.setItem('datafables:core:unlimited:mode', JSON.stringify('pick'));
     storage.setItem('datafables:intro-seen', 'true');
+    const only = Fables.memoryStorage();
+    only.setItem('datafables:calibration', JSON.stringify({ 'df-18a': { guesses: 2 } }));
+    assert.deepEqual(readLegacy(only).flags.difficultyLog, { 'df-18a': { guesses: 2 } }, 'any old key is enough to move');
     const read = readLegacy(storage);
     assert.deepEqual(Object.keys(read.games), ['2026-11-23/find']);
     assert.equal(read.flags.core['unlimited:mode'], 'pick');

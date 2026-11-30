@@ -1,15 +1,16 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { AUDIT_MISTAKES } from '../gen/audit.js';
-import { addDays } from '../gen/dates.js';
-import { DEFECT_TYPES } from '../gen/defect-types.js';
-import { detectAll } from '../gen/detectors.js';
-import { DOMAINS, domainOf } from '../gen/domains.js';
-import { buildPuzzle, domainsFor, generateDay } from '../gen/puzzle.js';
-import { config, puzzleNumber } from './helpers/days.js';
-import { createRng } from '../gen/rng.js';
-import { applyRule, overlaps, ruleText } from '../gen/rules.js';
-import { applyDecisions, judge } from './helpers/audit-judge.js';
+'use strict';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { AUDIT_MISTAKES } = require('../gen/audit.js');
+const { addDays } = require('../gen/dates.js');
+const { DEFECT_TYPES } = require('../gen/defect-types.js');
+const { detectAll } = require('../gen/detectors.js');
+const { DOMAINS, domainOf } = require('../gen/domains.js');
+const { buildPuzzle, domainsFor, generateDay } = require('../gen/puzzle.js');
+const { config, puzzleNumber } = require('./helpers/days.js');
+const { createRng } = require('../gen/rng.js');
+const { applyRule, overlaps, ruleText } = require('../gen/rules.js');
+const { applyDecisions, judge } = require('./helpers/audit-judge.js');
 
 const DEFECT_IDS = DEFECT_TYPES.map((t) => t.id);
 
@@ -105,7 +106,7 @@ describe('column-wide format defects', () => {
   }
 
   it('rule days after a column-wide defect still have exactly one catching rule', async () => {
-    const { buildRuleDay } = await import('../gen/ruleday.js');
+    const { buildRuleDay } = require('../gen/ruleday.js');
     for (const [i, previous] of columnPuzzles.entries()) {
       const prev = previous.answer;
       const built = buildRuleDay({ rng: createRng(`cwr:${i}`), previous });
@@ -169,7 +170,7 @@ describe('rule days', () => {
   }
 
   it('distractors never catch the defect', async () => {
-    const { buildRuleDay } = await import('../gen/ruleday.js');
+    const { buildRuleDay } = require('../gen/ruleday.js');
     for (const type of DEFECT_IDS) {
       for (const domain of domainsFor(type)) {
         for (let s = 0; s < 40; s++) {

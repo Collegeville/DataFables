@@ -2,14 +2,17 @@
 // puzzles/bank.js (built by tools/build-bank.js), and Unlimited puzzles are made on demand by the
 // same generator (gen/bank.js). Results are saved in FablesCore's storage, like every game's. This
 // file connects DataFables' table screens (render, check) and its own Stats and Help sections.
-import { metaOf, unlimitedGenerator, unlimitedPuzzle } from './gen/bank.js';
-import { localToday } from './gen/dates.js';
-import { grade, markFor } from './gen/grade.js';
-import { currentId } from './gen/ids.js';
-import { CATEGORY_LABELS } from './gen/stats.js';
-import { fromLegacy, isLegacyFile, readLegacy } from './game/legacy.js';
-import { h, renderPuzzle, verdictFor } from './game/render.js';
-import { PURPOSE, helpSections, intro, statsSections } from './game/sections.js';
+(function (DataFables) {
+  'use strict';
+
+const { metaOf, unlimitedGenerator, unlimitedPuzzle } = DataFables;
+const { localToday } = DataFables;
+const { grade, markFor } = DataFables;
+const { currentId } = DataFables;
+const { CATEGORY_LABELS } = DataFables;
+const { fromLegacy, isLegacyFile, readLegacy } = DataFables;
+const { h, renderPuzzle, verdictFor } = DataFables;
+const { PURPOSE, helpSections, intro, statsSections } = DataFables;
 
 const Fables = window.Fables;
 const bank = window.DATAFABLES_BANK;
@@ -140,3 +143,4 @@ Fables.start({
   stats: statsSections,
   help: helpSections,
 });
+})(globalThis.DataFables);

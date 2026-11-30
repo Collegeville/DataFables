@@ -1,1 +1,4 @@
-export { applyDecisions, judge } from '../../gen/checks.js';
+'use strict';
+const { applyDecisions, judge } = require('../../gen/checks.js');
+
+module.exports = { applyDecisions, judge };

@@ -1,15 +1,16 @@
+'use strict';
 // Domain packs: they join on their date and number, change nothing before that, share the rotation
 // evenly, and every table in them passes the same gate as the general ones.
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { checkTable, nearDefects } from '../gen/checks.js';
-import { addDays, dayNumber } from '../gen/dates.js';
-import { DEFECT_TYPES } from '../gen/defect-types.js';
-import { DOMAINS, GENERAL } from '../gen/domains.js';
-import { PACKS, PACK_DOMAINS } from '../gen/packs.js';
-import { UNLIMITED_TIERS, buildPuzzle, domainsFor, generateDay, makeUnlimited, packsOn } from '../gen/puzzle.js';
-import { config, puzzleNumber } from './helpers/days.js';
-import { AUDIT_MISTAKE_IDS, DOMAIN_IDS, dailyDomains, planPackDomains, waveDomains } from '../gen/schedule.js';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { checkTable, nearDefects } = require('../gen/checks.js');
+const { addDays, dayNumber } = require('../gen/dates.js');
+const { DEFECT_TYPES } = require('../gen/defect-types.js');
+const { DOMAINS, GENERAL } = require('../gen/domains.js');
+const { PACKS, PACK_DOMAINS } = require('../gen/packs.js');
+const { UNLIMITED_TIERS, buildPuzzle, domainsFor, generateDay, makeUnlimited, packsOn } = require('../gen/puzzle.js');
+const { config, puzzleNumber } = require('./helpers/days.js');
+const { AUDIT_MISTAKE_IDS, DOMAIN_IDS, dailyDomains, planPackDomains, waveDomains } = require('../gen/schedule.js');
 
 
 const without = { ...config, packWaves: undefined };

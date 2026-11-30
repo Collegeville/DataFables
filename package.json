@@ -3,12 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "description": "DataFables: a daily data-cleaning puzzle",
-  "type": "module",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
     "bank": "node tools/build-bank.js",
-    "site": "node tools/build-site.js",
-    "dev": "node tools/serve.js"
+    "site": "node tools/build-site.js"
   },
   "engines": {
     "node": ">=20"

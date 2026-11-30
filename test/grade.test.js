@@ -1,6 +1,7 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { grade } from '../gen/grade.js';
+'use strict';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { grade } = require('../gen/grade.js');
 
 const cellAnswer = { type: 'sentinel_value', targets: [{ kind: 'cell', row: 8, col: 4 }] };
 const dupAnswer = { type: 'duplicate_row', targets: [{ kind: 'row', row: 1 }, { kind: 'row', row: 6 }] };

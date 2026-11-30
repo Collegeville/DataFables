@@ -1,16 +1,19 @@
-import { buildAudit, rareValue } from './audit.js';
-import { checkTable, nearDefects } from './checks.js';
-import { addDays, dayNumber } from './dates.js';
-import { DEFECT_TYPES } from './defect-types.js';
-import { INJECTORS, cleanResult, columnsOf, isNumeric } from './defects.js';
-import { DOMAINS, GENERAL, domainOf, projectDomain } from './domains.js';
-import { createRng } from './rng.js';
-import { buildRuleDay } from './ruleday.js';
-import { dailyDomains, planPackDomains, planSetV2, planUnlimitedPack, planUnlimitedV2 } from './schedule.js';
-import { SET_SLOTS } from './sets.js';
-import { withIds } from './ids.js';
-import { isRampDay, rampPlan, setScore } from './ramp.js';
-import { PHRASINGS } from './phrasing.js';
+(function (DataFables) {
+  'use strict';
+
+const { buildAudit, rareValue } = DataFables;
+const { checkTable, nearDefects } = DataFables;
+const { addDays, dayNumber } = DataFables;
+const { DEFECT_TYPES } = DataFables;
+const { INJECTORS, cleanResult, columnsOf, isNumeric } = DataFables;
+const { DOMAINS, GENERAL, domainOf, projectDomain } = DataFables;
+const { createRng } = DataFables;
+const { buildRuleDay } = DataFables;
+const { dailyDomains, planPackDomains, planSetV2, planUnlimitedPack, planUnlimitedV2 } = DataFables;
+const { SET_SLOTS } = DataFables;
+const { withIds } = DataFables;
+const { isRampDay, rampPlan, setScore } = DataFables;
+const { PHRASINGS } = DataFables;
 
 const MIN_ROWS = 10;
 const MAX_ROWS = 12;
@@ -21,21 +24,21 @@ const MAX_ATTEMPTS = 25;
 // hire dates, evenly spread customers, rejection of tables with near-defects, distribution cycles
 // for domains and audit mistakes, and varied explanation text. Version 3 (from config.rampFrom)
 // adds the weekly ramp: see ramp.js. Unlimited tables are version 2.
-export const LATEST_GENERATOR = 3;
+const LATEST_GENERATOR = 3;
 
-export const generatorVersionFor = (date, config = {}) => (isRampDay(date, config) ? 3 : 2);
+const generatorVersionFor = (date, config = {}) => (isRampDay(date, config) ? 3 : 2);
 
-export function domainsFor(type, domains = DOMAINS) {
+function domainsFor(type, domains = DOMAINS) {
   if (type === 'clean' || type === 'audit') return Object.values(domains);
   return Object.values(domains).filter((d) => INJECTORS[type].supports(d));
 }
 
 // Domain packs (packs.js) join the daily rotation on a date and Unlimited at a number, so nothing
 // published before them changes.
-export const packsOn = (date, config = {}) => (config.packWaves ?? []).some((w) => dayNumber(date) >= dayNumber(w.dailyFrom));
+const packsOn = (date, config = {}) => (config.packWaves ?? []).some((w) => dayNumber(date) >= dayNumber(w.dailyFrom));
 
 // Generator changes switch on by date, so puzzles that are already published never change.
-export function featuresFor(date, config = {}) {
+function featuresFor(date, config = {}) {
   const on = (from) => !!from && dayNumber(date) >= dayNumber(from);
   return { columnWideFormat: on(config.columnWideFormatFrom) };
 }
@@ -135,7 +138,7 @@ function buildOnce(o, label) {
 // Options: seed, date, number, slot, series, tier, type, difficulty, domain,
 // previous (rule tables), mistake (audit), features, rowRange, decoys, dropColumns, variant, version.
 // Tables that fail the quality gate or show a near-defect are made again with a new seed.
-export function buildPuzzle(options) {
+function buildPuzzle(options) {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const table = buildOnce(options, attempt ? `${options.seed}#${attempt}` : options.seed);
     if (checkTable(table).length === 0 && nearDefects(table).length === 0) return table;
@@ -174,7 +177,7 @@ function findDomainFor(type, plan, date, config) {
 }
 
 // One file per date holding three tables in order: find, audit, then a rule table about the find table.
-export function generateSet(date, { number = 0, config = {} } = {}) {
+function generateSet(date, { number = 0, config = {} } = {}) {
   const version = generatorVersionFor(date, config);
   // Version 3 keeps version 2's rotations of domains, audit mistakes and wording, and takes the
   // find type and its settings from the weekly ramp.
@@ -218,13 +221,13 @@ export function generateSet(date, { number = 0, config = {} } = {}) {
 }
 
 // One day's set of three tables, with permanent IDs (see ids.js).
-export const generateDay = (date, options = {}) => withIds(generateSet(date, options));
+const generateDay = (date, options = {}) => withIds(generateSet(date, options));
 
 // ---------- Unlimited ----------
 
 // Each level is larger, subtler and has more decoys than the one before. Version 2 also drops a
 // column at the easiest levels.
-export const UNLIMITED_TIERS = {
+const UNLIMITED_TIERS = {
   1: { rowRange: [10, 12], difficulty: 1, decoys: 0, dropColumns: 1 },
   2: { rowRange: [12, 14], difficulty: 2, decoys: 1, dropColumns: 1 },
   3: { rowRange: [14, 17], difficulty: 3, decoys: 2, dropColumns: 0 },
@@ -233,14 +236,14 @@ export const UNLIMITED_TIERS = {
 };
 const TIER_COUNT = Object.keys(UNLIMITED_TIERS).length;
 
-export const unlimitedTier = (number) => ((number - 1) % TIER_COUNT) + 1;
+const unlimitedTier = (number) => ((number - 1) % TIER_COUNT) + 1;
 
 
 // Unlimited puzzles made on demand, in the browser, from 2026-12-01: U-1, U-2, … without end.
 // Levels rotate 1 to 5 as before. Within a level, each run of six holds every defect type and one
 // clean table, and the data topic rotates through the general domains and each wave of domain
 // packs in turn. The seeds are new, so no table repeats one from the retired pool.
-export function makeUnlimited(number, config = {}) {
+function makeUnlimited(number, config = {}) {
   const tier = unlimitedTier(number);
   const k = Math.floor((number - 1) / TIER_COUNT);
   const types = [...DEFECT_TYPES.map((t) => t.id), 'clean'];
@@ -265,4 +268,7 @@ export function makeUnlimited(number, config = {}) {
   return withIds({ ...table, puzzleVersion: 1 });
 }
 
-
+Object.assign(DataFables, { LATEST_GENERATOR, generatorVersionFor, domainsFor, packsOn, featuresFor, buildPuzzle, generateSet, generateDay, UNLIMITED_TIERS, unlimitedTier, makeUnlimited });
+})(typeof module === 'object' && module.exports
+  ? (require('./audit.js'), require('./checks.js'), require('./dates.js'), require('./defect-types.js'), require('./defects.js'), require('./domains.js'), require('./rng.js'), require('./ruleday.js'), require('./schedule.js'), require('./sets.js'), require('./ids.js'), require('./ramp.js'), require('./phrasing.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

@@ -1,6 +1,9 @@
-import { domainOf } from './domains.js';
-import { QUIET_RULE_MORALS, pickPhrase } from './phrasing.js';
-import { applyRule, overlaps, rulePool, ruleText } from './rules.js';
+(function (DataFables) {
+  'use strict';
+
+const { domainOf } = DataFables;
+const { QUIET_RULE_MORALS, pickPhrase } = DataFables;
+const { applyRule, overlaps, rulePool, ruleText } = DataFables;
 
 const OPTIONS = 4;
 
@@ -18,7 +21,7 @@ const linkTo = (previous) => ({
 });
 
 // Rules that sound reasonable but fire on this clean table's good data.
-export function overStrictRules(domain, rows) {
+function overStrictRules(domain, rows) {
   const out = [];
   domain.columns.forEach((col, c) => {
     const values = rows.map((r) => r[c]);
@@ -74,7 +77,7 @@ function buildCleanRuleDay({ rng, previous, variant = 0 }) {
 }
 
 // Builds a rule puzzle from a find puzzle: yesterday's on single-table days, or table a of a daily set.
-export function buildRuleDay({ rng, previous, variant = 0 }) {
+function buildRuleDay({ rng, previous, variant = 0 }) {
   const prev = previous.answer;
   if (prev.type === 'clean' && previous.slot) return buildCleanRuleDay({ rng, previous, variant });
   if (!prev.ruleSpec) throw new Error(`Rule day needs a defect day before it; ${previous.date} has none`);
@@ -114,3 +117,8 @@ export function buildRuleDay({ rng, previous, variant = 0 }) {
     },
   };
 }
+
+Object.assign(DataFables, { overStrictRules, buildRuleDay });
+})(typeof module === 'object' && module.exports
+  ? (require('./domains.js'), require('./phrasing.js'), require('./rules.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

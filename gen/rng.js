@@ -1,5 +1,8 @@
 // FNV-1a 32-bit
-export function hashString(str) {
+(function (DataFables) {
+  'use strict';
+
+function hashString(str) {
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
@@ -9,7 +12,7 @@ export function hashString(str) {
 }
 
 // mulberry32: small, fast, and identical across JS engines.
-export function createRng(seed) {
+function createRng(seed) {
   let a = typeof seed === 'string' ? hashString(seed) : seed >>> 0;
   const next = () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -39,3 +42,8 @@ export function createRng(seed) {
     },
   };
 }
+
+Object.assign(DataFables, { hashString, createRng });
+})(typeof module === 'object' && module.exports
+  ? ((module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

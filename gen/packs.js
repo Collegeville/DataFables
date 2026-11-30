@@ -6,8 +6,11 @@
 // values. Values that are often both, such as 0 and -1, are used as neither. Every out-of-range
 // value is also impossible in itself (a negative count, 101%, hour 25), so no player has to know
 // where a plausible range ends; `limits` says why, and a test checks it.
-import { addDays } from './dates.js';
-import { randomDate, uniqueNames } from './domain-tools.js';
+(function (DataFables) {
+  'use strict';
+
+const { addDays } = DataFables;
+const { randomDate, uniqueNames } = DataFables;
 
 const pad = (n, width) => String(n).padStart(width, '0');
 const nextId = (prefix, width) => (rows, rng, level) => {
@@ -515,11 +518,16 @@ const plates = {
   },
 };
 
-export const PACK_DOMAINS = {
+const PACK_DOMAINS = {
   air, gear, pumps, survey, panel, diary,
   visits, meds, bloods, claims, accounts, payments, titrations, samples, plates,
 };
-export const PACKS = {
+const PACKS = {
   sensor: ['air', 'gear', 'pumps'], survey: ['survey', 'panel', 'diary'],
   health: ['visits', 'meds', 'bloods'], finance: ['claims', 'accounts', 'payments'], lab: ['titrations', 'samples', 'plates'],
 };
+
+Object.assign(DataFables, { PACK_DOMAINS, PACKS });
+})(typeof module === 'object' && module.exports
+  ? (require('./dates.js'), require('./domain-tools.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

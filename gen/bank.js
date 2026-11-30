@@ -4,11 +4,14 @@
 // stored in plain text, like every Fables game's: the repo's README carries the spoiler notice.
 // Used by tools/build-bank.js to write puzzles/bank.js, and by the game in the browser to make
 // Unlimited puzzles on demand.
-import { CONFIG } from './config.js';
-import { maxGuesses } from './grade.js';
-import { tableId, unlimitedId, unlimitedSerial } from './ids.js';
-import { makeUnlimited, unlimitedTier, UNLIMITED_TIERS } from './puzzle.js';
-import { SLOT_LABELS } from './sets.js';
+(function (DataFables) {
+  'use strict';
+
+const { CONFIG } = DataFables;
+const { maxGuesses } = DataFables;
+const { tableId, unlimitedId, unlimitedSerial } = DataFables;
+const { makeUnlimited, unlimitedTier, UNLIMITED_TIERS } = DataFables;
+const { SLOT_LABELS } = DataFables;
 
 // Fields of a generated table that the bank keeps elsewhere (on the day), and two that only
 // tables published before 2026-11-30 carried.
@@ -32,7 +35,7 @@ function toBankTable(t, id) {
 }
 
 // A generated (or published) daily-set file as a bank day.
-export function toBankDay(file, serial = file.number) {
+function toBankDay(file, serial = file.number) {
   if (file.kind !== 'set') throw new Error(`${file.date}: only daily sets can go in the bank`);
   const parts = file.tables.map((t) => toBankTable({ ...t, date: file.date, number: file.number }, tableId(serial, t.slot)));
   // Days from the weekly ramp carry a score from their three tables; earlier days use the average.
@@ -53,9 +56,9 @@ export function toBankDay(file, serial = file.number) {
 
 // ---------- Unlimited, made on demand
 
-export const UNLIMITED_LEVELS = Object.keys(UNLIMITED_TIERS).map(Number);
+const UNLIMITED_LEVELS = Object.keys(UNLIMITED_TIERS).map(Number);
 
-export function unlimitedPuzzle(n) {
+function unlimitedPuzzle(n) {
   const t = makeUnlimited(n, CONFIG);
   return {
     ...toBankTable(t, unlimitedId(n)),
@@ -67,7 +70,7 @@ export function unlimitedPuzzle(n) {
 }
 
 // FablesCore's unlimitedGenerator: U-n is always the same puzzle.
-export const unlimitedGenerator = (make = unlimitedPuzzle) => ({
+const unlimitedGenerator = (make = unlimitedPuzzle) => ({
   levels: UNLIMITED_LEVELS,
   levelOf: unlimitedTier,
   idOf: unlimitedId,
@@ -77,11 +80,11 @@ export const unlimitedGenerator = (make = unlimitedPuzzle) => ({
 
 // ---------- what the game keeps about each puzzle
 
-export const categoryOf = (mode, answer) => (mode === 'find' ? answer.type : mode);
+const categoryOf = (mode, answer) => (mode === 'find' ? answer.type : mode);
 
 // The facts DataFables saves with a result and grades against. `day` is the bank day a part
 // belongs to; Unlimited puzzles have none.
-export function metaOf(puzzle, day = null) {
+function metaOf(puzzle, day = null) {
   return {
     mode: puzzle.mode,
     category: categoryOf(puzzle.mode, puzzle.answer),
@@ -97,3 +100,8 @@ export function metaOf(puzzle, day = null) {
     answer: puzzle.answer,
   };
 }
+
+Object.assign(DataFables, { toBankDay, UNLIMITED_LEVELS, unlimitedPuzzle, unlimitedGenerator, categoryOf, metaOf });
+})(typeof module === 'object' && module.exports
+  ? (require('./config.js'), require('./grade.js'), require('./ids.js'), require('./puzzle.js'), require('./sets.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

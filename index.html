@@ -11,11 +11,36 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="fables-core/fables.css">
   <link rel="stylesheet" href="game.css">
-  <!-- FablesCore and the bank are plain scripts (window.Fables, window.DATAFABLES_BANK); game.js
-       is a module, so it runs after both. -->
+  <!-- Plain scripts, run in order, so the page also works opened straight from Finder. gen/ and game/
+       add DataFables' pieces to window.DataFables, each after the ones it uses. -->
   <script src="fables-core/fables.js" defer></script>
   <script src="puzzles/bank.js" defer></script>
-  <script type="module" src="game.js"></script>
+  <script src="gen/defect-types.js" defer></script>
+  <script src="gen/grade.js" defer></script>
+  <script src="gen/sets.js" defer></script>
+  <script src="gen/ids.js" defer></script>
+  <script src="game/legacy.js" defer></script>
+  <script src="gen/stats.js" defer></script>
+  <script src="game/render.js" defer></script>
+  <script src="game/sections.js" defer></script>
+  <script src="gen/dates.js" defer></script>
+  <script src="gen/rules.js" defer></script>
+  <script src="gen/phrasing.js" defer></script>
+  <script src="gen/defects.js" defer></script>
+  <script src="gen/audit.js" defer></script>
+  <script src="gen/config.js" defer></script>
+  <script src="gen/detectors.js" defer></script>
+  <script src="gen/domain-tools.js" defer></script>
+  <script src="gen/packs.js" defer></script>
+  <script src="gen/domains.js" defer></script>
+  <script src="gen/ruleday.js" defer></script>
+  <script src="gen/checks.js" defer></script>
+  <script src="gen/rng.js" defer></script>
+  <script src="gen/schedule.js" defer></script>
+  <script src="gen/ramp.js" defer></script>
+  <script src="gen/puzzle.js" defer></script>
+  <script src="gen/bank.js" defer></script>
+  <script src="game.js" defer></script>
 </head>
 <body>
   <noscript>DataFables needs JavaScript.</noscript>

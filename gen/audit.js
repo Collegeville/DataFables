@@ -1,8 +1,11 @@
-import { toLongForm, toUsSlash } from './dates.js';
-import { allSentinels, columnsOf, isNumeric } from './defects.js';
-import { auditMoral } from './phrasing.js';
+(function (DataFables) {
+  'use strict';
 
-export const AUDIT_MISTAKES = ['drop_valid_outlier', 'wrong_imputation', 'bad_date_parse', 'over_merge'];
+const { toLongForm, toUsSlash } = DataFables;
+const { allSentinels, columnsOf, isNumeric } = DataFables;
+const { auditMoral } = DataFables;
+
+const AUDIT_MISTAKES = ['drop_valid_outlier', 'wrong_imputation', 'bad_date_parse', 'over_merge'];
 const GOOD_KINDS = ['sentinel_blank', 'date_longform', 'category_case', 'unit_strip', 'exact_duplicate'];
 const DECISIONS = 4;
 
@@ -11,7 +14,7 @@ const monthOf = (iso) => Number(iso.slice(5, 7));
 const swapDayMonth = (iso) => `${iso.slice(0, 4)}-${iso.slice(8, 10)}-${iso.slice(5, 7)}`;
 
 // Unusual but valid: inside the plausible range and never a placeholder code.
-export function rareValue(rng, col) {
+function rareValue(rng, col) {
   for (;;) {
     const v = col.kind === 'int' ? String(rng.int(...col.rare)) : rng.float(col.rare[0], col.rare[1], col.decimals);
     if (!allSentinels(col).includes(v)) return v;
@@ -205,7 +208,7 @@ function tryBuild(rng, domain, mistake, { version = 1, variant = 0 } = {}) {
   };
 }
 
-export function buildAudit({ rng, domain, mistake, version = 1, variant = 0 }) {
+function buildAudit({ rng, domain, mistake, version = 1, variant = 0 }) {
   const kind = mistake ?? rng.pick(AUDIT_MISTAKES);
   for (let attempt = 0; attempt < 25; attempt++) {
     const built = tryBuild(rng, domain, kind, { version, variant });
@@ -213,3 +216,8 @@ export function buildAudit({ rng, domain, mistake, version = 1, variant = 0 }) {
   }
   throw new Error(`Could not build a ${kind} audit for ${domain.id}`);
 }
+
+Object.assign(DataFables, { AUDIT_MISTAKES, rareValue, buildAudit });
+})(typeof module === 'object' && module.exports
+  ? (require('./dates.js'), require('./defects.js'), require('./phrasing.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

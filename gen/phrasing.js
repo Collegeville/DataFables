@@ -1,9 +1,12 @@
-import { ruleText } from './rules.js';
+(function (DataFables) {
+  'use strict';
+
+const { ruleText } = DataFables;
 
 // Explanation and moral templates. Variant 0 of every list is the original wording, so generator
 // version 1 output never changes; version 2 rotates through the variants so a type's text rarely
 // repeats within a month.
-export const PHRASINGS = 5;
+const PHRASINGS = 5;
 const pick = (list, variant) => list[((variant % list.length) + list.length) % list.length];
 
 const EXPLAIN = {
@@ -79,7 +82,7 @@ const EXPLAIN = {
   ],
 };
 
-export function explain(kind, ctx, variant = 0) {
+function explain(kind, ctx, variant = 0) {
   return pick(EXPLAIN[kind], variant)(ctx);
 }
 
@@ -135,13 +138,13 @@ const MORALS = {
   ],
 };
 
-export function moral(spec, variant = 0) {
+function moral(spec, variant = 0) {
   return pick(MORALS[spec.kind], variant)(spec);
 }
 
-export const moralVariants = (spec) => MORALS[spec.kind].map((f) => f(spec));
+const moralVariants = (spec) => MORALS[spec.kind].map((f) => f(spec));
 
-export const CLEAN_MORALS = [
+const CLEAN_MORALS = [
   'Run the checks; if none fire, leave the data alone.',
   'When every check passes, the best cleaning is no cleaning.',
   'Clean data needs a confident "nothing to fix", not an invented problem.',
@@ -149,7 +152,7 @@ export const CLEAN_MORALS = [
   'Over-cleaning is a defect too. Leave good data alone.',
 ];
 
-export const QUIET_RULE_MORALS = [
+const QUIET_RULE_MORALS = [
   'A good rule stays quiet on good data.',
   'A rule that fires on clean data gets ignored; pick rules that only fire on real problems.',
   'Judge a rule by its false alarms as well as its catches.',
@@ -157,7 +160,7 @@ export const QUIET_RULE_MORALS = [
   'Noisy rules train people to click past warnings. Keep rules quiet on clean data.',
 ];
 
-export const AUDIT_MORALS = {
+const AUDIT_MORALS = {
   drop_valid_outlier: [
     () => 'Remove only values that fail a rule (out of range, placeholder, duplicate). Flag unusual but valid values for review instead.',
     () => 'Unusual is not the same as wrong. Flag extremes for review; delete only what fails a rule.',
@@ -195,8 +198,13 @@ export const AUDIT_MORALS = {
   ],
 };
 
-export function auditMoral(kind, variant = 0, key) {
+function auditMoral(kind, variant = 0, key) {
   return pick(AUDIT_MORALS[kind], variant)(key);
 }
 
-export const pickPhrase = (list, variant = 0) => pick(list, variant);
+const pickPhrase = (list, variant = 0) => pick(list, variant);
+
+Object.assign(DataFables, { PHRASINGS, explain, moral, moralVariants, CLEAN_MORALS, QUIET_RULE_MORALS, AUDIT_MORALS, auditMoral, pickPhrase });
+})(typeof module === 'object' && module.exports
+  ? (require('./rules.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

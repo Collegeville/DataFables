@@ -1,20 +1,20 @@
+'use strict';
 // The puzzle bank (puzzles/bank.js), Unlimited made on demand, and the published site: the same
 // pattern as every Fables game.
-import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
-import { after, describe, it } from 'node:test';
-import { unlimitedPuzzle } from '../gen/bank.js';
-import { checkTable, nearDefects } from '../gen/checks.js';
-import { CONFIG } from '../gen/config.js';
-import { DEFECT_TYPES } from '../gen/defect-types.js';
-import { DOMAINS, GENERAL } from '../gen/domains.js';
-import { LAST_DAY, buildBank, loadBank, pastDays } from '../tools/build-bank.js';
+const assert = require('node:assert/strict');
+const { existsSync, mkdtempSync, readFileSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { dirname, join, relative, resolve } = require('node:path');
+const { after, describe, it } = require('node:test');
+const { unlimitedPuzzle } = require('../gen/bank.js');
+const { checkTable, nearDefects } = require('../gen/checks.js');
+const { CONFIG } = require('../gen/config.js');
+const { DEFECT_TYPES } = require('../gen/defect-types.js');
+const { DOMAINS, GENERAL } = require('../gen/domains.js');
+const { LAST_DAY, buildBank, loadBank, pastDays } = require('../tools/build-bank.js');
 
-await import('../fables-core/fables.js');
-const { Fables } = globalThis;
-const ROOT = resolve(import.meta.dirname, '..');
+const Fables = require('../fables-core/fables.js');
+const ROOT = resolve(__dirname, '..');
 const bank = loadBank();
 
 describe('the committed bank', () => {
@@ -121,7 +121,7 @@ describe('the published site', () => {
   after(() => rmSync(out, { recursive: true, force: true }));
 
   it('publishes daily puzzles only through today, and every file the page loads', async () => {
-    const { builder } = await import('../tools/build-site.js');
+    const { builder } = require('../tools/build-site.js');
     const r = builder.buildSite('2026-12-03', out);
     assert.equal(r.daily, 22);
     const sandbox = {};

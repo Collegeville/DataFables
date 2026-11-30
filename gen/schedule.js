@@ -1,14 +1,17 @@
-import { DEFECT_TYPES } from './defect-types.js';
-import { dayNumber } from './dates.js';
-import { PACKS } from './packs.js';
-import { PHRASINGS } from './phrasing.js';
-import { createRng } from './rng.js';
+(function (DataFables) {
+  'use strict';
 
-export const SET_CYCLE_DAYS = DEFECT_TYPES.length + 1;
+const { DEFECT_TYPES } = DataFables;
+const { dayNumber } = DataFables;
+const { PACKS } = DataFables;
+const { PHRASINGS } = DataFables;
+const { createRng } = DataFables;
+
+const SET_CYCLE_DAYS = DEFECT_TYPES.length + 1;
 
 // Daily sets (placeholder until the semester-aware calendar exists): the find table's answer
 // covers every defect type and one clean table per cycle, in a date-seeded order.
-export function planSetForDate(date) {
+function planSetForDate(date) {
   const n = dayNumber(date);
   const cycle = Math.floor(n / SET_CYCLE_DAYS);
   const rng = createRng(`datafables-set-cycle:${cycle}`);
@@ -18,22 +21,22 @@ export function planSetForDate(date) {
 
 // ---------- generator version 2: distribution control ----------
 
-export const DOMAIN_IDS = ['employees', 'orders', 'readings'];
+const DOMAIN_IDS = ['employees', 'orders', 'readings'];
 // Packs arrive in waves (config.packWaves): { packs, dailyFrom, unlimitedFrom }. From a wave's dates
 // and numbers on, its domains join in; a wave never changes what was published before it.
-export const waveDomains = (wave) => wave.packs.flatMap((p) => PACKS[p]);
-export const dailyDomains = (date, config = {}) => [
+const waveDomains = (wave) => wave.packs.flatMap((p) => PACKS[p]);
+const dailyDomains = (date, config = {}) => [
   ...DOMAIN_IDS,
   ...(config.packWaves ?? []).filter((w) => dayNumber(date) >= dayNumber(w.dailyFrom)).flatMap(waveDomains),
 ];
-export const AUDIT_MISTAKE_IDS = ['drop_valid_outlier', 'wrong_imputation', 'bad_date_parse', 'over_merge'];
+const AUDIT_MISTAKE_IDS = ['drop_valid_outlier', 'wrong_imputation', 'bad_date_parse', 'over_merge'];
 
 const cycleOrder = (name, block, items) => createRng(`${name}:${block}`).shuffle(items);
 const phraseOffset = (name) => createRng(`datafables-phrasing:${name}`).int(0, PHRASINGS - 1);
 
 // Domains rotate in shuffled blocks of three days, audit mistakes in blocks of four, and each
 // type's phrasing advances once per cycle, so the same text comes back only after five cycles.
-export function planSetV2(date) {
+function planSetV2(date) {
   const n = dayNumber(date);
   const findCycle = Math.floor(n / SET_CYCLE_DAYS);
   const domainBlock = Math.floor(n / DOMAIN_IDS.length);
@@ -51,7 +54,7 @@ export function planSetV2(date) {
 // With domain packs on, find and audit tables rotate through all the domains in shuffled blocks, as
 // many days as there are domains, so each pack has an equal share. The audit's order is shifted by one if a day would
 // show the same kind of table twice.
-export function planPackDomains(date, domains = DOMAIN_IDS) {
+function planPackDomains(date, domains = DOMAIN_IDS) {
   const n = dayNumber(date);
   const size = domains.length;
   const block = Math.floor(n / size);
@@ -65,16 +68,21 @@ export function planPackDomains(date, domains = DOMAIN_IDS) {
 }
 
 // Unlimited puzzles of one wave (counted from 0): its domains in shuffled blocks.
-export function planUnlimitedPack(tier, k, wave, waveNumber) {
+function planUnlimitedPack(tier, k, wave, waveNumber) {
   const ids = waveDomains(wave);
   const name = `datafables-unlimited-packs${waveNumber ? `:wave${waveNumber + 1}` : ''}:${tier}`;
   return cycleOrder(name, Math.floor(k / ids.length), ids)[k % ids.length];
 }
 
 // Unlimited puzzle k within its level: the same kind of rotation, counted in puzzles instead of days.
-export function planUnlimitedV2(tier, k) {
+function planUnlimitedV2(tier, k) {
   return {
     domain: cycleOrder(`datafables-unlimited-domains:${tier}`, Math.floor(k / DOMAIN_IDS.length), DOMAIN_IDS)[k % DOMAIN_IDS.length],
     variant: (Math.floor(k / SET_CYCLE_DAYS) + phraseOffset(`unlimited:${tier}`)) % PHRASINGS,
   };
 }
+
+Object.assign(DataFables, { SET_CYCLE_DAYS, planSetForDate, DOMAIN_IDS, waveDomains, dailyDomains, AUDIT_MISTAKE_IDS, planSetV2, planPackDomains, planUnlimitedPack, planUnlimitedV2 });
+})(typeof module === 'object' && module.exports
+  ? (require('./defect-types.js'), require('./dates.js'), require('./packs.js'), require('./phrasing.js'), require('./rng.js'), (module.exports = globalThis.DataFables ??= {}))
+  : (globalThis.DataFables ??= {}));

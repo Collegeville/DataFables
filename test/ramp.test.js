@@ -1,17 +1,17 @@
+'use strict';
 // The weekly ramp (generator version 3): sets at a requested level, a Monday-to-Saturday climb,
 // a Sunday capstone, and every quality control the earlier generator had.
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { addDays, dayNumber } from '../gen/dates.js';
-import { DEFECT_TYPES } from '../gen/defect-types.js';
-import { checkTable, nearDefects } from '../gen/checks.js';
-import { generateDay } from '../gen/puzzle.js';
-import { config, puzzleNumber } from './helpers/days.js';
-import { CAPSTONE, findKnobs, levelFor } from '../gen/ramp.js';
-import { toBankDay } from '../gen/bank.js';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { addDays, dayNumber } = require('../gen/dates.js');
+const { DEFECT_TYPES } = require('../gen/defect-types.js');
+const { checkTable, nearDefects } = require('../gen/checks.js');
+const { generateDay } = require('../gen/puzzle.js');
+const { config, puzzleNumber } = require('./helpers/days.js');
+const { CAPSTONE, findKnobs, levelFor } = require('../gen/ramp.js');
+const { toBankDay } = require('../gen/bank.js');
 
-await import('../fables-core/fables.js');
-const { Fables } = globalThis;
+const Fables = require('../fables-core/fables.js');
 
 
 const day = (date) => generateDay(date, { number: puzzleNumber(date, config.firstPuzzle), config });

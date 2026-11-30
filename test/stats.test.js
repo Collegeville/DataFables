@@ -1,8 +1,9 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import {
+'use strict';
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const {
   currentRecords, currentStreak, maxStreak, summary, weekly,
-} from './helpers/legacy-stats.js';
+} = require('./helpers/legacy-stats.js');
 
 const rec = (date, solved, extra = {}) => ({
   date, mode: 'find', category: 'sentinel_value', solved, guesses: solved ? 2 : 4, max: 4, difficulty: 2, scored: true, ...extra,
