@@ -1,4 +1,3 @@
-import { KEYED_ENCODING, encodePuzzleAnswer } from './answer.js';
 import { buildAudit, rareValue } from './audit.js';
 import { checkTable, nearDefects } from './checks.js';
 import { addDays, dayNumber } from './dates.js';
@@ -7,30 +6,24 @@ import { INJECTORS, cleanResult, columnsOf, isNumeric } from './defects.js';
 import { DOMAINS, GENERAL, domainOf, projectDomain } from './domains.js';
 import { createRng } from './rng.js';
 import { buildRuleDay } from './ruleday.js';
-import { dailyDomains, planForDate, planPackDomains, planSetForDate, planSetV2, planUnlimitedPack, planUnlimitedV2 } from './schedule.js';
+import { dailyDomains, planPackDomains, planSetV2, planUnlimitedPack, planUnlimitedV2 } from './schedule.js';
 import { SET_SLOTS } from './sets.js';
 import { withIds } from './ids.js';
 import { isRampDay, rampPlan, setScore } from './ramp.js';
 import { PHRASINGS } from './phrasing.js';
 
-export const PUZZLE_VERSION = 2;
-export const SET_FILE_VERSION = 3;
 const MIN_ROWS = 10;
 const MAX_ROWS = 12;
 const MAX_ATTEMPTS = 25;
 
-// Generator versions. Version 1 is everything published before Phase 4 and must never change.
-// Version 2 adds consistent ages and hire dates, evenly spread customers, rejection of tables with
-// near-defects, distribution cycles for domains and audit mistakes, and varied explanation text.
-// Version 3 (from config.rampFrom) adds the weekly ramp: see ramp.js.
+// Generator versions. Version 1 made everything published before Phase 4; those days are kept as
+// published in puzzles/past.json and are no longer made here. Version 2 adds consistent ages and
+// hire dates, evenly spread customers, rejection of tables with near-defects, distribution cycles
+// for domains and audit mistakes, and varied explanation text. Version 3 (from config.rampFrom)
+// adds the weekly ramp: see ramp.js. Unlimited tables are version 2.
 export const LATEST_GENERATOR = 3;
 
-export function generatorVersionFor(date, config = {}) {
-  if (isRampDay(date, config)) return 3;
-  return config.generatorV2From && dayNumber(date) >= dayNumber(config.generatorV2From) ? 2 : 1;
-}
-
-export const unlimitedGeneratorVersion = (number, config = {}) => (config.unlimitedV2From && number >= config.unlimitedV2From ? 2 : 1);
+export const generatorVersionFor = (date, config = {}) => (isRampDay(date, config) ? 3 : 2);
 
 export function domainsFor(type, domains = DOMAINS) {
   if (type === 'clean' || type === 'audit') return Object.values(domains);
@@ -40,10 +33,6 @@ export function domainsFor(type, domains = DOMAINS) {
 // Domain packs (packs.js) join the daily rotation on a date and Unlimited at a number, so nothing
 // published before them changes.
 export const packsOn = (date, config = {}) => (config.packWaves ?? []).some((w) => dayNumber(date) >= dayNumber(w.dailyFrom));
-// How many times an Unlimited number has been reissued (config.unlimitedReissues); 0 for nearly all.
-export const reissueOf = (number, config = {}) => (config.unlimitedReissues ?? []).filter((r) => number >= r.from && number <= r.through).length;
-// The wave an Unlimited number belongs to, counted from 0, or -1 for the general puzzles.
-export const unlimitedWave = (number, config = {}) => (config.packWaves ?? []).findLastIndex((w) => number >= w.unlimitedFrom);
 
 // Generator changes switch on by date, so puzzles that are already published never change.
 export function featuresFor(date, config = {}) {
@@ -51,14 +40,8 @@ export function featuresFor(date, config = {}) {
   return { columnWideFormat: on(config.columnWideFormatFrom) };
 }
 
-function finish(fields, answer) {
-  return {
-    version: PUZZLE_VERSION,
-    answerEncoding: KEYED_ENCODING,
-    ...fields,
-    answer: encodePuzzleAnswer(answer, fields),
-  };
-}
+// Answers are stored in plain text, as in every Fables game.
+const finish = (fields, answer) => ({ ...fields, answer });
 
 function base(date, number, dom, mode, difficulty, slot) {
   return {
@@ -94,9 +77,9 @@ function dropColumns(rng, dom, rows, count, type) {
   return { dom: current, rows: rows.map((r) => keep.map((i) => r[i])) };
 }
 
-// `label` is the public part of the seed, stored in the file; the salt never is.
+// `label` is the table's seed, stored in it.
 function buildOnce(o, label) {
-  const rng = createRng(`${o.salt ?? ''}${label}`);
+  const rng = createRng(label);
   const version = o.version ?? 1;
   const difficulty = o.difficulty ?? 2;
   const variant = o.variant ?? 0;
@@ -149,11 +132,10 @@ function buildOnce(o, label) {
   });
 }
 
-// Options: seed (public label), salt, date, number, slot, series, tier, type, difficulty, domain,
+// Options: seed, date, number, slot, series, tier, type, difficulty, domain,
 // previous (rule tables), mistake (audit), features, rowRange, decoys, dropColumns, variant, version.
-// Version 2 tables that fail the quality gate or show a near-defect are regenerated with a new seed.
+// Tables that fail the quality gate or show a near-defect are made again with a new seed.
 export function buildPuzzle(options) {
-  if ((options.version ?? 1) < 2) return buildOnce(options, options.seed);
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const table = buildOnce(options, attempt ? `${options.seed}#${attempt}` : options.seed);
     if (checkTable(table).length === 0 && nearDefects(table).length === 0) return table;
@@ -161,27 +143,13 @@ export function buildPuzzle(options) {
   throw new Error(`No acceptable table for ${options.seed} after ${MAX_ATTEMPTS} attempts`);
 }
 
-// Single-table days (before daily sets). Always generator version 1: these are all published.
-// `number` is the puzzle's public sequence number, assigned by whoever publishes (see scripts/build.js).
-export function generatePuzzle(date, { salt = '', number = 0, config = {} } = {}) {
-  const plan = planForDate(date, salt);
-  const previous = plan.type === 'rule'
-    ? generatePuzzle(addDays(date, -1), { salt, number: number - 1, config })
-    : undefined;
-  return buildPuzzle({
-    salt, seed: `datafables:${date}`, date, number, ...plan, previous, features: featuresFor(date, config),
-  });
-}
 
-export function isSetDay(date, config = {}) {
-  return !!config.dailySetFrom && dayNumber(date) >= dayNumber(config.dailySetFrom);
-}
 
 // Where each find type's wording continues on ramp days: one past its last appearance before the
 // ramp, so the rotation runs straight through the switch and no wording comes back early.
-function phraseStart(salt, type, rampFrom) {
+function phraseStart(type, rampFrom) {
   for (let d = addDays(rampFrom, -1), i = 0; i < 60; d = addDays(d, -1), i++) {
-    const plan = planSetV2(d, salt);
+    const plan = planSetV2(d);
     if (plan.findType === type) return plan.findVariant + 1;
   }
   return 0;
@@ -206,23 +174,24 @@ function findDomainFor(type, plan, date, config) {
 }
 
 // One file per date holding three tables in order: find, audit, then a rule table about the find table.
-export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
+export function generateSet(date, { number = 0, config = {} } = {}) {
   const version = generatorVersionFor(date, config);
   // Version 3 keeps version 2's rotations of domains, audit mistakes and wording, and takes the
   // find type and its settings from the weekly ramp.
-  const ramp = version >= 3 ? rampPlan(date, salt, config.rampFrom, PHRASINGS) : null;
-  const v2 = version >= 2 ? planSetV2(date, salt) : null;
+  const ramp = version >= 3 ? rampPlan(date, '', config.rampFrom, PHRASINGS) : null;
+  const v2 = planSetV2(date);
   // On ramp days each find type's wording advances once per appearance of that type.
-  const plan = v2 ? { ...v2, ...(packsOn(date, config) && planPackDomains(date, salt, dailyDomains(date, config))), ...(ramp && { findType: ramp.findType, findVariant: (ramp.phrasing + phraseStart(salt, ramp.findType, config.rampFrom)) % PHRASINGS }) } : planSetForDate(date, salt);
+  const plan = { ...v2, ...(packsOn(date, config) && planPackDomains(date, '', dailyDomains(date, config))), ...(ramp && { findType: ramp.findType, findVariant: (ramp.phrasing + phraseStart(ramp.findType, config.rampFrom)) % PHRASINGS }) };
   const seed = (slot) => `datafables:${date}:${slot}`;
-  const common = { salt, date, number, difficulty: plan.difficulty, version };
+  const common = { date, number, difficulty: plan.difficulty, version };
   const find = buildPuzzle({
     ...common,
     seed: seed('find'),
     slot: 'find',
     type: plan.findType,
     features: featuresFor(date, config),
-    ...(version >= 2 && { domain: findDomainFor(plan.findType, plan, date, config), variant: plan.findVariant }),
+    domain: findDomainFor(plan.findType, plan, date, config),
+    variant: plan.findVariant,
     ...(ramp && { difficulty: ramp.difficulty, rowRange: [ramp.rows, ramp.rows], decoys: ramp.decoys }),
   });
   const audit = buildPuzzle({
@@ -230,7 +199,9 @@ export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
     seed: seed('audit'),
     slot: 'audit',
     type: 'audit',
-    ...(version >= 2 && { domain: plan.auditDomain, mistake: plan.auditMistake, variant: plan.auditVariant }),
+    domain: plan.auditDomain,
+    mistake: plan.auditMistake,
+    variant: plan.auditVariant,
   });
   const rule = buildPuzzle({
     ...common,
@@ -238,23 +209,16 @@ export function generateSet(date, { salt = '', number = 0, config = {} } = {}) {
     slot: 'rule',
     type: 'rule',
     previous: find,
-    ...(version >= 2 && { variant: plan.findVariant }),
+    variant: plan.findVariant,
   });
   const tables = [find, audit, rule];
   if (tables.map((t) => t.slot).join() !== SET_SLOTS.join()) throw new Error('Set tables out of order');
   const rampFields = ramp ? { level: ramp.capstone ? 'capstone' : ramp.level, capstone: ramp.capstone, ...setScore(find, audit, rule, plan.findType) } : {};
-  return { version: SET_FILE_VERSION, kind: 'set', date, number, generatorVersion: version, ...rampFields, tables };
+  return { kind: 'set', date, number, generatorVersion: version, ...rampFields, tables };
 }
 
-// What gets published for a date: a daily set from config.dailySetFrom on, a single table before.
-// Every published file carries permanent IDs (see ids.js).
-export function generateDay(date, options = {}) {
-  const file = isSetDay(date, options.config) ? generateSet(date, options) : generatePuzzle(date, options);
-  // Days published first as single tables and reissued as sets are on their second version.
-  const retired = options.config?.dailyV1RetiredThrough && dayNumber(date) <= dayNumber(options.config.dailyV1RetiredThrough);
-  const puzzleVersion = retired ? 2 : 1;
-  return withIds({ ...file, puzzleVersion, ...(file.tables && { tables: file.tables.map((t) => ({ ...t, puzzleVersion })) }) });
-}
+// One day's set of three tables, with permanent IDs (see ids.js).
+export const generateDay = (date, options = {}) => withIds(generateSet(date, options));
 
 // ---------- Unlimited ----------
 
@@ -271,35 +235,6 @@ const TIER_COUNT = Object.keys(UNLIMITED_TIERS).length;
 
 export const unlimitedTier = (number) => ((number - 1) % TIER_COUNT) + 1;
 
-// U-1, U-2, … rotate through the levels; within a level, every defect type and one clean
-// table appear once per six puzzles. A number always produces the same table.
-export function generateUnlimited(number, { salt = '', config = {} } = {}) {
-  const tier = unlimitedTier(number);
-  const k = Math.floor((number - 1) / TIER_COUNT);
-  const types = [...DEFECT_TYPES.map((t) => t.id), 'clean'];
-  const cycle = createRng(`${salt}datafables-unlimited-cycle:${tier}:${Math.floor(k / types.length)}`).shuffle(types);
-  const type = cycle[k % types.length];
-  const version = unlimitedGeneratorVersion(number, config);
-  const plan = version >= 2 ? planUnlimitedV2(tier, k, salt) : null;
-  const wave = unlimitedWave(number, config);
-  const reissue = reissueOf(number, config);
-  const table = buildPuzzle({
-    salt,
-    seed: `datafables-unlimited:${number}`,
-    date: null,
-    number,
-    series: 'unlimited',
-    tier,
-    type,
-    features: { columnWideFormat: true },
-    version,
-    ...UNLIMITED_TIERS[tier],
-    ...(plan && { domain: supporting(type, wave >= 0 ? planUnlimitedPack(tier, k, salt, config.packWaves[wave], wave) : plan.domain), variant: plan.variant }),
-  });
-  // Each reissue is a new version: U-1 to U-500 once when generator version 2 came, and any listed reissue.
-  const puzzleVersion = 1 + (version >= 2 && number <= (config.unlimitedV1RetiredThrough ?? 0) ? 1 : 0) + reissue;
-  return withIds({ ...(reissue ? { ...table, reissue } : table), puzzleVersion });
-}
 
 // Unlimited puzzles made on demand, in the browser, from 2026-12-01: U-1, U-2, … without end.
 // Levels rotate 1 to 5 as before. Within a level, each run of six holds every defect type and one
@@ -330,13 +265,4 @@ export function makeUnlimited(number, config = {}) {
   return withIds({ ...table, puzzleVersion: 1 });
 }
 
-export function unlimitedIndex(count, config = {}) {
-  const tiers = Object.fromEntries(Object.keys(UNLIMITED_TIERS).map((t) => [t, []]));
-  for (let n = 1; n <= count; n++) tiers[unlimitedTier(n)].push(n);
-  return { count, ...(config.packWaves?.length && { waves: config.packWaves.map((w) => w.unlimitedFrom), packsFrom: config.packWaves[0].unlimitedFrom }), tiers };
-}
 
-// Numbers run 1, 2, 3, … from the configured first puzzle date.
-export function puzzleNumber(date, firstPuzzle) {
-  return dayNumber(date) - dayNumber(firstPuzzle) + 1;
-}

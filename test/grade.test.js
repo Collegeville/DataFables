@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { gameStatus, grade } from '../gen/grade.js';
+import { grade } from '../gen/grade.js';
 
 const cellAnswer = { type: 'sentinel_value', targets: [{ kind: 'cell', row: 8, col: 4 }] };
 const dupAnswer = { type: 'duplicate_row', targets: [{ kind: 'row', row: 1 }, { kind: 'row', row: 6 }] };
@@ -91,16 +91,5 @@ describe('grade: clean days', () => {
 
   it('flagging anything misses', () => {
     assert.deepEqual(g(cleanAnswer, 'out_of_range', { kind: 'cell', row: 0, col: 0 }), { location: 'miss', type: 'wrong', solved: false });
-  });
-});
-
-describe('gameStatus', () => {
-  const miss = { solved: false };
-  const hit = { solved: true };
-  it('tracks play, win and loss', () => {
-    assert.equal(gameStatus([]), 'playing');
-    assert.equal(gameStatus([miss, miss]), 'playing');
-    assert.equal(gameStatus([miss, hit]), 'won');
-    assert.equal(gameStatus([miss, miss, miss, miss]), 'lost');
   });
 });

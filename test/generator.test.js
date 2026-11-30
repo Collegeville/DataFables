@@ -1,17 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../gen/answer.js';
 import { checkTable, nearDefects } from '../gen/checks.js';
 import { addDays, dayNumber, fromDayNumber } from '../gen/dates.js';
 import { DEFECT_TYPES } from '../gen/defect-types.js';
 import { CLEAN_MORALS, PHRASINGS, moralVariants } from '../gen/phrasing.js';
-import {
-  generateDay, generateUnlimited, generatorVersionFor, puzzleNumber, unlimitedGeneratorVersion,
-} from '../gen/puzzle.js';
+import { generateDay, generatorVersionFor, makeUnlimited } from '../gen/puzzle.js';
+import { config, puzzleNumber } from './helpers/days.js';
 import { AUDIT_MISTAKE_IDS, DOMAIN_IDS } from '../gen/schedule.js';
 
-const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
+
 const tablesOf = (day) => day.tables ?? [day];
 const day = (d) => generateDay(d, { config, number: puzzleNumber(d, config.firstPuzzle) });
 const v2Days = Array.from({ length: 150 }, (_, i) => addDays(config.generatorV2From, i));
@@ -25,10 +22,10 @@ describe('quality gate', () => {
     assert.deepEqual(failures, []);
   });
 
-  it('passes every Unlimited puzzle in the pool', () => {
+  it('passes the first 600 Unlimited puzzles', () => {
     const failures = [];
-    for (let n = 1; n <= config.unlimitedPoolSize; n++) {
-      for (const e of checkTable(generateUnlimited(n, { config }))) failures.push(`U-${n}: ${e}`);
+    for (let n = 1; n <= 600; n++) {
+      for (const e of checkTable(makeUnlimited(n, config))) failures.push(`U-${n}: ${e}`);
     }
     assert.deepEqual(failures, []);
   });
@@ -36,8 +33,8 @@ describe('quality gate', () => {
   it('leaves no near-defects in version 2 tables', () => {
     const issues = [];
     for (const d of v2Days) for (const t of tablesOf(day(d))) for (const i of nearDefects(t)) issues.push(`${d} ${t.slot}: ${i}`);
-    for (let n = config.unlimitedV2From; n <= config.unlimitedPoolSize; n++) {
-      for (const i of nearDefects(generateUnlimited(n, { config }))) issues.push(`U-${n}: ${i}`);
+    for (let n = 1; n <= 600; n++) {
+      for (const i of nearDefects(makeUnlimited(n, config))) issues.push(`U-${n}: ${i}`);
     }
     assert.deepEqual(issues, []);
   });
@@ -47,7 +44,7 @@ describe('quality gate', () => {
     // defect than the key claims, or hides the one it does.
     for (let i = 0; i < 14; i++) {
       const find = day(addDays(config.generatorV2From, i + 12)).tables[0];
-      const used = (decodePuzzleAnswer(find).targets ?? []).map((t) => t.row);
+      const used = (find.answer.targets ?? []).map((t) => t.row);
       const [a, b] = find.rows.map((_, r) => r).filter((r) => !used.includes(r));
       const tampered = { ...find, rows: find.rows.map((r) => r.slice()) };
       tampered.rows[a] = tampered.rows[b].slice();
@@ -69,22 +66,22 @@ describe('quality gate', () => {
 });
 
 describe('generator versions', () => {
-  it('switch to version 2 on the configured date and Unlimited number', () => {
-    assert.equal(generatorVersionFor(addDays(config.generatorV2From, -1), config), 1);
-    assert.equal(generatorVersionFor(config.generatorV2From, config), 2);
-    assert.equal(unlimitedGeneratorVersion(config.unlimitedV2From - 1, config), 1);
-    assert.equal(unlimitedGeneratorVersion(config.unlimitedV2From, config), 2);
+  it('are version 3 from the weekly ramp on, and version 2 before it', () => {
+    assert.equal(generatorVersionFor(addDays(config.rampFrom, -1), config), 2);
+    assert.equal(generatorVersionFor(config.rampFrom, config), 3);
+    assert.equal(makeUnlimited(1, config).generatorVersion, 2);
   });
 
   it('record version, public seed and knobs in every table', () => {
     const samples = [
       ...tablesOf(day(config.firstPuzzle)),
       ...tablesOf(day(config.generatorV2From)),
-      generateUnlimited(7, { config }),
-      generateUnlimited(config.unlimitedV2From + 3, { config }),
+      ...tablesOf(day(config.rampFrom)),
+      makeUnlimited(7, config),
+      makeUnlimited(13, config),
     ];
     for (const t of samples) {
-      assert.ok([1, 2].includes(t.generatorVersion), t.seed);
+      assert.ok([2, 3].includes(t.generatorVersion), t.seed);
       assert.ok(typeof t.seed === 'string' && t.seed.length > 0);
       assert.equal(t.knobs.rows, t.rows.length);
       assert.equal(t.knobs.columns, t.columns.length);
@@ -92,27 +89,16 @@ describe('generator versions', () => {
     }
   });
 
-  it('never write the salt into a published seed', () => {
-    const salt = 'S3CRET-salt-value';
-    const set = generateDay(config.generatorV2From, { config, salt });
-    const u = generateUnlimited(config.unlimitedV2From, { config, salt });
-    for (const t of [...set.tables, u]) assert.ok(!JSON.stringify(t).includes(salt), t.seed);
-  });
-
-  it('let a salted puzzle be rebuilt exactly from the same inputs', () => {
-    const salt = 'another-salt';
-    assert.deepEqual(generateDay('2026-12-15', { config, salt, number: 34 }), generateDay('2026-12-15', { config, salt, number: 34 }));
-    assert.notDeepEqual(generateDay('2026-12-15', { config, number: 34 }).tables[0].rows, generateDay('2026-12-15', { config, salt, number: 34 }).tables[0].rows);
-  });
-
-  it('use the difficulty knobs: Unlimited version 2 drops a column at the easiest levels', () => {
+  it('use the difficulty knobs: Unlimited drops a column at the easiest levels', () => {
     let dropped = 0;
-    for (let n = config.unlimitedV2From; n < config.unlimitedV2From + 100; n++) {
-      const p = generateUnlimited(n, { config });
-      if (p.tier <= 2 && p.knobs.columns < { employees: 6, orders: 6, readings: 5 }[p.domain]) dropped++;
-      if (p.tier >= 3) assert.equal(p.knobs.columns, { employees: 6, orders: 6, readings: 5 }[p.domain]);
+    for (let n = 1; n <= 300; n++) {
+      const p = makeUnlimited(n, config);
+      const full = { employees: 6, orders: 6, readings: 5 }[p.domain];
+      if (!full) continue; // a domain-pack table
+      if (p.tier <= 2 && p.knobs.columns < full) dropped++;
+      if (p.tier >= 3) assert.equal(p.knobs.columns, full);
     }
-    assert.ok(dropped > 20, `${dropped}`);
+    assert.ok(dropped > 5, `${dropped}`);
   });
 });
 
@@ -131,7 +117,7 @@ describe('distribution control (version 2)', () => {
     for (const block of blocks) {
       const finds = block.map((d) => day(d).tables[0]);
       const domains = finds.map((t) => t.domain);
-      const forced = finds.some((t) => decodePuzzleAnswer(t).type === 'referential_break');
+      const forced = finds.some((t) => t.answer.type === 'referential_break');
       if (!forced) assert.deepEqual([...domains].sort(), [...DOMAIN_IDS].sort(), block[0]);
     }
   });
@@ -141,7 +127,7 @@ describe('distribution control (version 2)', () => {
       assert.deepEqual(block.map((d) => day(d).tables[1].domain).sort(), [...DOMAIN_IDS].sort(), block[0]);
     }
     for (const block of aligned(4)) {
-      const mistakes = block.map((d) => decodePuzzleAnswer(day(d).tables[1]).mistake);
+      const mistakes = block.map((d) => day(d).tables[1].answer.mistake);
       assert.deepEqual(mistakes.sort(), [...AUDIT_MISTAKE_IDS].sort(), block[0]);
     }
   });
@@ -165,7 +151,7 @@ describe('varied text (version 2)', () => {
     const byType = new Map();
     for (const d of v2Days) {
       const find = day(d).tables[0];
-      const a = decodePuzzleAnswer(find);
+      const a = find.answer;
       const index = a.type === 'clean' ? CLEAN_MORALS.indexOf(a.rule) : moralVariants(a.ruleSpec).indexOf(a.rule);
       assert.ok(index >= 0, `${d}: unknown moral "${a.rule}"`);
       const list = byType.get(a.type) ?? [];

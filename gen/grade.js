@@ -54,8 +54,3 @@ export function grade(answer, guess) {
   }
   return { location, type, solved: type === 'right' && location === 'exact' };
 }
-
-export function gameStatus(results, max = MAX_GUESSES) {
-  if (results.some((r) => r.solved)) return 'won';
-  return results.length >= max ? 'lost' : 'playing';
-}

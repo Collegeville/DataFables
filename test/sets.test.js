@@ -1,24 +1,22 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../gen/answer.js';
 import { addDays, dayNumber, fromDayNumber } from '../gen/dates.js';
 import { DEFECT_TYPES } from '../gen/defect-types.js';
 import { detectAll } from '../gen/detectors.js';
-import { DOMAINS, domainOf } from '../gen/domains.js';
-import { generateDay, generatePuzzle, generateSet, puzzleNumber } from '../gen/puzzle.js';
+import { domainOf } from '../gen/domains.js';
+import { generateDay, generateSet } from '../gen/puzzle.js';
+import { config, puzzleNumber } from './helpers/days.js';
 import { QUIET_RULE_MORALS } from '../gen/phrasing.js';
 import { applyRule, overlaps, ruleText } from '../gen/rules.js';
 import { SET_CYCLE_DAYS, planSetForDate } from '../gen/schedule.js';
 import {
-  SET_SLOTS, nextSlot, recordKey, setProgress, slotFromLetter,
+  SET_SLOTS, recordKey,
 } from '../gen/sets.js';
 import {
-  currentStreak, maxStreak, setShareText, setsCompleted, summary, weekly,
+  currentStreak, maxStreak, setsCompleted, summary, weekly,
 } from '../gen/stats.js';
-import { withIds } from '../gen/ids.js';
 
-const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
+
 const setDates = Array.from({ length: 120 }, (_, i) => addDays(config.dailySetFrom, i));
 
 describe('daily set files', () => {
@@ -26,7 +24,6 @@ describe('daily set files', () => {
     for (const d of setDates) {
       const set = generateDay(d, { number: puzzleNumber(d, config.firstPuzzle), config });
       assert.equal(set.kind, 'set');
-      assert.equal(set.version, 3);
       assert.deepEqual(set.tables.map((t) => t.slot), SET_SLOTS);
       assert.deepEqual(set.tables.map((t) => t.mode), ['find', 'audit', 'rule']);
       for (const t of set.tables) {
@@ -39,8 +36,8 @@ describe('daily set files', () => {
   it('build the rule table from that same day\'s find table', () => {
     for (const d of setDates) {
       const { tables: [find, , rule] } = generateSet(d, { number: 9, config });
-      const findAnswer = decodePuzzleAnswer(find);
-      const ruleAnswer = decodePuzzleAnswer(rule);
+      const findAnswer = find.answer;
+      const ruleAnswer = rule.answer;
       assert.deepEqual(rule.rows, find.rows);
       assert.equal(rule.previousSlot, 'find');
       assert.equal(rule.previousDate, d);
@@ -56,26 +53,11 @@ describe('daily set files', () => {
   it('keeps every find table exactly as its key claims', () => {
     for (const d of setDates) {
       const { tables: [find] } = generateSet(d, { config });
-      const answer = decodePuzzleAnswer(find);
+      const answer = find.answer;
       const findings = detectAll(domainOf(find), find.rows);
       if (answer.type === 'clean') assert.deepEqual(findings, [], d);
       else assert.equal(findings.length, 1, d);
     }
-  });
-
-  it('keys each table\'s answer separately', () => {
-    const { tables } = generateSet(config.dailySetFrom, { number: 20, config });
-    for (const t of tables) assert.ok(decodePuzzleAnswer(t).type);
-    const swapped = { ...tables[1], slot: 'find' };
-    assert.throws(() => decodePuzzleAnswer(swapped));
-  });
-
-  it('are published only from the configured date; earlier dates stay single tables', () => {
-    const before = addDays(config.dailySetFrom, -1);
-    const { puzzleVersion, ...day } = generateDay(before, { number: 5, config });
-    assert.deepEqual(day, withIds(generatePuzzle(before, { number: 5, config })));
-    assert.ok(puzzleVersion >= 1);
-    assert.equal(generateDay(config.dailySetFrom, { config }).kind, 'set');
   });
 
   it('cycle the find table through every defect type and one clean table', () => {
@@ -91,7 +73,7 @@ describe('daily set files', () => {
 describe('clean rule tables', () => {
   const cleanDays = setDates
     .map((d) => generateSet(d, { config }))
-    .filter((s) => decodePuzzleAnswer(s.tables[0]).type === 'clean');
+    .filter((s) => s.tables[0].answer.type === 'clean');
 
   it('exist in the sample', () => assert.ok(cleanDays.length >= 10, `${cleanDays.length}`));
 
@@ -117,7 +99,7 @@ describe('defect rule tables in a set', () => {
     const { createRng } = await import('../gen/rng.js');
     for (const [i, d] of setDates.entries()) {
       const find = generateSet(d, { config }).tables[0];
-      const prev = decodePuzzleAnswer(find);
+      const prev = find.answer;
       if (prev.type === 'clean') continue;
       const built = buildRuleDay({ rng: createRng(`set-rule:${i}`), previous: find });
       built.optionSpecs.forEach((spec, j) => {
@@ -127,33 +109,9 @@ describe('defect rule tables in a set', () => {
   });
 });
 
-describe('set navigation', () => {
-  it('starts on table a with b and c locked', () => {
-    const p = setProgress({});
-    assert.equal(p.current, 'find');
-    assert.deepEqual(p.steps.map((s) => s.state), ['current', 'locked', 'locked']);
-    assert.deepEqual(p.steps.map((s) => s.letter), ['a', 'b', 'c']);
-  });
+describe('record keys', () => {
 
-  it('unlocks the next table only after the previous one is finished', () => {
-    const p = setProgress({ find: { solved: false } });
-    assert.equal(p.current, 'audit');
-    assert.deepEqual(p.steps.map((s) => s.state), ['missed', 'current', 'locked']);
-    assert.deepEqual(p.steps.map((s) => s.open), [true, true, false]);
-  });
-
-  it('is complete when all three are finished, solved or not', () => {
-    const p = setProgress({ find: { solved: true }, audit: { solved: false }, rule: { solved: true } });
-    assert.equal(p.complete, true);
-    assert.equal(p.current, null);
-    assert.deepEqual(p.steps.map((s) => s.state), ['solved', 'missed', 'solved']);
-  });
-
-  it('maps letters and next tables', () => {
-    assert.equal(slotFromLetter('b'), 'audit');
-    assert.equal(slotFromLetter('z'), null);
-    assert.equal(nextSlot('find'), 'audit');
-    assert.equal(nextSlot('rule'), null);
+  it('are date/slot for set tables and the date for old single tables', () => {
     assert.equal(recordKey('2026-12-01', 'rule'), '2026-12-01/rule');
     assert.equal(recordKey('2026-11-12'), '2026-11-12');
   });
@@ -209,35 +167,5 @@ describe('streaks across the switch to daily sets', () => {
     const history = [legacy('2026-11-30', true), ...fullSet('2026-12-01'), ...fullSet('2026-12-02'), table('2026-12-03', 'find', true)];
     assert.equal(setsCompleted(history), 2);
     assert.equal(weekly(history, '2026-12-03').setsCompleted, 2);
-  });
-});
-
-describe('set share text', () => {
-  const text = setShareText({
-    date: '2026-12-01',
-    number: 20,
-    tables: [
-      { slot: 'find', solved: true, guesses: 2, max: 4 },
-      { slot: 'audit', solved: false, guesses: 2, max: 2 },
-      { slot: 'rule', solved: true, guesses: 1, max: 2 },
-    ],
-    streak: 4,
-    scored: true,
-    url: 'https://example.org/df/',
-  });
-
-  it('has a header, one line per table, then the streak', () => {
-    assert.deepEqual(text.split('\n'), [
-      'DataFables #20 · Dec 1 · Daily set',
-      '  20a  Find   solved in 2/4',
-      '  20b  Audit  missed (2/2)',
-      '  20c  Rule   solved in 1/2',
-      'Streak: 4 days',
-      'https://example.org/df/',
-    ]);
-  });
-
-  it('names no defect types', () => {
-    for (const t of DEFECT_TYPES) assert.ok(!text.toLowerCase().includes(t.label.toLowerCase()));
   });
 });

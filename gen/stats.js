@@ -1,9 +1,9 @@
 import { addDays, dayNumber } from './dates.js';
 import { ALL_ANSWER_TYPES } from './defect-types.js';
-import { SET_SLOTS, SLOT_LABELS, SLOT_LETTERS } from './sets.js';
+import { SET_SLOTS, SLOT_LETTERS } from './sets.js';
 
 // A record is written once per finished table:
-// { date, mode, category, solved, guesses, max, difficulty, scored, slot?, number?, classCode? }
+// { date, mode, category, solved, guesses, max, difficulty, scored, slot?, number? }
 // `category` is the answer type on find tables, or 'audit' / 'rule'.
 // `scored` is true only for a table finished as that day's puzzle (not from the archive).
 // `slot` exists only on daily-set tables; records without it come from single-table days.
@@ -128,55 +128,9 @@ export function weekly(all, today) {
   };
 }
 
-const MODE_LABELS = { find: 'Find day', audit: 'Audit day', rule: 'Rule day' };
-
-function describeResult(mode, result) {
-  if (mode === 'find') return `${result.location} · ${result.type} type`;
-  return result.solved ? 'right' : 'wrong';
-}
-
 // "#47" for a single-table day; "#47a" for the first table of a daily set; "U-312" for Unlimited.
 export function puzzleTag(puzzle) {
   if (!Number.isInteger(puzzle.number)) return '';
   if (puzzle.series === 'unlimited') return `U-${puzzle.number}`;
   return `#${puzzle.number}${puzzle.slot ? SLOT_LETTERS[puzzle.slot] : ''}`;
-}
-
-export const puzzleName = (puzzle) => (puzzleTag(puzzle) ? `DataFables ${puzzleTag(puzzle)}` : 'DataFables');
-
-function shortDate(iso) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-}
-
-// Spoiler-free by construction: only per-guess signals, never locations, values or type names.
-// Unlimited puzzles show their level and the player's run instead of a date and streak.
-export function shareText({ puzzle, results, solved, max, streak, scored, url, run }) {
-  const unlimited = puzzle.series === 'unlimited';
-  const header = unlimited
-    ? `${puzzleName(puzzle)} · Unlimited · Level ${puzzle.tier}`
-    : `${puzzleName(puzzle)} · ${shortDate(puzzle.date)} · ${MODE_LABELS[puzzle.mode] ?? 'Find day'}${scored ? '' : ' (practice)'}`;
-  const lines = [
-    header,
-    solved ? `Solved in ${results.length}/${max}` : `Not solved (${max}/${max})`,
-    ...results.map((r, i) => `  guess ${i + 1}: ${describeResult(puzzle.mode, r)}`),
-  ];
-  if (unlimited) lines.push(`Run: ${run}`);
-  else if (scored) lines.push(`Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`);
-  if (url) lines.push(url);
-  return lines.join('\n');
-}
-
-// One header line, one line per table, then the streak. `tables` is [{ slot, solved, guesses, max }].
-export function setShareText({ date, number, tables, streak, scored, url }) {
-  const name = Number.isInteger(number) ? `DataFables #${number}` : 'DataFables';
-  const lines = [`${name} · ${shortDate(date)} · Daily set${scored ? '' : ' (practice)'}`];
-  for (const t of tables) {
-    const tag = Number.isInteger(number) ? `${number}${SLOT_LETTERS[t.slot]}` : SLOT_LETTERS[t.slot];
-    const result = t.solved ? `solved in ${t.guesses}/${t.max}` : `missed (${t.max}/${t.max})`;
-    lines.push(`  ${tag.padEnd(4)} ${SLOT_LABELS[t.slot].padEnd(5)}  ${result}`);
-  }
-  if (scored) lines.push(`Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`);
-  if (url) lines.push(url);
-  return lines.join('\n');
 }

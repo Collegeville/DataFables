@@ -1,30 +1,27 @@
 // The weekly ramp (generator version 3): sets at a requested level, a Monday-to-Saturday climb,
 // a Sunday capstone, and every quality control the earlier generator had.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../gen/answer.js';
 import { addDays, dayNumber } from '../gen/dates.js';
 import { DEFECT_TYPES } from '../gen/defect-types.js';
 import { checkTable, nearDefects } from '../gen/checks.js';
-import { generateDay, puzzleNumber } from '../gen/puzzle.js';
+import { generateDay } from '../gen/puzzle.js';
+import { config, puzzleNumber } from './helpers/days.js';
 import { CAPSTONE, findKnobs, levelFor } from '../gen/ramp.js';
 import { toBankDay } from '../gen/bank.js';
 
 await import('../fables-core/fables.js');
 const { Fables } = globalThis;
 
-const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
+
 const day = (date) => generateDay(date, { number: puzzleNumber(date, config.firstPuzzle), config });
 const WEEKS = 26;
 const weeks = Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, i) => day(addDays(config.rampFrom, 7 * w + i))));
-const findType = (file) => decodePuzzleAnswer(file.tables[0]).type;
+const findType = (file) => file.tables[0].answer.type;
 
 describe('the weekly ramp', () => {
-  it('starts on a Monday after every pinned published set', () => {
+  it('starts on a Monday', () => {
     assert.equal(levelFor(config.rampFrom), 1);
-    const pinned = Object.keys(JSON.parse(readFileSync(new URL('./fixtures/published-v2.json', import.meta.url), 'utf8')));
-    assert.ok(pinned.every((d) => dayNumber(d) < dayNumber(config.rampFrom)));
   });
 
   it('leaves every day before it exactly as it was', () => {

@@ -1,6 +1,5 @@
 // Quality gate for generated tables, run by the build (and tests) on everything published.
 // A table passes only if the game's own validation rules agree with its answer key.
-import { decodePuzzleAnswer } from './answer.js';
 import { isValidIsoDate } from './dates.js';
 import { detectAll } from './detectors.js';
 import { REFERENCE_YEAR, domainOf } from './domains.js';
@@ -126,12 +125,8 @@ function checkRule(table, answer) {
 
 // Errors mean the answer key and the game's own rules disagree. Any error fails the build.
 export function checkTable(table) {
-  let answer;
-  try {
-    answer = decodePuzzleAnswer(table);
-  } catch {
-    return ['the answer cannot be decoded'];
-  }
+  const { answer } = table;
+  if (!answer || typeof answer !== 'object') return ['the table has no answer'];
   if (table.mode === 'audit') return checkAudit(table, answer);
   if (table.mode === 'rule') return checkRule(table, answer);
   return checkFind(table, answer);
