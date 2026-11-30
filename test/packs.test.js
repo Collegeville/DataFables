@@ -62,8 +62,8 @@ describe('domain packs', () => {
     const size = ids.length;
     const first = Math.ceil(dayNumber(firstDaily) / size) * size;
     const iso = (n) => addDays('1970-01-01', n);
-    for (const salt of ['', 'a', 'b', 'c', 'd']) for (let block = 0; block < 60; block++) {
-      const plans = Array.from({ length: size }, (_, i) => planPackDomains(iso(first + block * size + i), salt, ids));
+    for (let block = 0; block < 300; block++) {
+      const plans = Array.from({ length: size }, (_, i) => planPackDomains(iso(first + block * size + i), ids));
       assert.deepEqual(plans.map((p) => p.findDomain).sort(), [...ids].sort());
       assert.deepEqual(plans.map((p) => p.auditDomain).sort(), [...ids].sort());
       for (const p of plans) assert.notEqual(p.findDomain, p.auditDomain);

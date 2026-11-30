@@ -178,10 +178,10 @@ export function generateSet(date, { number = 0, config = {} } = {}) {
   const version = generatorVersionFor(date, config);
   // Version 3 keeps version 2's rotations of domains, audit mistakes and wording, and takes the
   // find type and its settings from the weekly ramp.
-  const ramp = version >= 3 ? rampPlan(date, '', config.rampFrom, PHRASINGS) : null;
+  const ramp = version >= 3 ? rampPlan(date, config.rampFrom, PHRASINGS) : null;
   const v2 = planSetV2(date);
   // On ramp days each find type's wording advances once per appearance of that type.
-  const plan = { ...v2, ...(packsOn(date, config) && planPackDomains(date, '', dailyDomains(date, config))), ...(ramp && { findType: ramp.findType, findVariant: (ramp.phrasing + phraseStart(ramp.findType, config.rampFrom)) % PHRASINGS }) };
+  const plan = { ...v2, ...(packsOn(date, config) && planPackDomains(date, dailyDomains(date, config))), ...(ramp && { findType: ramp.findType, findVariant: (ramp.phrasing + phraseStart(ramp.findType, config.rampFrom)) % PHRASINGS }) };
   const seed = (slot) => `datafables:${date}:${slot}`;
   const common = { date, number, difficulty: plan.difficulty, version };
   const find = buildPuzzle({
@@ -248,7 +248,7 @@ export function makeUnlimited(number, config = {}) {
   const waves = config.packWaves ?? [];
   const group = k % (waves.length + 1); // 0: the general domains; 1, 2, …: a wave of packs
   const kg = Math.floor(k / (waves.length + 1));
-  const planned = group === 0 ? planUnlimitedV2(tier, kg).domain : planUnlimitedPack(tier, kg, '', waves[group - 1], group - 1);
+  const planned = group === 0 ? planUnlimitedV2(tier, kg).domain : planUnlimitedPack(tier, kg, waves[group - 1], group - 1);
   const table = buildPuzzle({
     seed: `datafables-u2:${number}`,
     date: null,
