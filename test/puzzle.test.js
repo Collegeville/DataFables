@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodeAnswer, decodePuzzleAnswer, encodeAnswer } from '../site/core/answer.js';
-import { AUDIT_MISTAKES } from '../site/core/audit.js';
-import { addDays } from '../site/core/dates.js';
-import { DEFECT_TYPES } from '../site/core/defect-types.js';
-import { detectAll } from '../site/core/detectors.js';
-import { DOMAINS, domainOf } from '../site/core/domains.js';
-import { buildPuzzle, domainsFor, generateDay, generatePuzzle, puzzleNumber } from '../site/core/puzzle.js';
-import { createRng } from '../site/core/rng.js';
-import { applyRule, overlaps, ruleText } from '../site/core/rules.js';
-import { CYCLE_DAYS, planForDate } from '../site/core/schedule.js';
+import { decodeAnswer, decodePuzzleAnswer, encodeAnswer } from '../gen/answer.js';
+import { AUDIT_MISTAKES } from '../gen/audit.js';
+import { addDays } from '../gen/dates.js';
+import { DEFECT_TYPES } from '../gen/defect-types.js';
+import { detectAll } from '../gen/detectors.js';
+import { DOMAINS, domainOf } from '../gen/domains.js';
+import { buildPuzzle, domainsFor, generateDay, generatePuzzle, puzzleNumber } from '../gen/puzzle.js';
+import { createRng } from '../gen/rng.js';
+import { applyRule, overlaps, ruleText } from '../gen/rules.js';
+import { CYCLE_DAYS, planForDate } from '../gen/schedule.js';
 import { applyDecisions, judge } from './helpers/audit-judge.js';
 
 const DEFECT_IDS = DEFECT_TYPES.map((t) => t.id);
-const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
 const targetKey = (t) => ({ row: `row:${t.row}`, column: `col:${t.col}` }[t.kind] ?? `cell:${t.row}:${t.col}`);
 // What a per-cell rule flags for a target: a column target means every cell in that column.
 const flaggedKeys = (targets, rowCount) => targets.flatMap((t) => (t.kind === 'column'
@@ -159,7 +159,7 @@ describe('column-wide format defects', () => {
   }
 
   it('rule days after a column-wide defect still have exactly one catching rule', async () => {
-    const { buildRuleDay } = await import('../site/core/ruleday.js');
+    const { buildRuleDay } = await import('../gen/ruleday.js');
     for (const [i, previous] of columnPuzzles.entries()) {
       const prev = decodePuzzleAnswer(previous);
       const built = buildRuleDay({ rng: createRng(`cwr:${i}`), previous });
@@ -223,7 +223,7 @@ describe('rule days', () => {
   }
 
   it('distractors never catch the defect', async () => {
-    const { buildRuleDay } = await import('../site/core/ruleday.js');
+    const { buildRuleDay } = await import('../gen/ruleday.js');
     for (const type of DEFECT_IDS) {
       for (const domain of domainsFor(type)) {
         for (let s = 0; s < 40; s++) {

@@ -1,10 +1,10 @@
 // DataFables' puzzle screens, drawn for FablesCore: the find table with its flag sheet, and the
 // audit and rule tables with their multiple-choice forms. Ported from the pre-core app with the
 // same behavior; the core does everything around them (steps, feedback, sharing, stats).
-import { DEFECT_TYPES, typeLabel } from '../core/defect-types.js';
-import { grade } from '../core/grade.js';
-import { SLOT_LETTERS } from '../core/sets.js';
-import { puzzleTag } from '../core/stats.js';
+import { DEFECT_TYPES, typeLabel } from '../gen/defect-types.js';
+import { grade } from '../gen/grade.js';
+import { SLOT_LETTERS } from '../gen/sets.js';
+import { puzzleTag } from '../gen/stats.js';
 
 export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);

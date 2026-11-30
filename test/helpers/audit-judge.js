@@ -1,1 +1,1 @@
-export { applyDecisions, judge } from '../../site/core/checks.js';
+export { applyDecisions, judge } from '../../gen/checks.js';

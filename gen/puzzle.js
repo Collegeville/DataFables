@@ -301,6 +301,35 @@ export function generateUnlimited(number, { salt = '', config = {} } = {}) {
   return withIds({ ...(reissue ? { ...table, reissue } : table), puzzleVersion });
 }
 
+// Unlimited puzzles made on demand, in the browser, from 2026-12-01: U-1, U-2, … without end.
+// Levels rotate 1 to 5 as before. Within a level, each run of six holds every defect type and one
+// clean table, and the data topic rotates through the general domains and each wave of domain
+// packs in turn. The seeds are new, so no table repeats one from the retired pool.
+export function makeUnlimited(number, config = {}) {
+  const tier = unlimitedTier(number);
+  const k = Math.floor((number - 1) / TIER_COUNT);
+  const types = [...DEFECT_TYPES.map((t) => t.id), 'clean'];
+  const type = createRng(`datafables-u2-cycle:${tier}:${Math.floor(k / types.length)}`).shuffle(types)[k % types.length];
+  const waves = config.packWaves ?? [];
+  const group = k % (waves.length + 1); // 0: the general domains; 1, 2, …: a wave of packs
+  const kg = Math.floor(k / (waves.length + 1));
+  const planned = group === 0 ? planUnlimitedV2(tier, kg).domain : planUnlimitedPack(tier, kg, '', waves[group - 1], group - 1);
+  const table = buildPuzzle({
+    seed: `datafables-u2:${number}`,
+    date: null,
+    number,
+    series: 'unlimited',
+    tier,
+    type,
+    features: { columnWideFormat: true },
+    version: 2,
+    ...UNLIMITED_TIERS[tier],
+    domain: supporting(type, planned),
+    variant: planUnlimitedV2(tier, k).variant,
+  });
+  return withIds({ ...table, puzzleVersion: 1 });
+}
+
 export function unlimitedIndex(count, config = {}) {
   const tiers = Object.fromEntries(Object.keys(UNLIMITED_TIERS).map((t) => [t, []]));
   for (let n = 1; n <= count; n++) tiers[unlimitedTier(n)].push(n);

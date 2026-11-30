@@ -1,0 +1,8624 @@
+{
+ "frozen": "2026-11-30T15:31:36.973Z",
+ "from": "https://collegeville.github.io/DataFables/",
+ "daily": [
+  {
+   "id": "df-d-0001",
+   "serial": 1,
+   "date": "2026-11-12",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 2,
+   "parts": [
+    {
+     "id": "df-d-0001a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-12:find",
+     "knobs": {
+      "rows": 10,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Yuki Mensah",
+       "2025-09-18",
+       "1",
+       "58.79",
+       "Delivered"
+      ],
+      [
+       "O-1002",
+       "Mateo Rossi",
+       "2025-09-18",
+       "5",
+       "85.55",
+       "Pending"
+      ],
+      [
+       "O-1003",
+       "Yuki Mensah",
+       "2025-09-19",
+       "4",
+       "93.31",
+       "Shipped"
+      ],
+      [
+       "O-1004",
+       "Sami Nguyen",
+       "2025-09-22",
+       "10",
+       "49.04",
+       "Delivered"
+      ],
+      [
+       "O-1005",
+       "Owen Kim",
+       "2025-09-22",
+       "11",
+       "65.98",
+       "Pending"
+      ],
+      [
+       "O-1006",
+       "Jonah Haddad",
+       "2025-09-25",
+       "8",
+       "51.58",
+       "Shipped"
+      ],
+      [
+       "O-1007",
+       "Mateo Rossi",
+       "2025-09-25",
+       "4",
+       "149.89",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Ravi Tanaka",
+       "2025-09-26",
+       "11",
+       "68.57",
+       "Pending"
+      ],
+      [
+       "O-1009",
+       "Owen Kim",
+       "2025-09-27",
+       "3",
+       "95.61",
+       "Pending"
+      ],
+      [
+       "O-1010",
+       "Ravi Tanaka",
+       "2025-09-28",
+       "2",
+       "75.04",
+       "Returned"
+      ]
+     ],
+     "explanation": "The table passes every check: no duplicates, no placeholders, no broken references, no stray formats. The right move was to leave it alone.",
+     "moral": "Trust the checks: if none fire, ship the data as it is.",
+     "answer": {
+      "type": "clean",
+      "targets": [],
+      "explanation": "The table passes every check: no duplicates, no placeholders, no broken references, no stray formats. The right move was to leave it alone.",
+      "rule": "Trust the checks: if none fire, ship the data as it is.",
+      "ruleSpec": null
+     }
+    },
+    {
+     "id": "df-d-0001b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-12:audit",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Roof",
+       "2025-06-26",
+       "14.0",
+       "37"
+      ],
+      [
+       "R-02",
+       "Roof",
+       "2025-06-27",
+       "21.3",
+       "38"
+      ],
+      [
+       "R-03",
+       "Roof",
+       "2025-06-28",
+       "-99.9",
+       "52"
+      ],
+      [
+       "R-04",
+       "Basement",
+       "2025-06-29",
+       "13.9",
+       "67"
+      ],
+      [
+       "R-05",
+       "Garage",
+       "2025-06-30",
+       "20.0C",
+       "64"
+      ],
+      [
+       "R-06",
+       "Lab",
+       "2025-07-01",
+       "13.7",
+       "32"
+      ],
+      [
+       "R-07",
+       "Lab",
+       "2025-07-02",
+       "18.5",
+       "30"
+      ],
+      [
+       "R-08",
+       "Basement",
+       "2025-07-03",
+       "15.1",
+       "33"
+      ],
+      [
+       "R-09",
+       "Roof",
+       "2025-07-04",
+       "13.1",
+       "999"
+      ],
+      [
+       "R-10",
+       "lab",
+       "2025-07-05",
+       "20.0",
+       "64"
+      ],
+      [
+       "R-11",
+       "Roof",
+       "2025-07-06",
+       "21.8",
+       "74"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 2,
+       "col": 3,
+       "before": "-99.9",
+       "after": "17.1",
+       "note": "Filled missing value with the column mean"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 4,
+       "col": 3,
+       "before": "20.0C",
+       "after": "20.0",
+       "note": "Removed unit"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 8,
+       "col": 4,
+       "before": "999",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 3,
+       "action": "change",
+       "row": 9,
+       "col": 1,
+       "before": "lab",
+       "after": "Lab",
+       "note": "Fixed capitalization"
+      }
+     ],
+     "explanation": "Row 3's temp_c was -99.9, a placeholder code meaning \"unknown\". The cleaner replaced it with the column mean, 17.1, inventing a value nobody measured. It should have become blank.",
+     "moral": "Never let a cleaner invent values silently. Missing is more honest than a mean.",
+     "answer": {
+      "type": "audit",
+      "correct": 0,
+      "fix": {
+       "after": ""
+      },
+      "mistake": "wrong_imputation",
+      "explanation": "Row 3's temp_c was -99.9, a placeholder code meaning \"unknown\". The cleaner replaced it with the column mean, 17.1, inventing a value nobody measured. It should have become blank.",
+      "rule": "Never let a cleaner invent values silently. Missing is more honest than a mean."
+     }
+    },
+    {
+     "id": "df-d-0001c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-12:rule",
+     "knobs": {
+      "rows": 10,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Yuki Mensah",
+       "2025-09-18",
+       "1",
+       "58.79",
+       "Delivered"
+      ],
+      [
+       "O-1002",
+       "Mateo Rossi",
+       "2025-09-18",
+       "5",
+       "85.55",
+       "Pending"
+      ],
+      [
+       "O-1003",
+       "Yuki Mensah",
+       "2025-09-19",
+       "4",
+       "93.31",
+       "Shipped"
+      ],
+      [
+       "O-1004",
+       "Sami Nguyen",
+       "2025-09-22",
+       "10",
+       "49.04",
+       "Delivered"
+      ],
+      [
+       "O-1005",
+       "Owen Kim",
+       "2025-09-22",
+       "11",
+       "65.98",
+       "Pending"
+      ],
+      [
+       "O-1006",
+       "Jonah Haddad",
+       "2025-09-25",
+       "8",
+       "51.58",
+       "Shipped"
+      ],
+      [
+       "O-1007",
+       "Mateo Rossi",
+       "2025-09-25",
+       "4",
+       "149.89",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Ravi Tanaka",
+       "2025-09-26",
+       "11",
+       "68.57",
+       "Pending"
+      ],
+      [
+       "O-1009",
+       "Owen Kim",
+       "2025-09-27",
+       "3",
+       "95.61",
+       "Pending"
+      ],
+      [
+       "O-1010",
+       "Ravi Tanaka",
+       "2025-09-28",
+       "2",
+       "75.04",
+       "Returned"
+      ]
+     ],
+     "previousDate": "2026-11-12",
+     "previousNumber": 1,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "clean",
+      "targets": []
+     },
+     "options": [
+      "unit_price must not be a placeholder code (-1.00, 999.99); convert those to missing.",
+      "status must be exactly one of: Pending, Shipped, Returned.",
+      "unit_price must be between 0.01 and 95.61.",
+      "status must be unique across all rows."
+     ],
+     "explanation": "\"unit_price must not be a placeholder code (-1.00, 999.99); convert those to missing.\" passes every row of this clean table. Each of the other three would have flagged good data. A rule that fires on clean data teaches people to ignore its alarms.",
+     "moral": "The best validation rule is silent until something is actually wrong.",
+     "answer": {
+      "type": "rule",
+      "correct": 0,
+      "explanation": "\"unit_price must not be a placeholder code (-1.00, 999.99); convert those to missing.\" passes every row of this clean table. Each of the other three would have flagged good data. A rule that fires on clean data teaches people to ignore its alarms.",
+      "rule": "The best validation rule is silent until something is actually wrong."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0002",
+   "serial": 2,
+   "date": "2026-11-13",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 2,
+   "parts": [
+    {
+     "id": "df-d-0002a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-13:find",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Amara Ito",
+       "Finance",
+       "2023-03-22",
+       "22",
+       ""
+      ],
+      [
+       "E102",
+       "Mateo Singh",
+       "Marketing",
+       "2020-10-11",
+       "32",
+       "E101"
+      ],
+      [
+       "E103",
+       "Luca Dubois",
+       "Engineering",
+       "2025-02-14",
+       "50",
+       "E101"
+      ],
+      [
+       "E104",
+       "Kofi Rossi",
+       "Finance",
+       "2023-04-12",
+       "47",
+       "E102"
+      ],
+      [
+       "E105",
+       "Luca Singh",
+       "Marketing",
+       "2012-12-03",
+       "56",
+       "E102"
+      ],
+      [
+       "E106",
+       "Iris Garcia",
+       "Engineering",
+       "2022-06-15",
+       "49",
+       "E104"
+      ],
+      [
+       "E107",
+       "Yuki Reyes",
+       "Engineering",
+       "2019-08-13",
+       "53",
+       "E101"
+      ],
+      [
+       "E108",
+       "Mia Dubois",
+       "Marketing",
+       "2022-06-27",
+       "58",
+       "E104"
+      ],
+      [
+       "E109",
+       "Priya Singh",
+       "Engineering",
+       "2017-01-02",
+       "62",
+       "E103"
+      ],
+      [
+       "E110",
+       "Felix Garcia",
+       "Marketing",
+       "2023-10-13",
+       "59",
+       "E102"
+      ],
+      [
+       "E111",
+       "Ravi Ito",
+       "Sales",
+       "2023-09-01",
+       "37",
+       "E102"
+      ],
+      [
+       "E112",
+       "Elena Silva",
+       "Marketing",
+       "2015-06-23",
+       "32",
+       "E113"
+      ]
+     ],
+     "explanation": "There is no emp_id E113, yet row 12 names it as its manager_id. A broken reference like this hides rows from every joined report.",
+     "moral": "A manager_id with no matching emp_id is a broken link; flag it.",
+     "answer": {
+      "type": "referential_break",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 11,
+        "col": 5
+       }
+      ],
+      "explanation": "There is no emp_id E113, yet row 12 names it as its manager_id. A broken reference like this hides rows from every joined report.",
+      "rule": "A manager_id with no matching emp_id is a broken link; flag it.",
+      "ruleSpec": {
+       "kind": "refExists",
+       "col": "manager_id",
+       "refersTo": "emp_id"
+      }
+     }
+    },
+    {
+     "id": "df-d-0002b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-13:audit",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Felix Kowalski",
+       "2025-07-26",
+       "8",
+       "30.47",
+       "Pending"
+      ],
+      [
+       "O-1002",
+       "Kofi Garcia",
+       "2025-07-26",
+       "2",
+       "91.24",
+       "Returned"
+      ],
+      [
+       "O-1003",
+       "Mia Okafor",
+       "2025-07-28",
+       "12",
+       "105.45",
+       "Delivered"
+      ],
+      [
+       "O-1004",
+       "Hana Haddad",
+       "2025-07-29",
+       "12",
+       "60.90",
+       "Returned"
+      ],
+      [
+       "O-1005",
+       "Felix Novak",
+       "July 30, 2025",
+       "3",
+       "129.22",
+       "Pending"
+      ],
+      [
+       "O-1006",
+       "Felix Kowalski",
+       "2025-08-01",
+       "11",
+       "44.93",
+       "Shipped"
+      ],
+      [
+       "O-1007",
+       "Mia Okafor",
+       "2025-08-02",
+       "9",
+       "106.95",
+       "Shipped"
+      ],
+      [
+       "O-1008",
+       "Kofi Garcia",
+       "2025-08-03",
+       "6",
+       "93.53",
+       "Returned"
+      ],
+      [
+       "O-1009",
+       "Hana Haddad",
+       "2025-08-05",
+       "8",
+       "28.68",
+       "RETURNED"
+      ],
+      [
+       "O-1004",
+       "Hana Haddad",
+       "2025-07-29",
+       "12",
+       "60.90",
+       "Returned"
+      ],
+      [
+       "O-1010",
+       "Felix Kowalski",
+       "2025-08-07",
+       "2",
+       "4.08",
+       "Returned"
+      ],
+      [
+       "O-1011",
+       "Felix Novak",
+       "2025-08-10",
+       "8",
+       "39.11",
+       "Returned"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 4,
+       "col": 2,
+       "before": "July 30, 2025",
+       "after": "2025-07-30",
+       "note": "Standardized date"
+      },
+      {
+       "id": 1,
+       "action": "drop",
+       "row": 6,
+       "ref": 2,
+       "note": "Merged into row 3 (same customer)"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 8,
+       "col": 5,
+       "before": "RETURNED",
+       "after": "Returned",
+       "note": "Fixed capitalization"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 9,
+       "ref": 3,
+       "note": "Exact duplicate of row 4"
+      }
+     ],
+     "explanation": "Row 7 was merged into row 3 because both have customer \"Mia Okafor\", but they differ in order_id, order_date, quantity, unit_price, status. They are two different orders, and the merge deleted a real one.",
+     "moral": "A matching customer is a hint, not proof. Check every field before merging.",
+     "answer": {
+      "type": "audit",
+      "correct": 1,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "over_merge",
+      "explanation": "Row 7 was merged into row 3 because both have customer \"Mia Okafor\", but they differ in order_id, order_date, quantity, unit_price, status. They are two different orders, and the merge deleted a real one.",
+      "rule": "A matching customer is a hint, not proof. Check every field before merging."
+     }
+    },
+    {
+     "id": "df-d-0002c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-13:rule",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Amara Ito",
+       "Finance",
+       "2023-03-22",
+       "22",
+       ""
+      ],
+      [
+       "E102",
+       "Mateo Singh",
+       "Marketing",
+       "2020-10-11",
+       "32",
+       "E101"
+      ],
+      [
+       "E103",
+       "Luca Dubois",
+       "Engineering",
+       "2025-02-14",
+       "50",
+       "E101"
+      ],
+      [
+       "E104",
+       "Kofi Rossi",
+       "Finance",
+       "2023-04-12",
+       "47",
+       "E102"
+      ],
+      [
+       "E105",
+       "Luca Singh",
+       "Marketing",
+       "2012-12-03",
+       "56",
+       "E102"
+      ],
+      [
+       "E106",
+       "Iris Garcia",
+       "Engineering",
+       "2022-06-15",
+       "49",
+       "E104"
+      ],
+      [
+       "E107",
+       "Yuki Reyes",
+       "Engineering",
+       "2019-08-13",
+       "53",
+       "E101"
+      ],
+      [
+       "E108",
+       "Mia Dubois",
+       "Marketing",
+       "2022-06-27",
+       "58",
+       "E104"
+      ],
+      [
+       "E109",
+       "Priya Singh",
+       "Engineering",
+       "2017-01-02",
+       "62",
+       "E103"
+      ],
+      [
+       "E110",
+       "Felix Garcia",
+       "Marketing",
+       "2023-10-13",
+       "59",
+       "E102"
+      ],
+      [
+       "E111",
+       "Ravi Ito",
+       "Sales",
+       "2023-09-01",
+       "37",
+       "E102"
+      ],
+      [
+       "E112",
+       "Elena Silva",
+       "Marketing",
+       "2015-06-23",
+       "32",
+       "E113"
+      ]
+     ],
+     "previousDate": "2026-11-13",
+     "previousNumber": 2,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "referential_break",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 11,
+        "col": 5
+       }
+      ]
+     },
+     "options": [
+      "Every non-empty manager_id must match an existing emp_id.",
+      "manager_id must not be blank.",
+      "age must be between 16 and 800.",
+      "age must be between 16 and 80."
+     ],
+     "explanation": "\"Every non-empty manager_id must match an existing emp_id.\" flags row 12's manager_id (E113) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "Every non-empty manager_id must match an existing emp_id.",
+     "answer": {
+      "type": "rule",
+      "correct": 0,
+      "explanation": "\"Every non-empty manager_id must match an existing emp_id.\" flags row 12's manager_id (E113) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "Every non-empty manager_id must match an existing emp_id."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0003",
+   "serial": 3,
+   "date": "2026-11-14",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0003a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-14:find",
+     "knobs": {
+      "rows": 10,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Jonah Patel",
+       "Engineering",
+       "2021-07-16",
+       "25",
+       ""
+      ],
+      [
+       "E102",
+       "Omar Novak",
+       "Marketing",
+       "2025-04-03",
+       "42",
+       "E101"
+      ],
+      [
+       "E103",
+       "Tomás Silva",
+       "Engineering",
+       "2015-12-29",
+       "43",
+       "E102"
+      ],
+      [
+       "E104",
+       "Ava Silva",
+       "Finance",
+       "2016-09-03",
+       "999",
+       "E103"
+      ],
+      [
+       "E105",
+       "Sofia Dubois",
+       "Sales",
+       "2016-05-26",
+       "48",
+       "E102"
+      ],
+      [
+       "E106",
+       "Sami Novak",
+       "Support",
+       "2021-06-15",
+       "55",
+       "E102"
+      ],
+      [
+       "E107",
+       "Aisha Moreno",
+       "Marketing",
+       "2024-07-21",
+       "49",
+       "E104"
+      ],
+      [
+       "E108",
+       "Leila Larsen",
+       "Finance",
+       "2013-03-19",
+       "59",
+       "E104"
+      ],
+      [
+       "E109",
+       "Luca Patel",
+       "Engineering",
+       "2020-03-08",
+       "59",
+       "E104"
+      ],
+      [
+       "E110",
+       "Felix Reyes",
+       "Engineering",
+       "2022-01-11",
+       "33",
+       "E101"
+      ]
+     ],
+     "explanation": "The 999 in row 4 is a sentinel: a code meaning \"no data\". Treated as a number, it drags age statistics far off. Convert it to missing.",
+     "moral": "Scan age for the codes 999, 0, -1 and blank them out.",
+     "answer": {
+      "type": "sentinel_value",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 3,
+        "col": 4
+       }
+      ],
+      "explanation": "The 999 in row 4 is a sentinel: a code meaning \"no data\". Treated as a number, it drags age statistics far off. Convert it to missing.",
+      "rule": "Scan age for the codes 999, 0, -1 and blank them out.",
+      "ruleSpec": {
+       "kind": "notIn",
+       "col": "age",
+       "values": [
+        "999",
+        "0",
+        "-1"
+       ]
+      }
+     }
+    },
+    {
+     "id": "df-d-0003b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-14:audit",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Jonah Cohen",
+       "Sales",
+       "2017-02-11",
+       "74",
+       ""
+      ],
+      [
+       "E102",
+       "Yuki Silva",
+       "Sales",
+       "August 27, 2016",
+       "48",
+       "E101"
+      ],
+      [
+       "E103",
+       "Mia Garcia",
+       "Sales",
+       "2017-08-04",
+       "57",
+       "E101"
+      ],
+      [
+       "E104",
+       "Jonah Patel",
+       "Finance",
+       "2014-10-14",
+       "60",
+       "E103"
+      ],
+      [
+       "E105",
+       "Tomás Moreno",
+       "SUPPORT",
+       "2015-07-30",
+       "52",
+       "E103"
+      ],
+      [
+       "E106",
+       "Felix Patel",
+       "Sales",
+       "2016-02-10",
+       "40",
+       "E104"
+      ],
+      [
+       "E107",
+       "Owen Rossi",
+       "Marketing",
+       "2022-02-09",
+       "29",
+       "E101"
+      ],
+      [
+       "E108",
+       "Amara Okafor",
+       "Support",
+       "2014-07-14",
+       "36",
+       "E102"
+      ],
+      [
+       "E109",
+       "Elena Silva",
+       "Sales",
+       "2021-07-03",
+       "60",
+       "E103"
+      ],
+      [
+       "E110",
+       "Luca Rossi",
+       "Engineering",
+       "2021-03-24",
+       "28",
+       "E102"
+      ],
+      [
+       "E107",
+       "Owen Rossi",
+       "Marketing",
+       "2022-02-09",
+       "29",
+       "E101"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "drop",
+       "row": 0,
+       "note": "Outlier in age"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 1,
+       "col": 3,
+       "before": "August 27, 2016",
+       "after": "2016-08-27",
+       "note": "Standardized date"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 4,
+       "col": 2,
+       "before": "SUPPORT",
+       "after": "Support",
+       "note": "Fixed capitalization"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 10,
+       "ref": 6,
+       "note": "Exact duplicate of row 7"
+      }
+     ],
+     "explanation": "Row 1 was removed as an outlier, but age = 74 is unusual, not impossible: anything from 16 to 80 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+     "moral": "Deleting real extremes biases the data toward the middle. Keep them unless a rule says otherwise.",
+     "answer": {
+      "type": "audit",
+      "correct": 0,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "drop_valid_outlier",
+      "explanation": "Row 1 was removed as an outlier, but age = 74 is unusual, not impossible: anything from 16 to 80 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+      "rule": "Deleting real extremes biases the data toward the middle. Keep them unless a rule says otherwise."
+     }
+    },
+    {
+     "id": "df-d-0003c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-14:rule",
+     "knobs": {
+      "rows": 10,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Jonah Patel",
+       "Engineering",
+       "2021-07-16",
+       "25",
+       ""
+      ],
+      [
+       "E102",
+       "Omar Novak",
+       "Marketing",
+       "2025-04-03",
+       "42",
+       "E101"
+      ],
+      [
+       "E103",
+       "Tomás Silva",
+       "Engineering",
+       "2015-12-29",
+       "43",
+       "E102"
+      ],
+      [
+       "E104",
+       "Ava Silva",
+       "Finance",
+       "2016-09-03",
+       "999",
+       "E103"
+      ],
+      [
+       "E105",
+       "Sofia Dubois",
+       "Sales",
+       "2016-05-26",
+       "48",
+       "E102"
+      ],
+      [
+       "E106",
+       "Sami Novak",
+       "Support",
+       "2021-06-15",
+       "55",
+       "E102"
+      ],
+      [
+       "E107",
+       "Aisha Moreno",
+       "Marketing",
+       "2024-07-21",
+       "49",
+       "E104"
+      ],
+      [
+       "E108",
+       "Leila Larsen",
+       "Finance",
+       "2013-03-19",
+       "59",
+       "E104"
+      ],
+      [
+       "E109",
+       "Luca Patel",
+       "Engineering",
+       "2020-03-08",
+       "59",
+       "E104"
+      ],
+      [
+       "E110",
+       "Felix Reyes",
+       "Engineering",
+       "2022-01-11",
+       "33",
+       "E101"
+      ]
+     ],
+     "previousDate": "2026-11-14",
+     "previousNumber": 3,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "sentinel_value",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 3,
+        "col": 4
+       }
+      ]
+     },
+     "options": [
+      "emp_id must be unique across all rows.",
+      "age must be a whole number.",
+      "name must not be blank.",
+      "age must not be a placeholder code (999, 0, -1); convert those to missing."
+     ],
+     "explanation": "\"age must not be a placeholder code (999, 0, -1); convert those to missing.\" flags row 4's age (999) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "age must not be a placeholder code (999, 0, -1); convert those to missing.",
+     "answer": {
+      "type": "rule",
+      "correct": 3,
+      "explanation": "\"age must not be a placeholder code (999, 0, -1); convert those to missing.\" flags row 4's age (999) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "age must not be a placeholder code (999, 0, -1); convert those to missing."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0004",
+   "serial": 4,
+   "date": "2026-11-15",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0004a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-15:find",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Mateo Novak",
+       "Sales",
+       "2013-03-13",
+       "53",
+       ""
+      ],
+      [
+       "E102",
+       "Owen Cohen",
+       "Engineering",
+       "2022-02-11",
+       "22",
+       "E101"
+      ],
+      [
+       "E103",
+       "Maya Haddad",
+       "Finance",
+       "2025-10-27",
+       "25",
+       "E102"
+      ],
+      [
+       "E104",
+       "Nia Fischer",
+       "Marketing",
+       "2015-02-08",
+       "43",
+       "E102"
+      ],
+      [
+       "E105",
+       "Sami Haddad",
+       "Support",
+       "2022-06-14",
+       "57",
+       "E102"
+      ],
+      [
+       "E106",
+       "Mia Tanaka",
+       "Finance",
+       "2024-10-21",
+       "26",
+       "E102"
+      ],
+      [
+       "E107",
+       "Ingrid Okafor",
+       "Finance",
+       "2025-06-23",
+       "38",
+       "E102"
+      ],
+      [
+       "E108",
+       "Hana Okafor",
+       "Sales",
+       "2019-04-06",
+       "41",
+       "E101"
+      ],
+      [
+       "E109",
+       "Kenji Larsen",
+       "Marketing",
+       "2013-07-30",
+       "57",
+       "E103"
+      ],
+      [
+       "E110",
+       "Jonah Ito",
+       "Marketing",
+       "2012-11-22",
+       "32",
+       "E102"
+      ],
+      [
+       "E110",
+       "Jonah Ito",
+       "Marketing",
+       "2012-11-22",
+       "32",
+       "E102"
+      ],
+      [
+       "E111",
+       "Hana Singh",
+       "Engineering",
+       "2021-02-18",
+       "30",
+       "E102"
+      ]
+     ],
+     "explanation": "There are two copies of emp_id E110, in rows 10 and 11. Duplicates usually come from a load that ran twice, and they skew headcount and payroll.",
+     "moral": "Reject any table where a emp_id appears twice.",
+     "answer": {
+      "type": "duplicate_row",
+      "targets": [
+       {
+        "kind": "row",
+        "row": 9
+       },
+       {
+        "kind": "row",
+        "row": 10
+       }
+      ],
+      "explanation": "There are two copies of emp_id E110, in rows 10 and 11. Duplicates usually come from a load that ran twice, and they skew headcount and payroll.",
+      "rule": "Reject any table where a emp_id appears twice.",
+      "ruleSpec": {
+       "kind": "unique",
+       "col": "emp_id"
+      }
+     }
+    },
+    {
+     "id": "df-d-0004b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-15:audit",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Lab",
+       "2025-02-26",
+       "27.6",
+       "36"
+      ],
+      [
+       "R-02",
+       "Basement",
+       "2025-02-27",
+       "19.5",
+       "25"
+      ],
+      [
+       "R-03",
+       "Basement",
+       "February 28, 2025",
+       "24.2",
+       "26"
+      ],
+      [
+       "R-04",
+       "Lab",
+       "2025-03-01",
+       "21.7",
+       "60"
+      ],
+      [
+       "R-05",
+       "Roof",
+       "2025-03-02",
+       "13.3",
+       "54"
+      ],
+      [
+       "R-06",
+       "Roof",
+       "2025-03-03",
+       "16.8",
+       "47"
+      ],
+      [
+       "R-07",
+       "Garage",
+       "2025-03-04",
+       "22.3C",
+       "46"
+      ],
+      [
+       "R-08",
+       "Roof",
+       "2025-03-05",
+       "24.7",
+       "56"
+      ],
+      [
+       "R-09",
+       "Garage",
+       "2025-03-06",
+       "15.0",
+       "77"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "2025-03-07",
+       "-99.9",
+       "80"
+      ],
+      [
+       "R-09",
+       "Garage",
+       "2025-03-06",
+       "15.0",
+       "77"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 2,
+       "col": 2,
+       "before": "February 28, 2025",
+       "after": "2025-02-28",
+       "note": "Standardized date"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 6,
+       "col": 3,
+       "before": "22.3C",
+       "after": "22.3",
+       "note": "Removed unit"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 9,
+       "col": 3,
+       "before": "-99.9",
+       "after": "20.6",
+       "note": "Filled missing value with the column mean"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 10,
+       "ref": 8,
+       "note": "Exact duplicate of row 9"
+      }
+     ],
+     "explanation": "Row 10's temp_c was -99.9, a placeholder code meaning \"unknown\". The cleaner replaced it with the column mean, 20.6, inventing a value nobody measured. It should have become blank.",
+     "moral": "Filling a placeholder with the column mean hides how much data is actually missing.",
+     "answer": {
+      "type": "audit",
+      "correct": 2,
+      "fix": {
+       "after": ""
+      },
+      "mistake": "wrong_imputation",
+      "explanation": "Row 10's temp_c was -99.9, a placeholder code meaning \"unknown\". The cleaner replaced it with the column mean, 20.6, inventing a value nobody measured. It should have become blank.",
+      "rule": "Filling a placeholder with the column mean hides how much data is actually missing."
+     }
+    },
+    {
+     "id": "df-d-0004c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-15:rule",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Mateo Novak",
+       "Sales",
+       "2013-03-13",
+       "53",
+       ""
+      ],
+      [
+       "E102",
+       "Owen Cohen",
+       "Engineering",
+       "2022-02-11",
+       "22",
+       "E101"
+      ],
+      [
+       "E103",
+       "Maya Haddad",
+       "Finance",
+       "2025-10-27",
+       "25",
+       "E102"
+      ],
+      [
+       "E104",
+       "Nia Fischer",
+       "Marketing",
+       "2015-02-08",
+       "43",
+       "E102"
+      ],
+      [
+       "E105",
+       "Sami Haddad",
+       "Support",
+       "2022-06-14",
+       "57",
+       "E102"
+      ],
+      [
+       "E106",
+       "Mia Tanaka",
+       "Finance",
+       "2024-10-21",
+       "26",
+       "E102"
+      ],
+      [
+       "E107",
+       "Ingrid Okafor",
+       "Finance",
+       "2025-06-23",
+       "38",
+       "E102"
+      ],
+      [
+       "E108",
+       "Hana Okafor",
+       "Sales",
+       "2019-04-06",
+       "41",
+       "E101"
+      ],
+      [
+       "E109",
+       "Kenji Larsen",
+       "Marketing",
+       "2013-07-30",
+       "57",
+       "E103"
+      ],
+      [
+       "E110",
+       "Jonah Ito",
+       "Marketing",
+       "2012-11-22",
+       "32",
+       "E102"
+      ],
+      [
+       "E110",
+       "Jonah Ito",
+       "Marketing",
+       "2012-11-22",
+       "32",
+       "E102"
+      ],
+      [
+       "E111",
+       "Hana Singh",
+       "Engineering",
+       "2021-02-18",
+       "30",
+       "E102"
+      ]
+     ],
+     "previousDate": "2026-11-15",
+     "previousNumber": 4,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "duplicate_row",
+      "targets": [
+       {
+        "kind": "row",
+        "row": 9
+       },
+       {
+        "kind": "row",
+        "row": 10
+       }
+      ]
+     },
+     "options": [
+      "age must be a whole number.",
+      "emp_id must be unique across all rows.",
+      "Every hire_date value must match YYYY-MM-DD.",
+      "age must not be a placeholder code (999, 0, -1); convert those to missing."
+     ],
+     "explanation": "\"emp_id must be unique across all rows.\" flags the duplicate in rows 10 and 11 and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "emp_id must be unique across all rows.",
+     "answer": {
+      "type": "rule",
+      "correct": 1,
+      "explanation": "\"emp_id must be unique across all rows.\" flags the duplicate in rows 10 and 11 and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "emp_id must be unique across all rows."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0005",
+   "serial": 5,
+   "date": "2026-11-16",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0005a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-16:find",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Diego Kim",
+       "2025-03-15",
+       "8",
+       "112.48",
+       "Shipped"
+      ],
+      [
+       "O-1002",
+       "Hana Larsen",
+       "2025-03-16",
+       "6",
+       "23.02",
+       "Delivered"
+      ],
+      [
+       "O-1003",
+       "Omar Reyes",
+       "2025-03-16",
+       "6",
+       "105.80",
+       "Shipped"
+      ],
+      [
+       "O-1004",
+       "Diego Kim",
+       "2025-03-16",
+       "3",
+       "8.34",
+       "Delivered"
+      ],
+      [
+       "O-1005",
+       "Hana Larsen",
+       "2025-03-18",
+       "9",
+       "145.63",
+       "Shipped"
+      ],
+      [
+       "O-1006",
+       "Elena Singh",
+       "2025-03-20",
+       "9",
+       "143.54",
+       "Returned"
+      ],
+      [
+       "O-1007",
+       "Ingrid Fischer",
+       "2025-03-22",
+       "7",
+       "125.31",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Elena Singh",
+       "2025-03-25",
+       "4",
+       "105.47",
+       "Shipped"
+      ],
+      [
+       "O-1009",
+       "Elena Novak",
+       "2025-03-27",
+       "11",
+       "77.31",
+       "Pending"
+      ],
+      [
+       "O-1010",
+       "Ingrid Fischer",
+       "2025-03-29",
+       "6",
+       "61.58",
+       "Delivered"
+      ],
+      [
+       "O-1011",
+       "Elena Novak",
+       "2025-03-31",
+       "1",
+       "87.09",
+       "Delivered"
+      ]
+     ],
+     "explanation": "Everything here is in order. A good analyst says so with confidence instead of inventing a problem to fix.",
+     "moral": "Over-cleaning is a defect too. Leave good data alone.",
+     "answer": {
+      "type": "clean",
+      "targets": [],
+      "explanation": "Everything here is in order. A good analyst says so with confidence instead of inventing a problem to fix.",
+      "rule": "Over-cleaning is a defect too. Leave good data alone.",
+      "ruleSpec": null
+     }
+    },
+    {
+     "id": "df-d-0005b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-16:audit",
+     "knobs": {
+      "rows": 13,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Ingrid Haddad",
+       "Support",
+       "2022-11-19",
+       "24",
+       ""
+      ],
+      [
+       "E102",
+       "Chen Moreno",
+       "Finance",
+       "2020-12-25",
+       "47",
+       "E101"
+      ],
+      [
+       "E103",
+       "Mia Nguyen",
+       "Engineering",
+       "2024-03-20",
+       "50",
+       "E101"
+      ],
+      [
+       "E104",
+       "Ava Nguyen",
+       "Finance",
+       "2021-04-15",
+       "25",
+       "E102"
+      ],
+      [
+       "E105",
+       "Zara Ito",
+       "Support",
+       "2025-02-25",
+       "28",
+       "E102"
+      ],
+      [
+       "E106",
+       "Kenji Okafor",
+       "Support",
+       "09/07/2016",
+       "36",
+       "E102"
+      ],
+      [
+       "E107",
+       "Hana Larsen",
+       "engineering",
+       "2021-10-14",
+       "61",
+       "E103"
+      ],
+      [
+       "E108",
+       "Aisha Reyes",
+       "Sales",
+       "2018-01-26",
+       "63",
+       "E102"
+      ],
+      [
+       "E109",
+       "Diego Reyes",
+       "Finance",
+       "2012-03-20",
+       "45",
+       "E104"
+      ],
+      [
+       "E110",
+       "Jonah Kowalski",
+       "Sales",
+       "2013-03-29",
+       "39",
+       "E104"
+      ],
+      [
+       "E110",
+       "Jonah Kowalski",
+       "Sales",
+       "2013-03-29",
+       "39",
+       "E104"
+      ],
+      [
+       "E111",
+       "Sofia Silva",
+       "Engineering",
+       "04/14/2024",
+       "31",
+       "E103"
+      ],
+      [
+       "E112",
+       "Ava Haddad",
+       "Finance",
+       "2025-08-16",
+       "35",
+       "E102"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 5,
+       "col": 3,
+       "before": "09/07/2016",
+       "after": "2016-07-09",
+       "note": "Standardized date"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 6,
+       "col": 2,
+       "before": "engineering",
+       "after": "Engineering",
+       "note": "Fixed capitalization"
+      },
+      {
+       "id": 2,
+       "action": "drop",
+       "row": 10,
+       "ref": 9,
+       "note": "Exact duplicate of row 10"
+      },
+      {
+       "id": 3,
+       "action": "change",
+       "row": 11,
+       "col": 3,
+       "before": "04/14/2024",
+       "after": "2024-04-14",
+       "note": "Standardized date"
+      }
+     ],
+     "explanation": "Row 6's hire_date \"09/07/2016\" was read as day/month, giving 2016-07-09. But row 12 has \"04/14/2024\", which only works as month/day, so this source writes the month first. The correct value is 2016-09-07.",
+     "moral": "Check one unambiguous date before converting a column of 03/05-style dates.",
+     "answer": {
+      "type": "audit",
+      "correct": 0,
+      "fix": {
+       "after": "2016-09-07"
+      },
+      "mistake": "bad_date_parse",
+      "explanation": "Row 6's hire_date \"09/07/2016\" was read as day/month, giving 2016-07-09. But row 12 has \"04/14/2024\", which only works as month/day, so this source writes the month first. The correct value is 2016-09-07.",
+      "rule": "Check one unambiguous date before converting a column of 03/05-style dates."
+     }
+    },
+    {
+     "id": "df-d-0005c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-16:rule",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Diego Kim",
+       "2025-03-15",
+       "8",
+       "112.48",
+       "Shipped"
+      ],
+      [
+       "O-1002",
+       "Hana Larsen",
+       "2025-03-16",
+       "6",
+       "23.02",
+       "Delivered"
+      ],
+      [
+       "O-1003",
+       "Omar Reyes",
+       "2025-03-16",
+       "6",
+       "105.80",
+       "Shipped"
+      ],
+      [
+       "O-1004",
+       "Diego Kim",
+       "2025-03-16",
+       "3",
+       "8.34",
+       "Delivered"
+      ],
+      [
+       "O-1005",
+       "Hana Larsen",
+       "2025-03-18",
+       "9",
+       "145.63",
+       "Shipped"
+      ],
+      [
+       "O-1006",
+       "Elena Singh",
+       "2025-03-20",
+       "9",
+       "143.54",
+       "Returned"
+      ],
+      [
+       "O-1007",
+       "Ingrid Fischer",
+       "2025-03-22",
+       "7",
+       "125.31",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Elena Singh",
+       "2025-03-25",
+       "4",
+       "105.47",
+       "Shipped"
+      ],
+      [
+       "O-1009",
+       "Elena Novak",
+       "2025-03-27",
+       "11",
+       "77.31",
+       "Pending"
+      ],
+      [
+       "O-1010",
+       "Ingrid Fischer",
+       "2025-03-29",
+       "6",
+       "61.58",
+       "Delivered"
+      ],
+      [
+       "O-1011",
+       "Elena Novak",
+       "2025-03-31",
+       "1",
+       "87.09",
+       "Delivered"
+      ]
+     ],
+     "previousDate": "2026-11-16",
+     "previousNumber": 5,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "clean",
+      "targets": []
+     },
+     "options": [
+      "quantity must be between 1 and 10000.",
+      "quantity must be between 1 and 9.",
+      "status must be unique across all rows.",
+      "unit_price must be between 23.02 and 5000."
+     ],
+     "explanation": "\"quantity must be between 1 and 10000.\" passes every row of this clean table. Each of the other three would have flagged good data. A rule that fires on clean data teaches people to ignore its alarms.",
+     "moral": "Noisy rules train people to click past warnings. Keep rules quiet on clean data.",
+     "answer": {
+      "type": "rule",
+      "correct": 0,
+      "explanation": "\"quantity must be between 1 and 10000.\" passes every row of this clean table. Each of the other three would have flagged good data. A rule that fires on clean data teaches people to ignore its alarms.",
+      "rule": "Noisy rules train people to click past warnings. Keep rules quiet on clean data."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0006",
+   "serial": 6,
+   "date": "2026-11-17",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0006a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-17:find",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Lab",
+       "2025-02-07",
+       "21.2",
+       "75"
+      ],
+      [
+       "R-02",
+       "Roof",
+       "2025-02-08",
+       "21.7",
+       "56"
+      ],
+      [
+       "R-03",
+       "Basement",
+       "2025-02-09",
+       "22.8",
+       "69"
+      ],
+      [
+       "R-04",
+       "Garage",
+       "2025-02-10",
+       "27.3",
+       "65"
+      ],
+      [
+       "R-05",
+       "Garage",
+       "2025-02-11",
+       "-45.0",
+       "54"
+      ],
+      [
+       "R-06",
+       "Lab",
+       "2025-02-12",
+       "16.5",
+       "80"
+      ],
+      [
+       "R-07",
+       "Basement",
+       "2025-02-13",
+       "13.0",
+       "52"
+      ],
+      [
+       "R-08",
+       "Lab",
+       "2025-02-14",
+       "26.3",
+       "50"
+      ],
+      [
+       "R-09",
+       "Roof",
+       "2025-02-15",
+       "20.1",
+       "79"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "2025-02-16",
+       "27.8",
+       "53"
+      ],
+      [
+       "R-11",
+       "Basement",
+       "2025-02-17",
+       "17.5",
+       "43"
+      ]
+     ],
+     "explanation": "-45.0 is out of range for temp_c (-40 to 60), in row 5. Deleting it hides the mistake; tracing it back fixes the cause.",
+     "moral": "Check every temp_c against its plausible range, -40 to 60.",
+     "answer": {
+      "type": "out_of_range",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 4,
+        "col": 3
+       }
+      ],
+      "explanation": "-45.0 is out of range for temp_c (-40 to 60), in row 5. Deleting it hides the mistake; tracing it back fixes the cause.",
+      "rule": "Check every temp_c against its plausible range, -40 to 60.",
+      "ruleSpec": {
+       "kind": "range",
+       "col": "temp_c",
+       "lo": -40,
+       "hi": 60
+      }
+     }
+    },
+    {
+     "id": "df-d-0006b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-17:audit",
+     "knobs": {
+      "rows": 13,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Jonah Rossi",
+       "2025-02-21",
+       "11",
+       "136.47",
+       "Pending"
+      ],
+      [
+       "O-1002",
+       "Felix Okafor",
+       "2025-02-22",
+       "2",
+       "134.72",
+       "Returned"
+      ],
+      [
+       "O-1003",
+       "Kenji Moreno",
+       "2025-02-22",
+       "3",
+       "1453.62",
+       "Shipped"
+      ],
+      [
+       "O-1004",
+       "Ingrid Reyes",
+       "2025-02-22",
+       "6",
+       "22.68",
+       "Pending"
+      ],
+      [
+       "O-1005",
+       "Kenji Moreno",
+       "2025-02-22",
+       "8",
+       "85.18",
+       "Returned"
+      ],
+      [
+       "O-1006",
+       "Felix Okafor",
+       "February 22, 2025",
+       "12",
+       "120.24",
+       "Shipped"
+      ],
+      [
+       "O-1007",
+       "Ingrid Reyes",
+       "2025-02-25",
+       "12",
+       "37.93",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Felix Okafor",
+       "2025-02-28",
+       "6",
+       "-1.00",
+       "Shipped"
+      ],
+      [
+       "O-1009",
+       "Jonah Rossi",
+       "2025-03-02",
+       "12",
+       "46.93",
+       "Shipped"
+      ],
+      [
+       "O-1010",
+       "Ingrid Reyes",
+       "2025-03-05",
+       "1",
+       "13.61",
+       "Shipped"
+      ],
+      [
+       "O-1011",
+       "Kenji Moreno",
+       "2025-03-05",
+       "9",
+       "90.18",
+       "Shipped"
+      ],
+      [
+       "O-1012",
+       "Jonah Rossi",
+       "2025-03-08",
+       "5",
+       "11.37",
+       "Returned"
+      ],
+      [
+       "O-1005",
+       "Kenji Moreno",
+       "2025-02-22",
+       "8",
+       "85.18",
+       "Returned"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "drop",
+       "row": 2,
+       "note": "Outlier in unit_price"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 5,
+       "col": 2,
+       "before": "February 22, 2025",
+       "after": "2025-02-22",
+       "note": "Standardized date"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 7,
+       "col": 4,
+       "before": "-1.00",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 12,
+       "ref": 4,
+       "note": "Exact duplicate of row 5"
+      }
+     ],
+     "explanation": "Row 3 was removed as an outlier, but unit_price = 1453.62 is unusual, not impossible: anything from 0.01 to 5000 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+     "moral": "A cleaner should explain every deletion with a failed rule, not with \"looks odd\".",
+     "answer": {
+      "type": "audit",
+      "correct": 0,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "drop_valid_outlier",
+      "explanation": "Row 3 was removed as an outlier, but unit_price = 1453.62 is unusual, not impossible: anything from 0.01 to 5000 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+      "rule": "A cleaner should explain every deletion with a failed rule, not with \"looks odd\"."
+     }
+    },
+    {
+     "id": "df-d-0006c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-17:rule",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Lab",
+       "2025-02-07",
+       "21.2",
+       "75"
+      ],
+      [
+       "R-02",
+       "Roof",
+       "2025-02-08",
+       "21.7",
+       "56"
+      ],
+      [
+       "R-03",
+       "Basement",
+       "2025-02-09",
+       "22.8",
+       "69"
+      ],
+      [
+       "R-04",
+       "Garage",
+       "2025-02-10",
+       "27.3",
+       "65"
+      ],
+      [
+       "R-05",
+       "Garage",
+       "2025-02-11",
+       "-45.0",
+       "54"
+      ],
+      [
+       "R-06",
+       "Lab",
+       "2025-02-12",
+       "16.5",
+       "80"
+      ],
+      [
+       "R-07",
+       "Basement",
+       "2025-02-13",
+       "13.0",
+       "52"
+      ],
+      [
+       "R-08",
+       "Lab",
+       "2025-02-14",
+       "26.3",
+       "50"
+      ],
+      [
+       "R-09",
+       "Roof",
+       "2025-02-15",
+       "20.1",
+       "79"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "2025-02-16",
+       "27.8",
+       "53"
+      ],
+      [
+       "R-11",
+       "Basement",
+       "2025-02-17",
+       "17.5",
+       "43"
+      ]
+     ],
+     "previousDate": "2026-11-17",
+     "previousNumber": 6,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "out_of_range",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 4,
+        "col": 3
+       }
+      ]
+     },
+     "options": [
+      "temp_c must be a plain number with 1 decimal places; the unit belongs in the column name.",
+      "Every reading_date value must match YYYY-MM-DD.",
+      "humidity_pct must not be a placeholder code (999, -1); convert those to missing.",
+      "temp_c must be between -40 and 60."
+     ],
+     "explanation": "\"temp_c must be between -40 and 60.\" flags row 5's temp_c (-45.0) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "temp_c must be between -40 and 60.",
+     "answer": {
+      "type": "rule",
+      "correct": 3,
+      "explanation": "\"temp_c must be between -40 and 60.\" flags row 5's temp_c (-45.0) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "temp_c must be between -40 and 60."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0007",
+   "serial": 7,
+   "date": "2026-11-18",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0007a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-18:find",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Priya Singh",
+       "Finance",
+       "2012-02-05",
+       "38",
+       ""
+      ],
+      [
+       "E102",
+       "Iris Silva",
+       "Sales",
+       "2022-03-28",
+       "22",
+       "E101"
+      ],
+      [
+       "E103",
+       "Luca Kim",
+       "Marketing",
+       "2022-12-24",
+       "22",
+       "E102"
+      ],
+      [
+       "E104",
+       "Kofi Cohen",
+       "Marketing",
+       "2019-12-12",
+       "63",
+       "E101"
+      ],
+      [
+       "E105",
+       "Zara Singh",
+       "Marketing",
+       "2022-08-26",
+       "50",
+       "E104"
+      ],
+      [
+       "E106",
+       "Yuki Novak",
+       "Sales",
+       "2014-10-22",
+       "54",
+       "E101"
+      ],
+      [
+       "E107",
+       "Priya Larsen",
+       "Finance",
+       "2023-02-19",
+       "37",
+       "E101"
+      ],
+      [
+       "E108",
+       "Iris Fischer",
+       "Support",
+       "2019-06-17",
+       "0",
+       "E103"
+      ],
+      [
+       "E109",
+       "Felix Nguyen",
+       "Engineering",
+       "2025-01-17",
+       "38",
+       "E103"
+      ],
+      [
+       "E110",
+       "Ingrid Reyes",
+       "Engineering",
+       "2025-12-19",
+       "42",
+       "E104"
+      ],
+      [
+       "E111",
+       "Hana Larsen",
+       "Finance",
+       "2015-02-23",
+       "30",
+       "E101"
+      ]
+     ],
+     "explanation": "age = 0 in row 8 is the kind of value a system writes when it has nothing to write. It should be blank, not a number that skews totals.",
+     "moral": "Know your placeholder codes: in age, 999, 0, -1 mean \"missing\".",
+     "answer": {
+      "type": "sentinel_value",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 7,
+        "col": 4
+       }
+      ],
+      "explanation": "age = 0 in row 8 is the kind of value a system writes when it has nothing to write. It should be blank, not a number that skews totals.",
+      "rule": "Know your placeholder codes: in age, 999, 0, -1 mean \"missing\".",
+      "ruleSpec": {
+       "kind": "notIn",
+       "col": "age",
+       "values": [
+        "999",
+        "0",
+        "-1"
+       ]
+      }
+     }
+    },
+    {
+     "id": "df-d-0007b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-18:audit",
+     "knobs": {
+      "rows": 13,
+      "columns": 5,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Roof",
+       "2025-08-23",
+       "16.4",
+       "42"
+      ],
+      [
+       "R-02",
+       "Garage",
+       "2025-08-24",
+       "26.6",
+       "26"
+      ],
+      [
+       "R-03",
+       "Roof",
+       "August 25, 2025",
+       "14.5",
+       "70"
+      ],
+      [
+       "R-04",
+       "Roof",
+       "2025-08-26",
+       "21.1",
+       "41"
+      ],
+      [
+       "R-05",
+       "Basement",
+       "2025-08-27",
+       "27.1",
+       "31"
+      ],
+      [
+       "R-06",
+       "garage",
+       "2025-08-28",
+       "13.9",
+       "41"
+      ],
+      [
+       "R-07",
+       "Lab",
+       "2025-08-29",
+       "26.6",
+       "65"
+      ],
+      [
+       "R-08",
+       "Roof",
+       "2025-08-30",
+       "17.5",
+       "56"
+      ],
+      [
+       "R-09",
+       "Basement",
+       "2025-08-31",
+       "16.2",
+       "43"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "2025-09-01",
+       "25.6",
+       "37"
+      ],
+      [
+       "R-11",
+       "Roof",
+       "2025-09-02",
+       "21.8",
+       "40"
+      ],
+      [
+       "R-12",
+       "Roof",
+       "2025-09-03",
+       "13.8",
+       "50"
+      ],
+      [
+       "R-12",
+       "Roof",
+       "2025-09-03",
+       "13.8",
+       "50"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 2,
+       "col": 2,
+       "before": "August 25, 2025",
+       "after": "2025-08-25",
+       "note": "Standardized date"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 5,
+       "col": 1,
+       "before": "garage",
+       "after": "Garage",
+       "note": "Fixed capitalization"
+      },
+      {
+       "id": 2,
+       "action": "drop",
+       "row": 10,
+       "ref": 0,
+       "note": "Merged into row 1 (same station)"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 12,
+       "ref": 11,
+       "note": "Exact duplicate of row 12"
+      }
+     ],
+     "explanation": "Row 11 was merged into row 1 because both have station \"Roof\", but they differ in reading_id, reading_date, temp_c, humidity_pct. They are two different readings, and the merge deleted a real one.",
+     "moral": "Merging on station alone deletes real records that happen to share it.",
+     "answer": {
+      "type": "audit",
+      "correct": 2,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "over_merge",
+      "explanation": "Row 11 was merged into row 1 because both have station \"Roof\", but they differ in reading_id, reading_date, temp_c, humidity_pct. They are two different readings, and the merge deleted a real one.",
+      "rule": "Merging on station alone deletes real records that happen to share it."
+     }
+    },
+    {
+     "id": "df-d-0007c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-18:rule",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Priya Singh",
+       "Finance",
+       "2012-02-05",
+       "38",
+       ""
+      ],
+      [
+       "E102",
+       "Iris Silva",
+       "Sales",
+       "2022-03-28",
+       "22",
+       "E101"
+      ],
+      [
+       "E103",
+       "Luca Kim",
+       "Marketing",
+       "2022-12-24",
+       "22",
+       "E102"
+      ],
+      [
+       "E104",
+       "Kofi Cohen",
+       "Marketing",
+       "2019-12-12",
+       "63",
+       "E101"
+      ],
+      [
+       "E105",
+       "Zara Singh",
+       "Marketing",
+       "2022-08-26",
+       "50",
+       "E104"
+      ],
+      [
+       "E106",
+       "Yuki Novak",
+       "Sales",
+       "2014-10-22",
+       "54",
+       "E101"
+      ],
+      [
+       "E107",
+       "Priya Larsen",
+       "Finance",
+       "2023-02-19",
+       "37",
+       "E101"
+      ],
+      [
+       "E108",
+       "Iris Fischer",
+       "Support",
+       "2019-06-17",
+       "0",
+       "E103"
+      ],
+      [
+       "E109",
+       "Felix Nguyen",
+       "Engineering",
+       "2025-01-17",
+       "38",
+       "E103"
+      ],
+      [
+       "E110",
+       "Ingrid Reyes",
+       "Engineering",
+       "2025-12-19",
+       "42",
+       "E104"
+      ],
+      [
+       "E111",
+       "Hana Larsen",
+       "Finance",
+       "2015-02-23",
+       "30",
+       "E101"
+      ]
+     ],
+     "previousDate": "2026-11-18",
+     "previousNumber": 7,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "sentinel_value",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 7,
+        "col": 4
+       }
+      ]
+     },
+     "options": [
+      "age must be a whole number.",
+      "name must not be blank.",
+      "age must not be a placeholder code (999, 0, -1); convert those to missing.",
+      "emp_id must be unique across all rows."
+     ],
+     "explanation": "\"age must not be a placeholder code (999, 0, -1); convert those to missing.\" flags row 8's age (0) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "age must not be a placeholder code (999, 0, -1); convert those to missing.",
+     "answer": {
+      "type": "rule",
+      "correct": 2,
+      "explanation": "\"age must not be a placeholder code (999, 0, -1); convert those to missing.\" flags row 8's age (0) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "age must not be a placeholder code (999, 0, -1); convert those to missing."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0008",
+   "serial": 8,
+   "date": "2026-11-19",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0008a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-19:find",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Tomás Patel",
+       "Engineering",
+       "2019-12-31",
+       "49",
+       ""
+      ],
+      [
+       "E102",
+       "Priya Okafor",
+       "Marketing",
+       "2017-07-07",
+       "48",
+       "E101"
+      ],
+      [
+       "E103",
+       "Felix Ito",
+       "Engineering",
+       "2017-02-20",
+       "29",
+       "E152"
+      ],
+      [
+       "E104",
+       "Sami Novak",
+       "Marketing",
+       "2024-11-11",
+       "42",
+       "E102"
+      ],
+      [
+       "E105",
+       "Chen Moreno",
+       "Marketing",
+       "2024-06-18",
+       "35",
+       "E103"
+      ],
+      [
+       "E106",
+       "Mateo Singh",
+       "Finance",
+       "2022-12-19",
+       "44",
+       "E101"
+      ],
+      [
+       "E107",
+       "Chen Patel",
+       "Support",
+       "2024-01-21",
+       "42",
+       "E102"
+      ],
+      [
+       "E108",
+       "Aisha Cohen",
+       "Support",
+       "2019-06-28",
+       "45",
+       "E103"
+      ],
+      [
+       "E109",
+       "Ravi Cohen",
+       "Finance",
+       "2020-11-04",
+       "27",
+       "E104"
+      ],
+      [
+       "E110",
+       "Owen Garcia",
+       "Engineering",
+       "2019-01-12",
+       "31",
+       "E101"
+      ],
+      [
+       "E111",
+       "Mia Patel",
+       "Marketing",
+       "2014-06-18",
+       "57",
+       "E101"
+      ],
+      [
+       "E112",
+       "Priya Nguyen",
+       "Sales",
+       "2023-10-27",
+       "22",
+       "E102"
+      ]
+     ],
+     "explanation": "Row 3's manager_id (E152) leads nowhere: no row carries that emp_id. Fix the reference or the missing row, or reports will silently lose it.",
+     "moral": "Before joining, confirm every non-empty manager_id exists as a emp_id.",
+     "answer": {
+      "type": "referential_break",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 2,
+        "col": 5
+       }
+      ],
+      "explanation": "Row 3's manager_id (E152) leads nowhere: no row carries that emp_id. Fix the reference or the missing row, or reports will silently lose it.",
+      "rule": "Before joining, confirm every non-empty manager_id exists as a emp_id.",
+      "ruleSpec": {
+       "kind": "refExists",
+       "col": "manager_id",
+       "refersTo": "emp_id"
+      }
+     }
+    },
+    {
+     "id": "df-d-0008b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-19:audit",
+     "knobs": {
+      "rows": 13,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Ravi Ito",
+       "2025-04-22",
+       "5",
+       "6.82",
+       "Delivered"
+      ],
+      [
+       "O-1002",
+       "Liam Ito",
+       "2025-04-23",
+       "11",
+       "70.05",
+       "Returned"
+      ],
+      [
+       "O-1003",
+       "Ravi Ito",
+       "2025-04-25",
+       "2",
+       "116.78",
+       "Returned"
+      ],
+      [
+       "O-1002",
+       "Liam Ito",
+       "2025-04-23",
+       "11",
+       "70.05",
+       "Returned"
+      ],
+      [
+       "O-1004",
+       "Ava Kowalski",
+       "2025-04-25",
+       "10",
+       "49.51",
+       "Shipped"
+      ],
+      [
+       "O-1005",
+       "Chen Okafor",
+       "04/25/2025",
+       "12",
+       "33.54",
+       "Delivered"
+      ],
+      [
+       "O-1006",
+       "Ravi Ito",
+       "2025-04-28",
+       "2",
+       "147.52",
+       "Pending"
+      ],
+      [
+       "O-1007",
+       "Ava Kowalski",
+       "2025-04-28",
+       "12",
+       "30.25",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Chen Okafor",
+       "2025-04-29",
+       "5",
+       "-1.00",
+       "Delivered"
+      ],
+      [
+       "O-1009",
+       "Liam Ito",
+       "2025-05-02",
+       "8",
+       "84.54",
+       "Delivered"
+      ],
+      [
+       "O-1010",
+       "Liam Ito",
+       "2025-05-05",
+       "1",
+       "137.15",
+       "Delivered"
+      ],
+      [
+       "O-1011",
+       "Ava Kowalski",
+       "05/06/2025",
+       "4",
+       "5.82",
+       "Shipped"
+      ],
+      [
+       "O-1012",
+       "Chen Okafor",
+       "2025-05-08",
+       "7",
+       "29.36",
+       "Shipped"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "drop",
+       "row": 3,
+       "ref": 1,
+       "note": "Exact duplicate of row 2"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 5,
+       "col": 2,
+       "before": "04/25/2025",
+       "after": "2025-04-25",
+       "note": "Standardized date"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 8,
+       "col": 4,
+       "before": "-1.00",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 3,
+       "action": "change",
+       "row": 11,
+       "col": 2,
+       "before": "05/06/2025",
+       "after": "2025-06-05",
+       "note": "Standardized date"
+      }
+     ],
+     "explanation": "Row 12's order_date \"05/06/2025\" was read as day/month, giving 2025-06-05. But row 6 has \"04/25/2025\", which only works as month/day, so this source writes the month first. The correct value is 2025-05-06.",
+     "moral": "Infer a date column's convention from its unambiguous values, then apply it to the ambiguous ones.",
+     "answer": {
+      "type": "audit",
+      "correct": 3,
+      "fix": {
+       "after": "2025-05-06"
+      },
+      "mistake": "bad_date_parse",
+      "explanation": "Row 12's order_date \"05/06/2025\" was read as day/month, giving 2025-06-05. But row 6 has \"04/25/2025\", which only works as month/day, so this source writes the month first. The correct value is 2025-05-06.",
+      "rule": "Infer a date column's convention from its unambiguous values, then apply it to the ambiguous ones."
+     }
+    },
+    {
+     "id": "df-d-0008c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-19:rule",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Tomás Patel",
+       "Engineering",
+       "2019-12-31",
+       "49",
+       ""
+      ],
+      [
+       "E102",
+       "Priya Okafor",
+       "Marketing",
+       "2017-07-07",
+       "48",
+       "E101"
+      ],
+      [
+       "E103",
+       "Felix Ito",
+       "Engineering",
+       "2017-02-20",
+       "29",
+       "E152"
+      ],
+      [
+       "E104",
+       "Sami Novak",
+       "Marketing",
+       "2024-11-11",
+       "42",
+       "E102"
+      ],
+      [
+       "E105",
+       "Chen Moreno",
+       "Marketing",
+       "2024-06-18",
+       "35",
+       "E103"
+      ],
+      [
+       "E106",
+       "Mateo Singh",
+       "Finance",
+       "2022-12-19",
+       "44",
+       "E101"
+      ],
+      [
+       "E107",
+       "Chen Patel",
+       "Support",
+       "2024-01-21",
+       "42",
+       "E102"
+      ],
+      [
+       "E108",
+       "Aisha Cohen",
+       "Support",
+       "2019-06-28",
+       "45",
+       "E103"
+      ],
+      [
+       "E109",
+       "Ravi Cohen",
+       "Finance",
+       "2020-11-04",
+       "27",
+       "E104"
+      ],
+      [
+       "E110",
+       "Owen Garcia",
+       "Engineering",
+       "2019-01-12",
+       "31",
+       "E101"
+      ],
+      [
+       "E111",
+       "Mia Patel",
+       "Marketing",
+       "2014-06-18",
+       "57",
+       "E101"
+      ],
+      [
+       "E112",
+       "Priya Nguyen",
+       "Sales",
+       "2023-10-27",
+       "22",
+       "E102"
+      ]
+     ],
+     "previousDate": "2026-11-19",
+     "previousNumber": 8,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "referential_break",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 2,
+        "col": 5
+       }
+      ]
+     },
+     "options": [
+      "dept must be exactly one of: Sales, Engineering, Finance, Support, Marketing.",
+      "manager_id must not be blank.",
+      "age must be between 16 and 80.",
+      "Every non-empty manager_id must match an existing emp_id."
+     ],
+     "explanation": "\"Every non-empty manager_id must match an existing emp_id.\" flags row 3's manager_id (E152) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "Every non-empty manager_id must match an existing emp_id.",
+     "answer": {
+      "type": "rule",
+      "correct": 3,
+      "explanation": "\"Every non-empty manager_id must match an existing emp_id.\" flags row 3's manager_id (E152) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "Every non-empty manager_id must match an existing emp_id."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0009",
+   "serial": 9,
+   "date": "2026-11-20",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0009a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-20:find",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Diego Cohen",
+       "2025-04-07",
+       "3",
+       "132.33",
+       "Shipped"
+      ],
+      [
+       "O-1002",
+       "Noah Okafor",
+       "2025-04-10",
+       "2",
+       "92.00",
+       "Delivered"
+      ],
+      [
+       "O-1003",
+       "Sami Singh",
+       "2025-04-11",
+       "11",
+       "120.29",
+       "Delivered"
+      ],
+      [
+       "O-1004",
+       "Sami Singh",
+       "2025-04-11",
+       "12",
+       "50.58",
+       "Shipped"
+      ],
+      [
+       "O-1005",
+       "Diego Cohen",
+       "2025-04-11",
+       "12",
+       "50.35",
+       "PENDING"
+      ],
+      [
+       "O-1006",
+       "Felix Singh",
+       "2025-04-12",
+       "3",
+       "81.70",
+       "Delivered"
+      ],
+      [
+       "O-1007",
+       "Sami Singh",
+       "2025-04-13",
+       "12",
+       "41.58",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Mateo Tanaka",
+       "2025-04-16",
+       "4",
+       "129.07",
+       "Delivered"
+      ],
+      [
+       "O-1009",
+       "Noah Okafor",
+       "2025-04-16",
+       "4",
+       "66.11",
+       "Delivered"
+      ],
+      [
+       "O-1010",
+       "Felix Singh",
+       "2025-04-19",
+       "10",
+       "111.76",
+       "Shipped"
+      ],
+      [
+       "O-1011",
+       "Mateo Tanaka",
+       "2025-04-20",
+       "6",
+       "60.64",
+       "Delivered"
+      ],
+      [
+       "O-1012",
+       "Mateo Tanaka",
+       "2025-04-21",
+       "4",
+       "121.88",
+       "Shipped"
+      ]
+     ],
+     "explanation": "Row 5 spells status as \"PENDING\". It means \"Pending\", but a filter for \"Pending\" will not find it.",
+     "moral": "Anything in status that is not exactly Pending, Shipped, Delivered, Returned gets flagged.",
+     "answer": {
+      "type": "format_inconsistency",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 4,
+        "col": 5
+       }
+      ],
+      "explanation": "Row 5 spells status as \"PENDING\". It means \"Pending\", but a filter for \"Pending\" will not find it.",
+      "rule": "Anything in status that is not exactly Pending, Shipped, Delivered, Returned gets flagged.",
+      "ruleSpec": {
+       "kind": "oneOf",
+       "col": "status",
+       "values": [
+        "Pending",
+        "Shipped",
+        "Delivered",
+        "Returned"
+       ]
+      }
+     }
+    },
+    {
+     "id": "df-d-0009b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-20:audit",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Felix Ito",
+       "Support",
+       "2024-07-23",
+       "72",
+       ""
+      ],
+      [
+       "E102",
+       "Jonah Haddad",
+       "Finance",
+       "2021-09-05",
+       "23",
+       "E101"
+      ],
+      [
+       "E103",
+       "Luca Dubois",
+       "Engineering",
+       "2015-05-18",
+       "37",
+       "E101"
+      ],
+      [
+       "E104",
+       "Hana Patel",
+       "Support",
+       "2018-10-06",
+       "29",
+       "E103"
+      ],
+      [
+       "E105",
+       "Ravi Patel",
+       "Engineering",
+       "2024-03-18",
+       "49",
+       "E101"
+      ],
+      [
+       "E106",
+       "Felix Singh",
+       "Finance",
+       "April 22, 2016",
+       "44",
+       "E101"
+      ],
+      [
+       "E107",
+       "Sami Mensah",
+       "Sales",
+       "2024-10-31",
+       "999",
+       "E102"
+      ],
+      [
+       "E108",
+       "Yuki Ito",
+       "Sales",
+       "2024-03-05",
+       "58",
+       "E102"
+      ],
+      [
+       "E109",
+       "Omar Reyes",
+       "Marketing",
+       "2019-06-17",
+       "54",
+       "E101"
+      ],
+      [
+       "E110",
+       "Felix Silva",
+       "Marketing",
+       "2019-04-16",
+       "47",
+       "E104"
+      ],
+      [
+       "E110",
+       "Felix Silva",
+       "Marketing",
+       "2019-04-16",
+       "47",
+       "E104"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "drop",
+       "row": 0,
+       "note": "Outlier in age"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 5,
+       "col": 3,
+       "before": "April 22, 2016",
+       "after": "2016-04-22",
+       "note": "Standardized date"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 6,
+       "col": 4,
+       "before": "999",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 10,
+       "ref": 9,
+       "note": "Exact duplicate of row 10"
+      }
+     ],
+     "explanation": "Row 1 was removed as an outlier, but age = 72 is unusual, not impossible: anything from 16 to 80 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+     "moral": "Remove only values that fail a rule (out of range, placeholder, duplicate). Flag unusual but valid values for review instead.",
+     "answer": {
+      "type": "audit",
+      "correct": 0,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "drop_valid_outlier",
+      "explanation": "Row 1 was removed as an outlier, but age = 72 is unusual, not impossible: anything from 16 to 80 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+      "rule": "Remove only values that fail a rule (out of range, placeholder, duplicate). Flag unusual but valid values for review instead."
+     }
+    },
+    {
+     "id": "df-d-0009c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-20:rule",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Diego Cohen",
+       "2025-04-07",
+       "3",
+       "132.33",
+       "Shipped"
+      ],
+      [
+       "O-1002",
+       "Noah Okafor",
+       "2025-04-10",
+       "2",
+       "92.00",
+       "Delivered"
+      ],
+      [
+       "O-1003",
+       "Sami Singh",
+       "2025-04-11",
+       "11",
+       "120.29",
+       "Delivered"
+      ],
+      [
+       "O-1004",
+       "Sami Singh",
+       "2025-04-11",
+       "12",
+       "50.58",
+       "Shipped"
+      ],
+      [
+       "O-1005",
+       "Diego Cohen",
+       "2025-04-11",
+       "12",
+       "50.35",
+       "PENDING"
+      ],
+      [
+       "O-1006",
+       "Felix Singh",
+       "2025-04-12",
+       "3",
+       "81.70",
+       "Delivered"
+      ],
+      [
+       "O-1007",
+       "Sami Singh",
+       "2025-04-13",
+       "12",
+       "41.58",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Mateo Tanaka",
+       "2025-04-16",
+       "4",
+       "129.07",
+       "Delivered"
+      ],
+      [
+       "O-1009",
+       "Noah Okafor",
+       "2025-04-16",
+       "4",
+       "66.11",
+       "Delivered"
+      ],
+      [
+       "O-1010",
+       "Felix Singh",
+       "2025-04-19",
+       "10",
+       "111.76",
+       "Shipped"
+      ],
+      [
+       "O-1011",
+       "Mateo Tanaka",
+       "2025-04-20",
+       "6",
+       "60.64",
+       "Delivered"
+      ],
+      [
+       "O-1012",
+       "Mateo Tanaka",
+       "2025-04-21",
+       "4",
+       "121.88",
+       "Shipped"
+      ]
+     ],
+     "previousDate": "2026-11-20",
+     "previousNumber": 9,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "format_inconsistency",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 4,
+        "col": 5
+       }
+      ]
+     },
+     "options": [
+      "status must be exactly one of: Pending, Shipped, Delivered, Returned.",
+      "quantity must be between 1 and 10000.",
+      "customer must not be blank.",
+      "unit_price must be between 0.01 and 5000."
+     ],
+     "explanation": "\"status must be exactly one of: Pending, Shipped, Delivered, Returned.\" flags row 5's status (PENDING) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "status must be exactly one of: Pending, Shipped, Delivered, Returned.",
+     "answer": {
+      "type": "rule",
+      "correct": 0,
+      "explanation": "\"status must be exactly one of: Pending, Shipped, Delivered, Returned.\" flags row 5's status (PENDING) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "status must be exactly one of: Pending, Shipped, Delivered, Returned."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0010",
+   "serial": 10,
+   "date": "2026-11-21",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0010a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-21:find",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Priya Mensah",
+       "Engineering",
+       "2021-08-10",
+       "36",
+       ""
+      ],
+      [
+       "E102",
+       "Jonah Moreno",
+       "Support",
+       "2015-09-12",
+       "31",
+       "E101"
+      ],
+      [
+       "E103",
+       "Elena Mensah",
+       "Marketing",
+       "2014-12-24",
+       "46",
+       "E101"
+      ],
+      [
+       "E104",
+       "Omar Larsen",
+       "Sales",
+       "2015-12-08",
+       "33",
+       "E102"
+      ],
+      [
+       "E105",
+       "Maya Novak",
+       "Finance",
+       "2017-03-05",
+       "47",
+       "E101"
+      ],
+      [
+       "E106",
+       "Sofia Mensah",
+       "Marketing",
+       "2016-09-15",
+       "35",
+       "E104"
+      ],
+      [
+       "E107",
+       "Luca Garcia",
+       "Marketing",
+       "2018-06-13",
+       "28",
+       "E103"
+      ],
+      [
+       "E108",
+       "Mia Nguyen",
+       "Engineering",
+       "2018-06-09",
+       "43",
+       "E103"
+      ],
+      [
+       "E109",
+       "Ingrid Larsen",
+       "Support",
+       "2023-12-15",
+       "27",
+       "E101"
+      ],
+      [
+       "E110",
+       "Jonah Reyes",
+       "Sales",
+       "2020-05-18",
+       "24",
+       "E103"
+      ],
+      [
+       "E111",
+       "Aisha Kowalski",
+       "Marketing",
+       "2012-02-07",
+       "50",
+       "E104"
+      ],
+      [
+       "E112",
+       "Owen Nguyen",
+       "Sales",
+       "2025-03-12",
+       "31",
+       "E104"
+      ]
+     ],
+     "explanation": "Nothing is wrong with this table. Every ID is unique, every value is in range and consistently formatted, and every reference resolves. Recognizing clean data is a real skill: over-cleaning destroys good data.",
+     "moral": "Run the checks; if none fire, leave the data alone.",
+     "answer": {
+      "type": "clean",
+      "targets": [],
+      "explanation": "Nothing is wrong with this table. Every ID is unique, every value is in range and consistently formatted, and every reference resolves. Recognizing clean data is a real skill: over-cleaning destroys good data.",
+      "rule": "Run the checks; if none fire, leave the data alone.",
+      "ruleSpec": null
+     }
+    },
+    {
+     "id": "df-d-0010b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-21:audit",
+     "knobs": {
+      "rows": 14,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Kenji Rossi",
+       "Finance",
+       "2022-07-08",
+       "25",
+       ""
+      ],
+      [
+       "E102",
+       "Sofia Tanaka",
+       "Support",
+       "2013-03-27",
+       "34",
+       "E101"
+      ],
+      [
+       "E103",
+       "Ravi Kowalski",
+       "Engineering",
+       "2015-01-19",
+       "37",
+       "E101"
+      ],
+      [
+       "E104",
+       "Luca Nguyen",
+       "marketing",
+       "2012-08-07",
+       "38",
+       "E103"
+      ],
+      [
+       "E105",
+       "Mateo Mensah",
+       "Sales",
+       "2022-08-15",
+       "27",
+       "E101"
+      ],
+      [
+       "E106",
+       "Zara Dubois",
+       "Finance",
+       "2021-07-06",
+       "24",
+       "E103"
+      ],
+      [
+       "E107",
+       "Noah Novak",
+       "Support",
+       "2016-08-17",
+       "29",
+       "E104"
+      ],
+      [
+       "E108",
+       "Noah Tanaka",
+       "Finance",
+       "2020-09-04",
+       "0",
+       "E104"
+      ],
+      [
+       "E109",
+       "Owen Silva",
+       "Finance",
+       "2015-06-09",
+       "57",
+       "E104"
+      ],
+      [
+       "E110",
+       "Felix Moreno",
+       "Support",
+       "2013-06-06",
+       "31",
+       "E103"
+      ],
+      [
+       "E111",
+       "Ingrid Reyes",
+       "Finance",
+       "2021-10-08",
+       "60",
+       "E103"
+      ],
+      [
+       "E109",
+       "Owen Silva",
+       "Finance",
+       "2015-06-09",
+       "57",
+       "E104"
+      ],
+      [
+       "E112",
+       "Yuki Mensah",
+       "Engineering",
+       "2022-06-26",
+       "43",
+       "E103"
+      ],
+      [
+       "E113",
+       "Sofia Tanaka",
+       "Sales",
+       "2012-06-08",
+       "46",
+       "E104"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 3,
+       "col": 2,
+       "before": "marketing",
+       "after": "Marketing",
+       "note": "Fixed capitalization"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 7,
+       "col": 4,
+       "before": "0",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 2,
+       "action": "drop",
+       "row": 11,
+       "ref": 8,
+       "note": "Exact duplicate of row 9"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 13,
+       "ref": 1,
+       "note": "Merged into row 2 (same name)"
+      }
+     ],
+     "explanation": "Row 14 was merged into row 2 because both have name \"Sofia Tanaka\", but they differ in emp_id, dept, hire_date, age, manager_id. They are two different employees, and the merge deleted a real one.",
+     "moral": "Merge rows only when every field agrees. A shared name is not a match.",
+     "answer": {
+      "type": "audit",
+      "correct": 3,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "over_merge",
+      "explanation": "Row 14 was merged into row 2 because both have name \"Sofia Tanaka\", but they differ in emp_id, dept, hire_date, age, manager_id. They are two different employees, and the merge deleted a real one.",
+      "rule": "Merge rows only when every field agrees. A shared name is not a match."
+     }
+    },
+    {
+     "id": "df-d-0010c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-21:rule",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Priya Mensah",
+       "Engineering",
+       "2021-08-10",
+       "36",
+       ""
+      ],
+      [
+       "E102",
+       "Jonah Moreno",
+       "Support",
+       "2015-09-12",
+       "31",
+       "E101"
+      ],
+      [
+       "E103",
+       "Elena Mensah",
+       "Marketing",
+       "2014-12-24",
+       "46",
+       "E101"
+      ],
+      [
+       "E104",
+       "Omar Larsen",
+       "Sales",
+       "2015-12-08",
+       "33",
+       "E102"
+      ],
+      [
+       "E105",
+       "Maya Novak",
+       "Finance",
+       "2017-03-05",
+       "47",
+       "E101"
+      ],
+      [
+       "E106",
+       "Sofia Mensah",
+       "Marketing",
+       "2016-09-15",
+       "35",
+       "E104"
+      ],
+      [
+       "E107",
+       "Luca Garcia",
+       "Marketing",
+       "2018-06-13",
+       "28",
+       "E103"
+      ],
+      [
+       "E108",
+       "Mia Nguyen",
+       "Engineering",
+       "2018-06-09",
+       "43",
+       "E103"
+      ],
+      [
+       "E109",
+       "Ingrid Larsen",
+       "Support",
+       "2023-12-15",
+       "27",
+       "E101"
+      ],
+      [
+       "E110",
+       "Jonah Reyes",
+       "Sales",
+       "2020-05-18",
+       "24",
+       "E103"
+      ],
+      [
+       "E111",
+       "Aisha Kowalski",
+       "Marketing",
+       "2012-02-07",
+       "50",
+       "E104"
+      ],
+      [
+       "E112",
+       "Owen Nguyen",
+       "Sales",
+       "2025-03-12",
+       "31",
+       "E104"
+      ]
+     ],
+     "previousDate": "2026-11-21",
+     "previousNumber": 10,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "clean",
+      "targets": []
+     },
+     "options": [
+      "Every hire_date value must match YYYY-MM-DD.",
+      "dept must be unique across all rows.",
+      "manager_id must not be blank.",
+      "dept must be exactly one of: Sales, Finance, Support, Marketing."
+     ],
+     "explanation": "\"Every hire_date value must match YYYY-MM-DD.\" passes every row of this clean table. Each of the other three would have flagged good data. A rule that fires on clean data teaches people to ignore its alarms.",
+     "moral": "A good rule stays quiet on good data.",
+     "answer": {
+      "type": "rule",
+      "correct": 0,
+      "explanation": "\"Every hire_date value must match YYYY-MM-DD.\" passes every row of this clean table. Each of the other three would have flagged good data. A rule that fires on clean data teaches people to ignore its alarms.",
+      "rule": "A good rule stays quiet on good data."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0011",
+   "serial": 11,
+   "date": "2026-11-22",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0011a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-22:find",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": "column",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Garage",
+       "02/23/2025",
+       "22.3",
+       "49"
+      ],
+      [
+       "R-02",
+       "Roof",
+       "02/24/2025",
+       "22.9",
+       "59"
+      ],
+      [
+       "R-03",
+       "Garage",
+       "02/25/2025",
+       "19.7",
+       "68"
+      ],
+      [
+       "R-04",
+       "Roof",
+       "02/26/2025",
+       "22.8",
+       "68"
+      ],
+      [
+       "R-05",
+       "Lab",
+       "02/27/2025",
+       "24.6",
+       "35"
+      ],
+      [
+       "R-06",
+       "Garage",
+       "02/28/2025",
+       "27.8",
+       "44"
+      ],
+      [
+       "R-07",
+       "Garage",
+       "03/01/2025",
+       "26.6",
+       "75"
+      ],
+      [
+       "R-08",
+       "Garage",
+       "03/02/2025",
+       "16.5",
+       "72"
+      ],
+      [
+       "R-09",
+       "Basement",
+       "03/03/2025",
+       "22.6",
+       "59"
+      ],
+      [
+       "R-10",
+       "Roof",
+       "03/04/2025",
+       "18.1",
+       "45"
+      ],
+      [
+       "R-11",
+       "Lab",
+       "03/05/2025",
+       "15.5",
+       "40"
+      ]
+     ],
+     "explanation": "Every reading_date value is written MM/DD/YYYY instead of YYYY-MM-DD. The problem is the column, not one cell: dates like 03/05 are ambiguous, and stored this way they sort as text, not as dates.",
+     "moral": "Every reading_date value must match YYYY-MM-DD.",
+     "answer": {
+      "type": "format_inconsistency",
+      "targets": [
+       {
+        "kind": "column",
+        "col": 2
+       }
+      ],
+      "explanation": "Every reading_date value is written MM/DD/YYYY instead of YYYY-MM-DD. The problem is the column, not one cell: dates like 03/05 are ambiguous, and stored this way they sort as text, not as dates.",
+      "rule": "Every reading_date value must match YYYY-MM-DD.",
+      "ruleSpec": {
+       "kind": "isoDate",
+       "col": "reading_date"
+      }
+     }
+    },
+    {
+     "id": "df-d-0011b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-22:audit",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Chen Reyes",
+       "2025-01-16",
+       "12",
+       "80.90",
+       "Delivered"
+      ],
+      [
+       "O-1002",
+       "Maya Reyes",
+       "2025-01-16",
+       "12",
+       "145.40",
+       "Returned"
+      ],
+      [
+       "O-1003",
+       "Sami Larsen",
+       "2025-01-17",
+       "11",
+       "118.12",
+       "Pending"
+      ],
+      [
+       "O-1004",
+       "Liam Mensah",
+       "2025-01-20",
+       "6",
+       "64.25",
+       "Delivered"
+      ],
+      [
+       "O-1005",
+       "Maya Reyes",
+       "2025-01-20",
+       "8",
+       "27.74",
+       "Pending"
+      ],
+      [
+       "O-1006",
+       "Sami Larsen",
+       "2025-01-21",
+       "2",
+       "144.88",
+       "Pending"
+      ],
+      [
+       "O-1007",
+       "Iris Fischer",
+       "2025-01-22",
+       "4",
+       "81.13",
+       "Returned"
+      ],
+      [
+       "O-1001",
+       "Chen Reyes",
+       "2025-01-16",
+       "12",
+       "80.90",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Jonah Garcia",
+       "January 25, 2025",
+       "6",
+       "69.65",
+       "Delivered"
+      ],
+      [
+       "O-1009",
+       "Jonah Garcia",
+       "2025-01-26",
+       "11",
+       "-1.00",
+       "Returned"
+      ],
+      [
+       "O-1010",
+       "Liam Mensah",
+       "2025-01-26",
+       "3",
+       "999.99",
+       "Returned"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "drop",
+       "row": 7,
+       "ref": 0,
+       "note": "Exact duplicate of row 1"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 8,
+       "col": 2,
+       "before": "January 25, 2025",
+       "after": "2025-01-25",
+       "note": "Standardized date"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 9,
+       "col": 4,
+       "before": "-1.00",
+       "after": "97.44",
+       "note": "Filled missing value with the column mean"
+      },
+      {
+       "id": 3,
+       "action": "change",
+       "row": 10,
+       "col": 4,
+       "before": "999.99",
+       "after": "",
+       "note": "Placeholder code removed"
+      }
+     ],
+     "explanation": "Row 10's unit_price was -1.00, a placeholder code meaning \"unknown\". The cleaner replaced it with the column mean, 97.44, inventing a value nobody measured. It should have become blank.",
+     "moral": "Placeholder codes become missing values. Never fill them silently with an average.",
+     "answer": {
+      "type": "audit",
+      "correct": 2,
+      "fix": {
+       "after": ""
+      },
+      "mistake": "wrong_imputation",
+      "explanation": "Row 10's unit_price was -1.00, a placeholder code meaning \"unknown\". The cleaner replaced it with the column mean, 97.44, inventing a value nobody measured. It should have become blank.",
+      "rule": "Placeholder codes become missing values. Never fill them silently with an average."
+     }
+    },
+    {
+     "id": "df-d-0011c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-22:rule",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": "column",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Garage",
+       "02/23/2025",
+       "22.3",
+       "49"
+      ],
+      [
+       "R-02",
+       "Roof",
+       "02/24/2025",
+       "22.9",
+       "59"
+      ],
+      [
+       "R-03",
+       "Garage",
+       "02/25/2025",
+       "19.7",
+       "68"
+      ],
+      [
+       "R-04",
+       "Roof",
+       "02/26/2025",
+       "22.8",
+       "68"
+      ],
+      [
+       "R-05",
+       "Lab",
+       "02/27/2025",
+       "24.6",
+       "35"
+      ],
+      [
+       "R-06",
+       "Garage",
+       "02/28/2025",
+       "27.8",
+       "44"
+      ],
+      [
+       "R-07",
+       "Garage",
+       "03/01/2025",
+       "26.6",
+       "75"
+      ],
+      [
+       "R-08",
+       "Garage",
+       "03/02/2025",
+       "16.5",
+       "72"
+      ],
+      [
+       "R-09",
+       "Basement",
+       "03/03/2025",
+       "22.6",
+       "59"
+      ],
+      [
+       "R-10",
+       "Roof",
+       "03/04/2025",
+       "18.1",
+       "45"
+      ],
+      [
+       "R-11",
+       "Lab",
+       "03/05/2025",
+       "15.5",
+       "40"
+      ]
+     ],
+     "previousDate": "2026-11-22",
+     "previousNumber": 11,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "format_inconsistency",
+      "targets": [
+       {
+        "kind": "column",
+        "col": 2
+       }
+      ]
+     },
+     "options": [
+      "temp_c must be between -40 and 600.",
+      "humidity_pct must be between 0 and 1000.",
+      "humidity_pct must be between 0 and 100.",
+      "Every reading_date value must match YYYY-MM-DD."
+     ],
+     "explanation": "\"Every reading_date value must match YYYY-MM-DD.\" flags every value in reading_date and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "Every reading_date value must match YYYY-MM-DD.",
+     "answer": {
+      "type": "rule",
+      "correct": 3,
+      "explanation": "\"Every reading_date value must match YYYY-MM-DD.\" flags every value in reading_date and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "Every reading_date value must match YYYY-MM-DD."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0012",
+   "serial": 12,
+   "date": "2026-11-23",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0012a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-23:find",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Felix Larsen",
+       "Engineering",
+       "2019-02-06",
+       "36",
+       ""
+      ],
+      [
+       "E102",
+       "Nia Kowalski",
+       "Engineering",
+       "2020-04-14",
+       "29",
+       "E101"
+      ],
+      [
+       "E103",
+       "Iris Novak",
+       "Engineering",
+       "2012-06-13",
+       "59",
+       "E101"
+      ],
+      [
+       "E104",
+       "Diego Singh",
+       "Support",
+       "2024-05-18",
+       "45",
+       "E112"
+      ],
+      [
+       "E105",
+       "Owen Novak",
+       "Support",
+       "2023-04-07",
+       "24",
+       "E102"
+      ],
+      [
+       "E106",
+       "Sami Kim",
+       "Marketing",
+       "2012-08-15",
+       "51",
+       "E101"
+      ],
+      [
+       "E107",
+       "Mia Garcia",
+       "Engineering",
+       "2023-07-24",
+       "46",
+       "E104"
+      ],
+      [
+       "E108",
+       "Ravi Kim",
+       "Engineering",
+       "2016-02-18",
+       "28",
+       "E102"
+      ],
+      [
+       "E109",
+       "Leila Kim",
+       "Support",
+       "2025-12-02",
+       "25",
+       "E104"
+      ],
+      [
+       "E110",
+       "Ravi Moreno",
+       "Sales",
+       "2018-12-14",
+       "27",
+       "E102"
+      ],
+      [
+       "E111",
+       "Omar Novak",
+       "Support",
+       "2024-06-21",
+       "22",
+       "E103"
+      ]
+     ],
+     "explanation": "Row 4 lists manager_id E112, but no row has emp_id E112. A join on this key will silently drop or orphan the record.",
+     "moral": "Every non-empty manager_id must match an existing emp_id.",
+     "answer": {
+      "type": "referential_break",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 3,
+        "col": 5
+       }
+      ],
+      "explanation": "Row 4 lists manager_id E112, but no row has emp_id E112. A join on this key will silently drop or orphan the record.",
+      "rule": "Every non-empty manager_id must match an existing emp_id.",
+      "ruleSpec": {
+       "kind": "refExists",
+       "col": "manager_id",
+       "refersTo": "emp_id"
+      }
+     }
+    },
+    {
+     "id": "df-d-0012b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-23:audit",
+     "knobs": {
+      "rows": 12,
+      "columns": 5,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Lab",
+       "2025-09-09",
+       "27.6",
+       "33"
+      ],
+      [
+       "R-02",
+       "Basement",
+       "2025-09-10",
+       "19.7",
+       "49"
+      ],
+      [
+       "R-03",
+       "Lab",
+       "2025-09-11",
+       "28.0",
+       "54"
+      ],
+      [
+       "R-04",
+       "Roof",
+       "2025-09-12",
+       "19.4",
+       "72"
+      ],
+      [
+       "R-05",
+       "Lab",
+       "2025-09-13",
+       "25.4",
+       "62"
+      ],
+      [
+       "R-06",
+       "lab",
+       "2025-09-14",
+       "15.0",
+       "52"
+      ],
+      [
+       "R-07",
+       "Roof",
+       "2025-09-15",
+       "25.4",
+       "45"
+      ],
+      [
+       "R-08",
+       "Garage",
+       "2025-09-16",
+       "12.0 °C",
+       "61"
+      ],
+      [
+       "R-09",
+       "Basement",
+       "2025-09-17",
+       "14.0",
+       "41"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "September 18, 2025",
+       "23.9",
+       "41"
+      ],
+      [
+       "R-11",
+       "Basement",
+       "2025-09-19",
+       "20.2",
+       "46"
+      ],
+      [
+       "R-12",
+       "Roof",
+       "2025-09-20",
+       "16.2",
+       "35"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 5,
+       "col": 1,
+       "before": "lab",
+       "after": "Lab",
+       "note": "Fixed capitalization"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 7,
+       "col": 3,
+       "before": "12.0 °C",
+       "after": "12.0",
+       "note": "Removed unit"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 9,
+       "col": 2,
+       "before": "September 18, 2025",
+       "after": "2025-09-18",
+       "note": "Standardized date"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 10,
+       "ref": 1,
+       "note": "Merged into row 2 (same station)"
+      }
+     ],
+     "explanation": "Row 11 was merged into row 2 because both have station \"Basement\", but they differ in reading_id, reading_date, temp_c, humidity_pct. They are two different readings, and the merge deleted a real one.",
+     "moral": "Two rows with the same station can still be two different records. Match on the key, not the station.",
+     "answer": {
+      "type": "audit",
+      "correct": 3,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "over_merge",
+      "explanation": "Row 11 was merged into row 2 because both have station \"Basement\", but they differ in reading_id, reading_date, temp_c, humidity_pct. They are two different readings, and the merge deleted a real one.",
+      "rule": "Two rows with the same station can still be two different records. Match on the key, not the station."
+     }
+    },
+    {
+     "id": "df-d-0012c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-23:rule",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Felix Larsen",
+       "Engineering",
+       "2019-02-06",
+       "36",
+       ""
+      ],
+      [
+       "E102",
+       "Nia Kowalski",
+       "Engineering",
+       "2020-04-14",
+       "29",
+       "E101"
+      ],
+      [
+       "E103",
+       "Iris Novak",
+       "Engineering",
+       "2012-06-13",
+       "59",
+       "E101"
+      ],
+      [
+       "E104",
+       "Diego Singh",
+       "Support",
+       "2024-05-18",
+       "45",
+       "E112"
+      ],
+      [
+       "E105",
+       "Owen Novak",
+       "Support",
+       "2023-04-07",
+       "24",
+       "E102"
+      ],
+      [
+       "E106",
+       "Sami Kim",
+       "Marketing",
+       "2012-08-15",
+       "51",
+       "E101"
+      ],
+      [
+       "E107",
+       "Mia Garcia",
+       "Engineering",
+       "2023-07-24",
+       "46",
+       "E104"
+      ],
+      [
+       "E108",
+       "Ravi Kim",
+       "Engineering",
+       "2016-02-18",
+       "28",
+       "E102"
+      ],
+      [
+       "E109",
+       "Leila Kim",
+       "Support",
+       "2025-12-02",
+       "25",
+       "E104"
+      ],
+      [
+       "E110",
+       "Ravi Moreno",
+       "Sales",
+       "2018-12-14",
+       "27",
+       "E102"
+      ],
+      [
+       "E111",
+       "Omar Novak",
+       "Support",
+       "2024-06-21",
+       "22",
+       "E103"
+      ]
+     ],
+     "previousDate": "2026-11-23",
+     "previousNumber": 12,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "referential_break",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 3,
+        "col": 5
+       }
+      ]
+     },
+     "options": [
+      "emp_id must be unique across all rows.",
+      "manager_id must not be blank.",
+      "Every non-empty manager_id must match an existing emp_id.",
+      "age must be between 16 and 800."
+     ],
+     "explanation": "\"Every non-empty manager_id must match an existing emp_id.\" flags row 4's manager_id (E112) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "Every non-empty manager_id must match an existing emp_id.",
+     "answer": {
+      "type": "rule",
+      "correct": 2,
+      "explanation": "\"Every non-empty manager_id must match an existing emp_id.\" flags row 4's manager_id (E112) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "Every non-empty manager_id must match an existing emp_id."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0013",
+   "serial": 13,
+   "date": "2026-11-24",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0013a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-24:find",
+     "knobs": {
+      "rows": 12,
+      "columns": 5,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Basement",
+       "2025-09-25",
+       "15.3",
+       "75"
+      ],
+      [
+       "R-02",
+       "Lab",
+       "2025-09-26",
+       "19.1",
+       "73"
+      ],
+      [
+       "R-03",
+       "Garage",
+       "2025-09-27",
+       "16.8",
+       "44"
+      ],
+      [
+       "R-04",
+       "Basement",
+       "2025-09-28",
+       "13.8",
+       "78"
+      ],
+      [
+       "R-05",
+       "Basement",
+       "2025-09-29",
+       "15.3",
+       "73"
+      ],
+      [
+       "R-06",
+       "Basement",
+       "2025-09-30",
+       "23.5",
+       "75"
+      ],
+      [
+       "R-07",
+       "Lab",
+       "2025-10-01",
+       "22.7",
+       "29"
+      ],
+      [
+       "R-08",
+       "Lab",
+       "2025-10-02",
+       "-45.0",
+       "58"
+      ],
+      [
+       "R-09",
+       "Garage",
+       "2025-10-03",
+       "17.0",
+       "63"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "2025-10-04",
+       "12.1",
+       "26"
+      ],
+      [
+       "R-11",
+       "Lab",
+       "2025-10-05",
+       "16.8",
+       "35"
+      ],
+      [
+       "R-12",
+       "Basement",
+       "2025-10-06",
+       "14.5",
+       "76"
+      ]
+     ],
+     "explanation": "Row 8 has temp_c = -45.0, outside the plausible range -40 to 60. It is not a known placeholder code, so it is most likely an entry or conversion error. Investigate it rather than silently deleting it.",
+     "moral": "temp_c must be between -40 and 60.",
+     "answer": {
+      "type": "out_of_range",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 7,
+        "col": 3
+       }
+      ],
+      "explanation": "Row 8 has temp_c = -45.0, outside the plausible range -40 to 60. It is not a known placeholder code, so it is most likely an entry or conversion error. Investigate it rather than silently deleting it.",
+      "rule": "temp_c must be between -40 and 60.",
+      "ruleSpec": {
+       "kind": "range",
+       "col": "temp_c",
+       "lo": -40,
+       "hi": 60
+      }
+     }
+    },
+    {
+     "id": "df-d-0013b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-24:audit#1",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Hana Ito",
+       "2025-08-08",
+       "3",
+       "36.93",
+       "Pending"
+      ],
+      [
+       "O-1002",
+       "Nia Ito",
+       "08/09/2025",
+       "3",
+       "113.46",
+       "Returned"
+      ],
+      [
+       "O-1003",
+       "Kofi Patel",
+       "2025-08-12",
+       "10",
+       "142.02",
+       "Delivered"
+      ],
+      [
+       "O-1004",
+       "Kofi Patel",
+       "2025-08-13",
+       "5",
+       "119.88",
+       "Pending"
+      ],
+      [
+       "O-1005",
+       "Nia Ito",
+       "2025-08-15",
+       "2",
+       "80.54",
+       "Pending"
+      ],
+      [
+       "O-1006",
+       "Amara Nguyen",
+       "2025-08-16",
+       "2",
+       "141.07 USD",
+       "Returned"
+      ],
+      [
+       "O-1007",
+       "Amara Nguyen",
+       "2025-08-19",
+       "1",
+       "107.66",
+       "Pending"
+      ],
+      [
+       "O-1008",
+       "Diego Reyes",
+       "2025-08-19",
+       "6",
+       "34.39",
+       "Shipped"
+      ],
+      [
+       "O-1009",
+       "Hana Ito",
+       "2025-08-19",
+       "11",
+       "25.45",
+       "Delivered"
+      ],
+      [
+       "O-1010",
+       "Diego Reyes",
+       "2025-08-20",
+       "4",
+       "91.72",
+       "Shipped"
+      ],
+      [
+       "O-1001",
+       "Hana Ito",
+       "2025-08-08",
+       "3",
+       "36.93",
+       "Pending"
+      ],
+      [
+       "O-1011",
+       "Kofi Patel",
+       "08/22/2025",
+       "8",
+       "140.66",
+       "Delivered"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 1,
+       "col": 2,
+       "before": "08/09/2025",
+       "after": "2025-09-08",
+       "note": "Standardized date"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 5,
+       "col": 4,
+       "before": "141.07 USD",
+       "after": "141.07",
+       "note": "Removed unit"
+      },
+      {
+       "id": 2,
+       "action": "drop",
+       "row": 10,
+       "ref": 0,
+       "note": "Exact duplicate of row 1"
+      },
+      {
+       "id": 3,
+       "action": "change",
+       "row": 11,
+       "col": 2,
+       "before": "08/22/2025",
+       "after": "2025-08-22",
+       "note": "Standardized date"
+      }
+     ],
+     "explanation": "Row 2's order_date \"08/09/2025\" was read as day/month, giving 2025-09-08. But row 12 has \"08/22/2025\", which only works as month/day, so this source writes the month first. The correct value is 2025-08-09.",
+     "moral": "A date with a day above 12 tells you the convention. Use it for every ambiguous date in the column.",
+     "answer": {
+      "type": "audit",
+      "correct": 0,
+      "fix": {
+       "after": "2025-08-09"
+      },
+      "mistake": "bad_date_parse",
+      "explanation": "Row 2's order_date \"08/09/2025\" was read as day/month, giving 2025-09-08. But row 12 has \"08/22/2025\", which only works as month/day, so this source writes the month first. The correct value is 2025-08-09.",
+      "rule": "A date with a day above 12 tells you the convention. Use it for every ambiguous date in the column."
+     }
+    },
+    {
+     "id": "df-d-0013c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-24:rule",
+     "knobs": {
+      "rows": 12,
+      "columns": 5,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Basement",
+       "2025-09-25",
+       "15.3",
+       "75"
+      ],
+      [
+       "R-02",
+       "Lab",
+       "2025-09-26",
+       "19.1",
+       "73"
+      ],
+      [
+       "R-03",
+       "Garage",
+       "2025-09-27",
+       "16.8",
+       "44"
+      ],
+      [
+       "R-04",
+       "Basement",
+       "2025-09-28",
+       "13.8",
+       "78"
+      ],
+      [
+       "R-05",
+       "Basement",
+       "2025-09-29",
+       "15.3",
+       "73"
+      ],
+      [
+       "R-06",
+       "Basement",
+       "2025-09-30",
+       "23.5",
+       "75"
+      ],
+      [
+       "R-07",
+       "Lab",
+       "2025-10-01",
+       "22.7",
+       "29"
+      ],
+      [
+       "R-08",
+       "Lab",
+       "2025-10-02",
+       "-45.0",
+       "58"
+      ],
+      [
+       "R-09",
+       "Garage",
+       "2025-10-03",
+       "17.0",
+       "63"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "2025-10-04",
+       "12.1",
+       "26"
+      ],
+      [
+       "R-11",
+       "Lab",
+       "2025-10-05",
+       "16.8",
+       "35"
+      ],
+      [
+       "R-12",
+       "Basement",
+       "2025-10-06",
+       "14.5",
+       "76"
+      ]
+     ],
+     "previousDate": "2026-11-24",
+     "previousNumber": 13,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "out_of_range",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 7,
+        "col": 3
+       }
+      ]
+     },
+     "options": [
+      "temp_c must not be a placeholder code (-999.0, -99.9); convert those to missing.",
+      "humidity_pct must be between 0 and 100.",
+      "temp_c must be between -40 and 60.",
+      "station must be exactly one of: Roof, Lab, Basement, Garage."
+     ],
+     "explanation": "\"temp_c must be between -40 and 60.\" flags row 8's temp_c (-45.0) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "temp_c must be between -40 and 60.",
+     "answer": {
+      "type": "rule",
+      "correct": 2,
+      "explanation": "\"temp_c must be between -40 and 60.\" flags row 8's temp_c (-45.0) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "temp_c must be between -40 and 60."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0014",
+   "serial": 14,
+   "date": "2026-11-25",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0014a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-25:find",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Mia Kowalski",
+       "2025-01-14",
+       "8",
+       "69.08",
+       "Delivered"
+      ],
+      [
+       "O-1002",
+       "Mia Kowalski",
+       "2025-01-15",
+       "3",
+       "121.65",
+       "Pending"
+      ],
+      [
+       "O-1003",
+       "Chen Dubois",
+       "2025-01-15",
+       "7",
+       "108.64",
+       "Shipped"
+      ],
+      [
+       "O-1004",
+       "Tomás Kowalski",
+       "2025-01-15",
+       "8",
+       "86.02",
+       "Delivered"
+      ],
+      [
+       "O-1005",
+       "Tomás Kowalski",
+       "2025-01-17",
+       "12",
+       "43.49",
+       "Delivered"
+      ],
+      [
+       "O-1001",
+       "Mia Kowalski",
+       "2025-01-14",
+       "8",
+       "69.08",
+       "Delivered"
+      ],
+      [
+       "O-1006",
+       "Chen Dubois",
+       "2025-01-19",
+       "3",
+       "84.78",
+       "Returned"
+      ],
+      [
+       "O-1007",
+       "Luca Kim",
+       "2025-01-22",
+       "7",
+       "73.17",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Tomás Kowalski",
+       "2025-01-23",
+       "10",
+       "126.99",
+       "Returned"
+      ],
+      [
+       "O-1009",
+       "Chen Dubois",
+       "2025-01-25",
+       "10",
+       "70.89",
+       "Shipped"
+      ],
+      [
+       "O-1010",
+       "Luca Kim",
+       "2025-01-27",
+       "2",
+       "33.15",
+       "Shipped"
+      ]
+     ],
+     "explanation": "Rows 1 and 6 are identical, down to order_id O-1001. A duplicate record double-counts whatever the row stands for, which here inflates revenue and units sold.",
+     "moral": "order_id must be unique across all rows.",
+     "answer": {
+      "type": "duplicate_row",
+      "targets": [
+       {
+        "kind": "row",
+        "row": 0
+       },
+       {
+        "kind": "row",
+        "row": 5
+       }
+      ],
+      "explanation": "Rows 1 and 6 are identical, down to order_id O-1001. A duplicate record double-counts whatever the row stands for, which here inflates revenue and units sold.",
+      "rule": "order_id must be unique across all rows.",
+      "ruleSpec": {
+       "kind": "unique",
+       "col": "order_id"
+      }
+     }
+    },
+    {
+     "id": "df-d-0014b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-25:audit",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Lab",
+       "2025-05-17",
+       "22.1",
+       "45"
+      ],
+      [
+       "R-02",
+       "Basement",
+       "2025-05-18",
+       "21.0",
+       "67"
+      ],
+      [
+       "R-03",
+       "Lab",
+       "2025-05-19",
+       "16.2 °C",
+       "73"
+      ],
+      [
+       "R-04",
+       "Roof",
+       "2025-05-20",
+       "18.5",
+       "75"
+      ],
+      [
+       "R-05",
+       "Basement",
+       "2025-05-21",
+       "21.0",
+       "64"
+      ],
+      [
+       "R-06",
+       "Basement",
+       "2025-05-22",
+       "15.0",
+       "96"
+      ],
+      [
+       "R-07",
+       "Garage",
+       "2025-05-23",
+       "18.7",
+       "47"
+      ],
+      [
+       "R-08",
+       "Roof",
+       "2025-05-24",
+       "25.0",
+       "32"
+      ],
+      [
+       "R-09",
+       "Basement",
+       "2025-05-25",
+       "22.6",
+       "42"
+      ],
+      [
+       "R-10",
+       "Garage",
+       "2025-05-26",
+       "-99.9",
+       "39"
+      ],
+      [
+       "R-09",
+       "Basement",
+       "2025-05-25",
+       "22.6",
+       "42"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 2,
+       "col": 3,
+       "before": "16.2 °C",
+       "after": "16.2",
+       "note": "Removed unit"
+      },
+      {
+       "id": 1,
+       "action": "drop",
+       "row": 5,
+       "note": "Outlier in humidity_pct"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 9,
+       "col": 3,
+       "before": "-99.9",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 10,
+       "ref": 8,
+       "note": "Exact duplicate of row 9"
+      }
+     ],
+     "explanation": "Row 6 was removed as an outlier, but humidity_pct = 96 is unusual, not impossible: anything from 0 to 100 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+     "moral": "Unusual is not the same as wrong. Flag extremes for review; delete only what fails a rule.",
+     "answer": {
+      "type": "audit",
+      "correct": 1,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "drop_valid_outlier",
+      "explanation": "Row 6 was removed as an outlier, but humidity_pct = 96 is unusual, not impossible: anything from 0 to 100 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+      "rule": "Unusual is not the same as wrong. Flag extremes for review; delete only what fails a rule."
+     }
+    },
+    {
+     "id": "df-d-0014c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-25:rule",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Mia Kowalski",
+       "2025-01-14",
+       "8",
+       "69.08",
+       "Delivered"
+      ],
+      [
+       "O-1002",
+       "Mia Kowalski",
+       "2025-01-15",
+       "3",
+       "121.65",
+       "Pending"
+      ],
+      [
+       "O-1003",
+       "Chen Dubois",
+       "2025-01-15",
+       "7",
+       "108.64",
+       "Shipped"
+      ],
+      [
+       "O-1004",
+       "Tomás Kowalski",
+       "2025-01-15",
+       "8",
+       "86.02",
+       "Delivered"
+      ],
+      [
+       "O-1005",
+       "Tomás Kowalski",
+       "2025-01-17",
+       "12",
+       "43.49",
+       "Delivered"
+      ],
+      [
+       "O-1001",
+       "Mia Kowalski",
+       "2025-01-14",
+       "8",
+       "69.08",
+       "Delivered"
+      ],
+      [
+       "O-1006",
+       "Chen Dubois",
+       "2025-01-19",
+       "3",
+       "84.78",
+       "Returned"
+      ],
+      [
+       "O-1007",
+       "Luca Kim",
+       "2025-01-22",
+       "7",
+       "73.17",
+       "Delivered"
+      ],
+      [
+       "O-1008",
+       "Tomás Kowalski",
+       "2025-01-23",
+       "10",
+       "126.99",
+       "Returned"
+      ],
+      [
+       "O-1009",
+       "Chen Dubois",
+       "2025-01-25",
+       "10",
+       "70.89",
+       "Shipped"
+      ],
+      [
+       "O-1010",
+       "Luca Kim",
+       "2025-01-27",
+       "2",
+       "33.15",
+       "Shipped"
+      ]
+     ],
+     "previousDate": "2026-11-25",
+     "previousNumber": 14,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "duplicate_row",
+      "targets": [
+       {
+        "kind": "row",
+        "row": 0
+       },
+       {
+        "kind": "row",
+        "row": 5
+       }
+      ]
+     },
+     "options": [
+      "unit_price must be between 0.01 and 50000.",
+      "unit_price must not be a placeholder code (-1.00, 999.99); convert those to missing.",
+      "quantity must be between 1 and 10000.",
+      "order_id must be unique across all rows."
+     ],
+     "explanation": "\"order_id must be unique across all rows.\" flags the duplicate in rows 1 and 6 and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "order_id must be unique across all rows.",
+     "answer": {
+      "type": "rule",
+      "correct": 3,
+      "explanation": "\"order_id must be unique across all rows.\" flags the duplicate in rows 1 and 6 and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "order_id must be unique across all rows."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0015",
+   "serial": 15,
+   "date": "2026-11-26",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0015a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-26:find",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Hana Rossi",
+       "Engineering",
+       "2023-04-17",
+       "52",
+       ""
+      ],
+      [
+       "E102",
+       "Owen Okafor",
+       "Marketing",
+       "2018-08-18",
+       "27",
+       "E101"
+      ],
+      [
+       "E103",
+       "Jonah Cohen",
+       "Marketing",
+       "2021-11-27",
+       "50",
+       "E102"
+      ],
+      [
+       "E104",
+       "Felix Garcia",
+       "Marketing",
+       "2023-09-29",
+       "61",
+       "E101"
+      ],
+      [
+       "E105",
+       "Liam Nguyen",
+       "Marketing",
+       "2012-02-03",
+       "48",
+       "E104"
+      ],
+      [
+       "E106",
+       "Diego Patel",
+       "Support",
+       "2024-04-19",
+       "52",
+       "E101"
+      ],
+      [
+       "E107",
+       "Maya Rossi",
+       "Support",
+       "2018-07-09",
+       "0",
+       "E102"
+      ],
+      [
+       "E108",
+       "Luca Rossi",
+       "Finance",
+       "2019-08-13",
+       "46",
+       "E101"
+      ],
+      [
+       "E109",
+       "Chen Moreno",
+       "Sales",
+       "2025-11-19",
+       "23",
+       "E103"
+      ],
+      [
+       "E110",
+       "Noah Reyes",
+       "Support",
+       "2017-01-18",
+       "61",
+       "E103"
+      ],
+      [
+       "E111",
+       "Jonah Singh",
+       "Marketing",
+       "2016-01-14",
+       "38",
+       "E104"
+      ]
+     ],
+     "explanation": "Row 7 has age = 0. That is a placeholder code some systems write when the real value is unknown, not a measurement. Taken at face value it skews averages and totals. Unlike an out-of-range value, which needs investigating, a placeholder has a known fix: convert it to missing.",
+     "moral": "age must not be a placeholder code (999, 0, -1); convert those to missing.",
+     "answer": {
+      "type": "sentinel_value",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 6,
+        "col": 4
+       }
+      ],
+      "explanation": "Row 7 has age = 0. That is a placeholder code some systems write when the real value is unknown, not a measurement. Taken at face value it skews averages and totals. Unlike an out-of-range value, which needs investigating, a placeholder has a known fix: convert it to missing.",
+      "rule": "age must not be a placeholder code (999, 0, -1); convert those to missing.",
+      "ruleSpec": {
+       "kind": "notIn",
+       "col": "age",
+       "values": [
+        "999",
+        "0",
+        "-1"
+       ]
+      }
+     }
+    },
+    {
+     "id": "df-d-0015b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-26:audit",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Sofia Nguyen",
+       "Finance",
+       "2020-02-07",
+       "27",
+       ""
+      ],
+      [
+       "E102",
+       "Amara Tanaka",
+       "Engineering",
+       "2025-06-28",
+       "23",
+       "E101"
+      ],
+      [
+       "E103",
+       "Diego Reyes",
+       "Support",
+       "2012-12-15",
+       "51",
+       "E102"
+      ],
+      [
+       "E104",
+       "Sofia Singh",
+       "Sales",
+       "2024-12-02",
+       "0",
+       "E102"
+      ],
+      [
+       "E105",
+       "Mia Kim",
+       "Support",
+       "2019-11-28",
+       "26",
+       "E103"
+      ],
+      [
+       "E106",
+       "Noah Larsen",
+       "Marketing",
+       "2024-02-13",
+       "29",
+       "E103"
+      ],
+      [
+       "E107",
+       "Chen Dubois",
+       "Support",
+       "February 7, 2024",
+       "44",
+       "E103"
+      ],
+      [
+       "E108",
+       "Mateo Ito",
+       "Engineering",
+       "2022-01-07",
+       "40",
+       "E103"
+      ],
+      [
+       "E109",
+       "Felix Cohen",
+       "support",
+       "2016-12-10",
+       "31",
+       "E102"
+      ],
+      [
+       "E110",
+       "Hana Cohen",
+       "Sales",
+       "2023-10-07",
+       "30",
+       "E101"
+      ],
+      [
+       "E110",
+       "Hana Cohen",
+       "Sales",
+       "2023-10-07",
+       "30",
+       "E101"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 3,
+       "col": 4,
+       "before": "0",
+       "after": "33.4",
+       "note": "Filled missing value with the column mean"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 6,
+       "col": 3,
+       "before": "February 7, 2024",
+       "after": "2024-02-07",
+       "note": "Standardized date"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 8,
+       "col": 2,
+       "before": "support",
+       "after": "Support",
+       "note": "Fixed capitalization"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 10,
+       "ref": 9,
+       "note": "Exact duplicate of row 10"
+      }
+     ],
+     "explanation": "Row 4's age was 0, a placeholder code meaning \"unknown\". The cleaner replaced it with the column mean, 33.4, inventing a value nobody measured. It should have become blank.",
+     "moral": "Turn a placeholder into missing; do not replace it with a made-up average.",
+     "answer": {
+      "type": "audit",
+      "correct": 0,
+      "fix": {
+       "after": ""
+      },
+      "mistake": "wrong_imputation",
+      "explanation": "Row 4's age was 0, a placeholder code meaning \"unknown\". The cleaner replaced it with the column mean, 33.4, inventing a value nobody measured. It should have become blank.",
+      "rule": "Turn a placeholder into missing; do not replace it with a made-up average."
+     }
+    },
+    {
+     "id": "df-d-0015c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-26:rule",
+     "knobs": {
+      "rows": 11,
+      "columns": 6,
+      "subtlety": "hard",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Hana Rossi",
+       "Engineering",
+       "2023-04-17",
+       "52",
+       ""
+      ],
+      [
+       "E102",
+       "Owen Okafor",
+       "Marketing",
+       "2018-08-18",
+       "27",
+       "E101"
+      ],
+      [
+       "E103",
+       "Jonah Cohen",
+       "Marketing",
+       "2021-11-27",
+       "50",
+       "E102"
+      ],
+      [
+       "E104",
+       "Felix Garcia",
+       "Marketing",
+       "2023-09-29",
+       "61",
+       "E101"
+      ],
+      [
+       "E105",
+       "Liam Nguyen",
+       "Marketing",
+       "2012-02-03",
+       "48",
+       "E104"
+      ],
+      [
+       "E106",
+       "Diego Patel",
+       "Support",
+       "2024-04-19",
+       "52",
+       "E101"
+      ],
+      [
+       "E107",
+       "Maya Rossi",
+       "Support",
+       "2018-07-09",
+       "0",
+       "E102"
+      ],
+      [
+       "E108",
+       "Luca Rossi",
+       "Finance",
+       "2019-08-13",
+       "46",
+       "E101"
+      ],
+      [
+       "E109",
+       "Chen Moreno",
+       "Sales",
+       "2025-11-19",
+       "23",
+       "E103"
+      ],
+      [
+       "E110",
+       "Noah Reyes",
+       "Support",
+       "2017-01-18",
+       "61",
+       "E103"
+      ],
+      [
+       "E111",
+       "Jonah Singh",
+       "Marketing",
+       "2016-01-14",
+       "38",
+       "E104"
+      ]
+     ],
+     "previousDate": "2026-11-26",
+     "previousNumber": 15,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "sentinel_value",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 6,
+        "col": 4
+       }
+      ]
+     },
+     "options": [
+      "age must be a whole number.",
+      "manager_id must not be blank.",
+      "age must not be a placeholder code (999, 0, -1); convert those to missing.",
+      "emp_id must be unique across all rows."
+     ],
+     "explanation": "\"age must not be a placeholder code (999, 0, -1); convert those to missing.\" flags row 7's age (0) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "age must not be a placeholder code (999, 0, -1); convert those to missing.",
+     "answer": {
+      "type": "rule",
+      "correct": 2,
+      "explanation": "\"age must not be a placeholder code (999, 0, -1); convert those to missing.\" flags row 7's age (0) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "age must not be a placeholder code (999, 0, -1); convert those to missing."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0016",
+   "serial": 16,
+   "date": "2026-11-27",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0016a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-27:find",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Roof",
+       "2025-11-20",
+       "15.3",
+       "41"
+      ],
+      [
+       "R-02",
+       "Lab",
+       "2025-11-21",
+       "16.6",
+       "63"
+      ],
+      [
+       "R-03",
+       "Garage",
+       "2025-11-22",
+       "17.3",
+       "40"
+      ],
+      [
+       "R-04",
+       "Roof",
+       "2025-11-23",
+       "15.9",
+       "54"
+      ],
+      [
+       "R-05",
+       "Roof",
+       "2025-11-24",
+       "14.3",
+       "55"
+      ],
+      [
+       "R-06",
+       "Lab",
+       "2025-11-25",
+       "20.6",
+       "49"
+      ],
+      [
+       "R-07",
+       "Roof",
+       "2025-11-26",
+       "12.7",
+       "26"
+      ],
+      [
+       "R-08",
+       "Garage",
+       "2025-11-27",
+       "27.7",
+       "58"
+      ],
+      [
+       "R-09",
+       "Garage",
+       "2025-11-28",
+       "27.2",
+       "32"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "2025-11-29",
+       "22.3",
+       "29"
+      ],
+      [
+       "R-11",
+       "Lab",
+       "2025-11-30",
+       "18.7",
+       "65"
+      ]
+     ],
+     "explanation": "This table is clean. IDs are unique, values are in range and well formatted, and references resolve. Knowing when to leave data alone is as important as knowing what to fix.",
+     "moral": "When every check passes, the best cleaning is no cleaning.",
+     "answer": {
+      "type": "clean",
+      "targets": [],
+      "explanation": "This table is clean. IDs are unique, values are in range and well formatted, and references resolve. Knowing when to leave data alone is as important as knowing what to fix.",
+      "rule": "When every check passes, the best cleaning is no cleaning.",
+      "ruleSpec": null
+     }
+    },
+    {
+     "id": "df-d-0016b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-27:audit",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Priya Kim",
+       "Marketing",
+       "2019-08-23",
+       "35",
+       ""
+      ],
+      [
+       "E102",
+       "Kofi Garcia",
+       "Sales",
+       "2023-02-05",
+       "42",
+       "E101"
+      ],
+      [
+       "E103",
+       "Mia Garcia",
+       "Marketing",
+       "2023-01-18",
+       "34",
+       "E102"
+      ],
+      [
+       "E104",
+       "Luca Singh",
+       "Finance",
+       "February 18, 2017",
+       "48",
+       "E102"
+      ],
+      [
+       "E105",
+       "Kofi Moreno",
+       "Sales",
+       "2025-04-26",
+       "24",
+       "E102"
+      ],
+      [
+       "E106",
+       "Priya Rossi",
+       "Finance",
+       "2016-08-17",
+       "56",
+       "E104"
+      ],
+      [
+       "E107",
+       "Amara Cohen",
+       "Sales",
+       "2024-08-08",
+       "39",
+       "E101"
+      ],
+      [
+       "E108",
+       "Yuki Fischer",
+       "Finance",
+       "2024-10-10",
+       "0",
+       "E104"
+      ],
+      [
+       "E107",
+       "Amara Cohen",
+       "Sales",
+       "2024-08-08",
+       "39",
+       "E101"
+      ],
+      [
+       "E109",
+       "Hana Mensah",
+       "Engineering",
+       "2015-08-08",
+       "60",
+       "E102"
+      ],
+      [
+       "E110",
+       "Diego Kowalski",
+       "Finance",
+       "2015-09-21",
+       "39",
+       "E104"
+      ],
+      [
+       "E111",
+       "Felix Kim",
+       "Engineering",
+       "2015-11-10",
+       "36",
+       "E103"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 0,
+       "col": 5,
+       "before": "",
+       "after": "E102",
+       "note": "Filled missing value with the most common value"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 3,
+       "col": 3,
+       "before": "February 18, 2017",
+       "after": "2017-02-18",
+       "note": "Standardized date"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 7,
+       "col": 4,
+       "before": "0",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 8,
+       "ref": 6,
+       "note": "Exact duplicate of row 7"
+      }
+     ],
+     "explanation": "Row 1's manager_id was blank because Priya Kim is at the top of the org chart and reports to no one. The cleaner filled it with E102, inventing a reporting line. A blank can be the correct value.",
+     "moral": "Do not fill a blank that means \"no value applies\".",
+     "answer": {
+      "type": "audit",
+      "correct": 0,
+      "fix": {
+       "after": ""
+      },
+      "mistake": "wrong_imputation",
+      "explanation": "Row 1's manager_id was blank because Priya Kim is at the top of the org chart and reports to no one. The cleaner filled it with E102, inventing a reporting line. A blank can be the correct value.",
+      "rule": "Do not fill a blank that means \"no value applies\"."
+     }
+    },
+    {
+     "id": "df-d-0016c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-27:rule",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Roof",
+       "2025-11-20",
+       "15.3",
+       "41"
+      ],
+      [
+       "R-02",
+       "Lab",
+       "2025-11-21",
+       "16.6",
+       "63"
+      ],
+      [
+       "R-03",
+       "Garage",
+       "2025-11-22",
+       "17.3",
+       "40"
+      ],
+      [
+       "R-04",
+       "Roof",
+       "2025-11-23",
+       "15.9",
+       "54"
+      ],
+      [
+       "R-05",
+       "Roof",
+       "2025-11-24",
+       "14.3",
+       "55"
+      ],
+      [
+       "R-06",
+       "Lab",
+       "2025-11-25",
+       "20.6",
+       "49"
+      ],
+      [
+       "R-07",
+       "Roof",
+       "2025-11-26",
+       "12.7",
+       "26"
+      ],
+      [
+       "R-08",
+       "Garage",
+       "2025-11-27",
+       "27.7",
+       "58"
+      ],
+      [
+       "R-09",
+       "Garage",
+       "2025-11-28",
+       "27.2",
+       "32"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "2025-11-29",
+       "22.3",
+       "29"
+      ],
+      [
+       "R-11",
+       "Lab",
+       "2025-11-30",
+       "18.7",
+       "65"
+      ]
+     ],
+     "previousDate": "2026-11-27",
+     "previousNumber": 16,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "clean",
+      "targets": []
+     },
+     "options": [
+      "temp_c must be between -40 and 60.",
+      "humidity_pct must be between 29 and 100.",
+      "temp_c must be between 14.3 and 60.",
+      "humidity_pct must be between 0 and 63."
+     ],
+     "explanation": "\"temp_c must be between -40 and 60.\" passes every row of this clean table. Each of the other three would have flagged good data. A rule that fires on clean data teaches people to ignore its alarms.",
+     "moral": "A rule that fires on clean data gets ignored; pick rules that only fire on real problems.",
+     "answer": {
+      "type": "rule",
+      "correct": 0,
+      "explanation": "\"temp_c must be between -40 and 60.\" passes every row of this clean table. Each of the other three would have flagged good data. A rule that fires on clean data teaches people to ignore its alarms.",
+      "rule": "A rule that fires on clean data gets ignored; pick rules that only fire on real problems."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0017",
+   "serial": 17,
+   "date": "2026-11-28",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0017a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-28:find",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Priya Dubois",
+       "Marketing",
+       "2012-07-15",
+       "58",
+       ""
+      ],
+      [
+       "E102",
+       "Tomás Larsen",
+       "Support",
+       "2024-05-13",
+       "29",
+       "E101"
+      ],
+      [
+       "E103",
+       "Sami Tanaka",
+       "Support",
+       "2013-06-28",
+       "41",
+       "E102"
+      ],
+      [
+       "E104",
+       "Tomás Reyes",
+       "Sales",
+       "2020-06-20",
+       "50",
+       "E101"
+      ],
+      [
+       "E105",
+       "Hana Kim",
+       "Support",
+       "2015-05-01",
+       "50",
+       "E102"
+      ],
+      [
+       "E106",
+       "Kofi Larsen",
+       "Marketing",
+       "2020-11-12",
+       "34",
+       "E103"
+      ],
+      [
+       "E107",
+       "Hana Nguyen",
+       "Engineering",
+       "2016-07-03",
+       "55",
+       "E103"
+      ],
+      [
+       "E108",
+       "Omar Kim",
+       "Marketing",
+       "2023-11-22",
+       "41",
+       "E102"
+      ],
+      [
+       "E109",
+       "Noah Novak",
+       "Support",
+       "2013-08-23",
+       "54",
+       "E103"
+      ],
+      [
+       "E110",
+       "Leila Okafor",
+       "Engineering",
+       "2012-11-03",
+       "51",
+       "E171"
+      ],
+      [
+       "E111",
+       "Ava Kowalski",
+       "Support",
+       "2022-01-16",
+       "42",
+       "E103"
+      ],
+      [
+       "E112",
+       "Liam Haddad",
+       "Marketing",
+       "2018-11-04",
+       "40",
+       "E102"
+      ]
+     ],
+     "explanation": "manager_id E171 in row 10 points to a emp_id that does not exist in the table. Any lookup through it comes back empty.",
+     "moral": "Every manager_id must point to a real emp_id.",
+     "answer": {
+      "type": "referential_break",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 9,
+        "col": 5
+       }
+      ],
+      "explanation": "manager_id E171 in row 10 points to a emp_id that does not exist in the table. Any lookup through it comes back empty.",
+      "rule": "Every manager_id must point to a real emp_id.",
+      "ruleSpec": {
+       "kind": "refExists",
+       "col": "manager_id",
+       "refersTo": "emp_id"
+      }
+     }
+    },
+    {
+     "id": "df-d-0017b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-28:audit",
+     "knobs": {
+      "rows": 13,
+      "columns": 6,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Tomás Fischer",
+       "2025-04-01",
+       "8",
+       "97.75",
+       "Returned"
+      ],
+      [
+       "O-1002",
+       "Ravi Okafor",
+       "2025-04-04",
+       "12",
+       "102.59",
+       "Returned"
+      ],
+      [
+       "O-1003",
+       "Luca Silva",
+       "04/06/2025",
+       "3",
+       "88.06",
+       "Shipped"
+      ],
+      [
+       "O-1004",
+       "Tomás Fischer",
+       "2025-04-06",
+       "12",
+       "28.87",
+       "Shipped"
+      ],
+      [
+       "O-1005",
+       "Ravi Okafor",
+       "2025-04-06",
+       "8",
+       "6.20",
+       "Shipped"
+      ],
+      [
+       "O-1006",
+       "Tomás Kim",
+       "2025-04-08",
+       "2",
+       "27.37",
+       "Pending"
+      ],
+      [
+       "O-1007",
+       "Yuki Tanaka",
+       "2025-04-11",
+       "9999",
+       "125.12",
+       "Shipped"
+      ],
+      [
+       "O-1008",
+       "Yuki Tanaka",
+       "2025-04-11",
+       "5",
+       "83.48",
+       "Pending"
+      ],
+      [
+       "O-1009",
+       "Tomás Fischer",
+       "04/13/2025",
+       "8",
+       "132.00",
+       "Delivered"
+      ],
+      [
+       "O-1010",
+       "Tomás Kim",
+       "2025-04-15",
+       "11",
+       "96.85",
+       "Returned"
+      ],
+      [
+       "O-1011",
+       "Luca Silva",
+       "2025-04-15",
+       "8",
+       "48.97",
+       "Returned"
+      ],
+      [
+       "O-1006",
+       "Tomás Kim",
+       "2025-04-08",
+       "2",
+       "27.37",
+       "Pending"
+      ],
+      [
+       "O-1012",
+       "Ravi Okafor",
+       "2025-04-17",
+       "7",
+       "54.65",
+       "Pending"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 2,
+       "col": 2,
+       "before": "04/06/2025",
+       "after": "2025-06-04",
+       "note": "Standardized date"
+      },
+      {
+       "id": 1,
+       "action": "change",
+       "row": 6,
+       "col": 3,
+       "before": "9999",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 8,
+       "col": 2,
+       "before": "04/13/2025",
+       "after": "2025-04-13",
+       "note": "Standardized date"
+      },
+      {
+       "id": 3,
+       "action": "drop",
+       "row": 11,
+       "ref": 5,
+       "note": "Exact duplicate of row 6"
+      }
+     ],
+     "explanation": "Row 3's order_date \"04/06/2025\" was read as day/month, giving 2025-06-04. But row 9 has \"04/13/2025\", which only works as month/day, so this source writes the month first. The correct value is 2025-04-06.",
+     "moral": "Do not guess day-first or month-first per row; decide once per column from the evidence.",
+     "answer": {
+      "type": "audit",
+      "correct": 0,
+      "fix": {
+       "after": "2025-04-06"
+      },
+      "mistake": "bad_date_parse",
+      "explanation": "Row 3's order_date \"04/06/2025\" was read as day/month, giving 2025-06-04. But row 9 has \"04/13/2025\", which only works as month/day, so this source writes the month first. The correct value is 2025-04-06.",
+      "rule": "Do not guess day-first or month-first per row; decide once per column from the evidence."
+     }
+    },
+    {
+     "id": "df-d-0017c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "employees",
+     "title": "Employee roster",
+     "difficulty": 2,
+     "columns": [
+      "emp_id",
+      "name",
+      "dept",
+      "hire_date",
+      "age",
+      "manager_id"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-28:rule",
+     "knobs": {
+      "rows": 12,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "E101",
+       "Priya Dubois",
+       "Marketing",
+       "2012-07-15",
+       "58",
+       ""
+      ],
+      [
+       "E102",
+       "Tomás Larsen",
+       "Support",
+       "2024-05-13",
+       "29",
+       "E101"
+      ],
+      [
+       "E103",
+       "Sami Tanaka",
+       "Support",
+       "2013-06-28",
+       "41",
+       "E102"
+      ],
+      [
+       "E104",
+       "Tomás Reyes",
+       "Sales",
+       "2020-06-20",
+       "50",
+       "E101"
+      ],
+      [
+       "E105",
+       "Hana Kim",
+       "Support",
+       "2015-05-01",
+       "50",
+       "E102"
+      ],
+      [
+       "E106",
+       "Kofi Larsen",
+       "Marketing",
+       "2020-11-12",
+       "34",
+       "E103"
+      ],
+      [
+       "E107",
+       "Hana Nguyen",
+       "Engineering",
+       "2016-07-03",
+       "55",
+       "E103"
+      ],
+      [
+       "E108",
+       "Omar Kim",
+       "Marketing",
+       "2023-11-22",
+       "41",
+       "E102"
+      ],
+      [
+       "E109",
+       "Noah Novak",
+       "Support",
+       "2013-08-23",
+       "54",
+       "E103"
+      ],
+      [
+       "E110",
+       "Leila Okafor",
+       "Engineering",
+       "2012-11-03",
+       "51",
+       "E171"
+      ],
+      [
+       "E111",
+       "Ava Kowalski",
+       "Support",
+       "2022-01-16",
+       "42",
+       "E103"
+      ],
+      [
+       "E112",
+       "Liam Haddad",
+       "Marketing",
+       "2018-11-04",
+       "40",
+       "E102"
+      ]
+     ],
+     "previousDate": "2026-11-28",
+     "previousNumber": 17,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "referential_break",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 9,
+        "col": 5
+       }
+      ]
+     },
+     "options": [
+      "dept must be exactly one of: Sales, Engineering, Finance, Support, Marketing.",
+      "age must not be a placeholder code (999, 0, -1); convert those to missing.",
+      "Every non-empty manager_id must match an existing emp_id.",
+      "manager_id must not be blank."
+     ],
+     "explanation": "\"Every non-empty manager_id must match an existing emp_id.\" flags row 10's manager_id (E171) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "Every non-empty manager_id must match an existing emp_id.",
+     "answer": {
+      "type": "rule",
+      "correct": 2,
+      "explanation": "\"Every non-empty manager_id must match an existing emp_id.\" flags row 10's manager_id (E171) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "Every non-empty manager_id must match an existing emp_id."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0018",
+   "serial": 18,
+   "date": "2026-11-29",
+   "difficulty": 2,
+   "capstone": false,
+   "generatorVersion": 2,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0018a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-29:find",
+     "knobs": {
+      "rows": 13,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Omar Patel",
+       "2025-05-23",
+       "1",
+       "122.93",
+       "Returned"
+      ],
+      [
+       "O-1002",
+       "Ingrid Haddad",
+       "2025-05-25",
+       "8",
+       "92.19",
+       "Returned"
+      ],
+      [
+       "O-1003",
+       "Iris Haddad",
+       "2025-05-27",
+       "4",
+       "4.86",
+       "Pending"
+      ],
+      [
+       "O-1004",
+       "Amara Okafor",
+       "2025-05-27",
+       "7",
+       "142.18",
+       "Delivered"
+      ],
+      [
+       "O-1005",
+       "Amara Okafor",
+       "2025-05-29",
+       "8",
+       "11.32",
+       "Delivered"
+      ],
+      [
+       "O-1006",
+       "Zara Rossi",
+       "2025-06-01",
+       "11",
+       "92.53",
+       "Returned"
+      ],
+      [
+       "O-1007",
+       "Zara Rossi",
+       "2025-06-02",
+       "7",
+       "24.87",
+       "Returned"
+      ],
+      [
+       "O-1008",
+       "Ingrid Haddad",
+       "2025-06-02",
+       "5",
+       "147.96",
+       "Pending"
+      ],
+      [
+       "O-1009",
+       "Iris Haddad",
+       "2025-06-02",
+       "2",
+       "68.20",
+       "Returned"
+      ],
+      [
+       "O-1010",
+       "Omar Patel",
+       "2025-06-03",
+       "11",
+       "5.32",
+       "Returned"
+      ],
+      [
+       "O-1011",
+       "Felix Ito",
+       "2025-06-04",
+       "3",
+       "131.45",
+       "Returned"
+      ],
+      [
+       "O-1012",
+       "Felix Ito",
+       "2025-06-06",
+       "7",
+       "81.02",
+       "Delivered"
+      ],
+      [
+       "O-1012",
+       "Felix Ito",
+       "2025-06-06",
+       "7",
+       "81.02",
+       "Delivered"
+      ]
+     ],
+     "explanation": "Row 13 is a copy of row 12: same order_id (O-1012), same everything. Counted twice, it quietly inflates revenue and units sold.",
+     "moral": "No two rows may share a order_id.",
+     "answer": {
+      "type": "duplicate_row",
+      "targets": [
+       {
+        "kind": "row",
+        "row": 11
+       },
+       {
+        "kind": "row",
+        "row": 12
+       }
+      ],
+      "explanation": "Row 13 is a copy of row 12: same order_id (O-1012), same everything. Counted twice, it quietly inflates revenue and units sold.",
+      "rule": "No two rows may share a order_id.",
+      "ruleSpec": {
+       "kind": "unique",
+       "col": "order_id"
+      }
+     }
+    },
+    {
+     "id": "df-d-0018b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "readings",
+     "title": "Sensor readings",
+     "difficulty": 2,
+     "columns": [
+      "reading_id",
+      "station",
+      "reading_date",
+      "temp_c",
+      "humidity_pct"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-29:audit",
+     "knobs": {
+      "rows": 11,
+      "columns": 5,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "R-01",
+       "Garage",
+       "2025-06-12",
+       "15.7",
+       "33"
+      ],
+      [
+       "R-02",
+       "basement",
+       "2025-06-13",
+       "27.3",
+       "27"
+      ],
+      [
+       "R-03",
+       "Basement",
+       "2025-06-14",
+       "27.3",
+       "50"
+      ],
+      [
+       "R-04",
+       "Garage",
+       "2025-06-15",
+       "21.5",
+       "34"
+      ],
+      [
+       "R-05",
+       "Roof",
+       "2025-06-16",
+       "26.2",
+       "31"
+      ],
+      [
+       "R-06",
+       "Basement",
+       "2025-06-17",
+       "17.3",
+       "75"
+      ],
+      [
+       "R-07",
+       "Garage",
+       "2025-06-18",
+       "20.9",
+       "999"
+      ],
+      [
+       "R-08",
+       "Lab",
+       "2025-06-19",
+       "23.8",
+       "48"
+      ],
+      [
+       "R-09",
+       "Basement",
+       "2025-06-20",
+       "25.4",
+       "46"
+      ],
+      [
+       "R-10",
+       "Lab",
+       "2025-06-21",
+       "23.6",
+       "59"
+      ],
+      [
+       "R-11",
+       "Roof",
+       "June 22, 2025",
+       "23.4",
+       "58"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 1,
+       "col": 1,
+       "before": "basement",
+       "after": "Basement",
+       "note": "Fixed capitalization"
+      },
+      {
+       "id": 1,
+       "action": "drop",
+       "row": 3,
+       "ref": 0,
+       "note": "Merged into row 1 (same station)"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 6,
+       "col": 4,
+       "before": "999",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 3,
+       "action": "change",
+       "row": 10,
+       "col": 2,
+       "before": "June 22, 2025",
+       "after": "2025-06-22",
+       "note": "Standardized date"
+      }
+     ],
+     "explanation": "Row 4 was merged into row 1 because both have station \"Garage\", but they differ in reading_id, reading_date, temp_c, humidity_pct. They are two different readings, and the merge deleted a real one.",
+     "moral": "Deduplicate on identifiers, not on station.",
+     "answer": {
+      "type": "audit",
+      "correct": 1,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "over_merge",
+      "explanation": "Row 4 was merged into row 1 because both have station \"Garage\", but they differ in reading_id, reading_date, temp_c, humidity_pct. They are two different readings, and the merge deleted a real one.",
+      "rule": "Deduplicate on identifiers, not on station."
+     }
+    },
+    {
+     "id": "df-d-0018c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "orders",
+     "title": "Online orders",
+     "difficulty": 2,
+     "columns": [
+      "order_id",
+      "customer",
+      "order_date",
+      "quantity",
+      "unit_price",
+      "status"
+     ],
+     "generatorVersion": 2,
+     "seed": "datafables:2026-11-29:rule",
+     "knobs": {
+      "rows": 13,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "O-1001",
+       "Omar Patel",
+       "2025-05-23",
+       "1",
+       "122.93",
+       "Returned"
+      ],
+      [
+       "O-1002",
+       "Ingrid Haddad",
+       "2025-05-25",
+       "8",
+       "92.19",
+       "Returned"
+      ],
+      [
+       "O-1003",
+       "Iris Haddad",
+       "2025-05-27",
+       "4",
+       "4.86",
+       "Pending"
+      ],
+      [
+       "O-1004",
+       "Amara Okafor",
+       "2025-05-27",
+       "7",
+       "142.18",
+       "Delivered"
+      ],
+      [
+       "O-1005",
+       "Amara Okafor",
+       "2025-05-29",
+       "8",
+       "11.32",
+       "Delivered"
+      ],
+      [
+       "O-1006",
+       "Zara Rossi",
+       "2025-06-01",
+       "11",
+       "92.53",
+       "Returned"
+      ],
+      [
+       "O-1007",
+       "Zara Rossi",
+       "2025-06-02",
+       "7",
+       "24.87",
+       "Returned"
+      ],
+      [
+       "O-1008",
+       "Ingrid Haddad",
+       "2025-06-02",
+       "5",
+       "147.96",
+       "Pending"
+      ],
+      [
+       "O-1009",
+       "Iris Haddad",
+       "2025-06-02",
+       "2",
+       "68.20",
+       "Returned"
+      ],
+      [
+       "O-1010",
+       "Omar Patel",
+       "2025-06-03",
+       "11",
+       "5.32",
+       "Returned"
+      ],
+      [
+       "O-1011",
+       "Felix Ito",
+       "2025-06-04",
+       "3",
+       "131.45",
+       "Returned"
+      ],
+      [
+       "O-1012",
+       "Felix Ito",
+       "2025-06-06",
+       "7",
+       "81.02",
+       "Delivered"
+      ],
+      [
+       "O-1012",
+       "Felix Ito",
+       "2025-06-06",
+       "7",
+       "81.02",
+       "Delivered"
+      ]
+     ],
+     "previousDate": "2026-11-29",
+     "previousNumber": 18,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "duplicate_row",
+      "targets": [
+       {
+        "kind": "row",
+        "row": 11
+       },
+       {
+        "kind": "row",
+        "row": 12
+       }
+      ]
+     },
+     "options": [
+      "order_id must be unique across all rows.",
+      "quantity must not be a placeholder code (-1, 9999); convert those to missing.",
+      "unit_price must not be a placeholder code (-1.00, 999.99); convert those to missing.",
+      "customer must not be blank."
+     ],
+     "explanation": "\"order_id must be unique across all rows.\" flags the duplicate in rows 12 and 13 and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "order_id must be unique across all rows.",
+     "answer": {
+      "type": "rule",
+      "correct": 0,
+      "explanation": "\"order_id must be unique across all rows.\" flags the duplicate in rows 12 and 13 and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "order_id must be unique across all rows."
+     }
+    }
+   ]
+  },
+  {
+   "id": "df-d-0019",
+   "serial": 19,
+   "date": "2026-11-30",
+   "difficulty": 2.52,
+   "capstone": false,
+   "level": 1,
+   "difficultyInputs": {
+    "find": 3.1,
+    "audit": 1.4,
+    "rule": 1.9
+   },
+   "generatorVersion": 3,
+   "puzzleVersion": 1,
+   "parts": [
+    {
+     "id": "df-d-0019a",
+     "label": "Find",
+     "maxAttempts": 4,
+     "mode": "find",
+     "slot": "find",
+     "domain": "gear",
+     "title": "Sensor network",
+     "difficulty": 1,
+     "columns": [
+      "sensor_id",
+      "model",
+      "installed",
+      "battery_pct",
+      "signal_db",
+      "relay_id"
+     ],
+     "generatorVersion": 3,
+     "seed": "datafables:2026-11-30:find",
+     "knobs": {
+      "rows": 10,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "S201",
+       "Volt",
+       "2019-03-06",
+       "57",
+       "-82.9",
+       ""
+      ],
+      [
+       "S202",
+       "Hydro",
+       "2020-05-26",
+       "85",
+       "-85.7",
+       "S201"
+      ],
+      [
+       "S203",
+       "Aero",
+       "2020-08-02",
+       "66",
+       "-65.5",
+       "S201"
+      ],
+      [
+       "S204",
+       "Volt",
+       "2021-06-07",
+       "55",
+       "62.5",
+       "S203"
+      ],
+      [
+       "S205",
+       "Terra",
+       "2021-12-09",
+       "52",
+       "-64.7",
+       "S202"
+      ],
+      [
+       "S206",
+       "Terra",
+       "2022-10-08",
+       "58",
+       "-55.0",
+       "S202"
+      ],
+      [
+       "S207",
+       "Aero",
+       "2023-05-20",
+       "50",
+       "-75.1",
+       "S202"
+      ],
+      [
+       "S208",
+       "Hydro",
+       "2023-11-12",
+       "72",
+       "-46.9",
+       "S204"
+      ],
+      [
+       "S209",
+       "Hydro",
+       "2024-04-11",
+       "81",
+       "-56.4",
+       "S203"
+      ],
+      [
+       "S210",
+       "Aero",
+       "2025-06-20",
+       "42",
+       "-70.3",
+       "S204"
+      ]
+     ],
+     "explanation": "signal_db = 62.5 in row 4 cannot be real: plausible values run from -130 to 0. It is not a placeholder code, so check the source before changing it.",
+     "moral": "Flag any signal_db below -130 or above 0.",
+     "answer": {
+      "type": "out_of_range",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 3,
+        "col": 4
+       }
+      ],
+      "explanation": "signal_db = 62.5 in row 4 cannot be real: plausible values run from -130 to 0. It is not a placeholder code, so check the source before changing it.",
+      "rule": "Flag any signal_db below -130 or above 0.",
+      "ruleSpec": {
+       "kind": "range",
+       "col": "signal_db",
+       "lo": -130,
+       "hi": 0
+      }
+     }
+    },
+    {
+     "id": "df-d-0019b",
+     "label": "Audit",
+     "maxAttempts": 2,
+     "mode": "audit",
+     "slot": "audit",
+     "domain": "air",
+     "title": "Air quality log",
+     "difficulty": 2,
+     "columns": [
+      "log_id",
+      "site",
+      "log_date",
+      "pm25",
+      "co2_ppm"
+     ],
+     "generatorVersion": 3,
+     "seed": "datafables:2026-11-30:audit",
+     "knobs": {
+      "rows": 12,
+      "columns": 5,
+      "subtlety": null,
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "A-001",
+       "park",
+       "2025-07-27",
+       "4.3",
+       "922"
+      ],
+      [
+       "A-002",
+       "Market",
+       "2025-07-28",
+       "24.2",
+       "726"
+      ],
+      [
+       "A-003",
+       "Market",
+       "2025-07-29",
+       "13.2",
+       "785"
+      ],
+      [
+       "A-004",
+       "Park",
+       "2025-07-30",
+       "5.2",
+       "3710"
+      ],
+      [
+       "A-005",
+       "Harbor",
+       "2025-07-31",
+       "5.8",
+       "648"
+      ],
+      [
+       "A-006",
+       "School",
+       "2025-08-01",
+       "32.0",
+       "814"
+      ],
+      [
+       "A-007",
+       "School",
+       "2025-08-02",
+       "-999.0",
+       "688"
+      ],
+      [
+       "A-008",
+       "School",
+       "2025-08-03",
+       "33.3",
+       "618"
+      ],
+      [
+       "A-009",
+       "Park",
+       "August 4, 2025",
+       "26.4",
+       "469"
+      ],
+      [
+       "A-010",
+       "Harbor",
+       "2025-08-05",
+       "11.5",
+       "612"
+      ],
+      [
+       "A-011",
+       "Harbor",
+       "2025-08-06",
+       "8.0",
+       "788"
+      ],
+      [
+       "A-012",
+       "Market",
+       "2025-08-07",
+       "9.9",
+       "787"
+      ]
+     ],
+     "decisions": [
+      {
+       "id": 0,
+       "action": "change",
+       "row": 0,
+       "col": 1,
+       "before": "park",
+       "after": "Park",
+       "note": "Fixed capitalization"
+      },
+      {
+       "id": 1,
+       "action": "drop",
+       "row": 3,
+       "note": "Outlier in co2_ppm"
+      },
+      {
+       "id": 2,
+       "action": "change",
+       "row": 6,
+       "col": 3,
+       "before": "-999.0",
+       "after": "",
+       "note": "Placeholder code removed"
+      },
+      {
+       "id": 3,
+       "action": "change",
+       "row": 8,
+       "col": 2,
+       "before": "August 4, 2025",
+       "after": "2025-08-04",
+       "note": "Standardized date"
+      }
+     ],
+     "explanation": "Row 4 was removed as an outlier, but co2_ppm = 3710 is unusual, not impossible: anything from 0 to 10000 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+     "moral": "An outlier inside the plausible range is data. Review it before you drop it.",
+     "answer": {
+      "type": "audit",
+      "correct": 1,
+      "fix": {
+       "action": "keep"
+      },
+      "mistake": "drop_valid_outlier",
+      "explanation": "Row 4 was removed as an outlier, but co2_ppm = 3710 is unusual, not impossible: anything from 0 to 10000 is plausible. Deleting real extremes quietly biases the data toward the middle.",
+      "rule": "An outlier inside the plausible range is data. Review it before you drop it."
+     }
+    },
+    {
+     "id": "df-d-0019c",
+     "label": "Rule",
+     "maxAttempts": 2,
+     "mode": "rule",
+     "slot": "rule",
+     "domain": "gear",
+     "title": "Sensor network",
+     "difficulty": 2,
+     "columns": [
+      "sensor_id",
+      "model",
+      "installed",
+      "battery_pct",
+      "signal_db",
+      "relay_id"
+     ],
+     "generatorVersion": 3,
+     "seed": "datafables:2026-11-30:rule",
+     "knobs": {
+      "rows": 10,
+      "columns": 6,
+      "subtlety": "easy",
+      "decoys": 0
+     },
+     "rows": [
+      [
+       "S201",
+       "Volt",
+       "2019-03-06",
+       "57",
+       "-82.9",
+       ""
+      ],
+      [
+       "S202",
+       "Hydro",
+       "2020-05-26",
+       "85",
+       "-85.7",
+       "S201"
+      ],
+      [
+       "S203",
+       "Aero",
+       "2020-08-02",
+       "66",
+       "-65.5",
+       "S201"
+      ],
+      [
+       "S204",
+       "Volt",
+       "2021-06-07",
+       "55",
+       "62.5",
+       "S203"
+      ],
+      [
+       "S205",
+       "Terra",
+       "2021-12-09",
+       "52",
+       "-64.7",
+       "S202"
+      ],
+      [
+       "S206",
+       "Terra",
+       "2022-10-08",
+       "58",
+       "-55.0",
+       "S202"
+      ],
+      [
+       "S207",
+       "Aero",
+       "2023-05-20",
+       "50",
+       "-75.1",
+       "S202"
+      ],
+      [
+       "S208",
+       "Hydro",
+       "2023-11-12",
+       "72",
+       "-46.9",
+       "S204"
+      ],
+      [
+       "S209",
+       "Hydro",
+       "2024-04-11",
+       "81",
+       "-56.4",
+       "S203"
+      ],
+      [
+       "S210",
+       "Aero",
+       "2025-06-20",
+       "42",
+       "-70.3",
+       "S204"
+      ]
+     ],
+     "previousDate": "2026-11-30",
+     "previousNumber": 19,
+     "previousSlot": "find",
+     "reveal": {
+      "type": "out_of_range",
+      "targets": [
+       {
+        "kind": "cell",
+        "row": 3,
+        "col": 4
+       }
+      ]
+     },
+     "options": [
+      "Every installed value must match YYYY-MM-DD.",
+      "Every non-empty relay_id must match an existing sensor_id.",
+      "signal_db must be between -130 and 0.",
+      "signal_db must be a plain number with 1 decimal places; the unit belongs in the column name."
+     ],
+     "explanation": "\"signal_db must be between -130 and 0.\" flags row 4's signal_db (62.5) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+     "moral": "signal_db must be between -130 and 0.",
+     "answer": {
+      "type": "rule",
+      "correct": 2,
+      "explanation": "\"signal_db must be between -130 and 0.\" flags row 4's signal_db (62.5) and nothing else in the table; the other three would have let it through. A rule is the reusable part of a fix: run it on every new batch and the same problem cannot slip back in.",
+      "rule": "signal_db must be between -130 and 0."
+     }
+    }
+   ]
+  }
+ ]
+}

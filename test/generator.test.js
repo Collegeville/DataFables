@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../site/core/answer.js';
-import { checkTable, nearDefects } from '../site/core/checks.js';
-import { addDays, dayNumber, fromDayNumber } from '../site/core/dates.js';
-import { DEFECT_TYPES } from '../site/core/defect-types.js';
-import { CLEAN_MORALS, PHRASINGS, moralVariants } from '../site/core/phrasing.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { checkTable, nearDefects } from '../gen/checks.js';
+import { addDays, dayNumber, fromDayNumber } from '../gen/dates.js';
+import { DEFECT_TYPES } from '../gen/defect-types.js';
+import { CLEAN_MORALS, PHRASINGS, moralVariants } from '../gen/phrasing.js';
 import {
   generateDay, generateUnlimited, generatorVersionFor, puzzleNumber, unlimitedGeneratorVersion,
-} from '../site/core/puzzle.js';
-import { AUDIT_MISTAKE_IDS, DOMAIN_IDS } from '../site/core/schedule.js';
+} from '../gen/puzzle.js';
+import { AUDIT_MISTAKE_IDS, DOMAIN_IDS } from '../gen/schedule.js';
 
-const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
 const tablesOf = (day) => day.tables ?? [day];
 const day = (d) => generateDay(d, { config, number: puzzleNumber(d, config.firstPuzzle) });
 const v2Days = Array.from({ length: 150 }, (_, i) => addDays(config.generatorV2From, i));

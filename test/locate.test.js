@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { numberForDate, resolveRequest } from '../site/core/locate.js';
+import { numberForDate, resolveRequest } from '../gen/locate.js';
 
 const index = { first: '2026-11-12', last: '2026-11-14', numbers: { 1: '2026-11-12', 2: '2026-11-13', 3: '2026-11-14' } };
 const q = (s) => new URLSearchParams(s);

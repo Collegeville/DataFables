@@ -2,16 +2,28 @@
 // players already have. These tests build saved data the way the pre-core app wrote it.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../site/core/answer.js';
-import { generateDay, generateUnlimited } from '../site/core/puzzle.js';
-import { recordKey } from '../site/core/sets.js';
-import { currentStreak, maxStreak, summary } from '../site/core/stats.js';
-import { runs } from '../site/core/unlimited.js';
-import { fromCoreRecord, gameKeyFor, markFor, toCoreRecord, toCoreRecords } from '../site/game/records.js';
-import { toCoreDay, toCoreUnlimited } from '../site/game/provider.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { metaOf, toBankDay, unlimitedPuzzle } from '../gen/bank.js';
+import { generateDay } from '../gen/puzzle.js';
+import { recordKey } from '../gen/sets.js';
+import { currentStreak, maxStreak, summary } from '../gen/stats.js';
+import { runs } from '../gen/unlimited.js';
+import { fromCoreRecord, gameKeyFor, markFor, toCoreRecord, toCoreRecords } from '../game/records.js';
+
+// A bank day with each part's meta attached, as game.js does.
+const coreDay = (file) => {
+  const day = toBankDay(file);
+  for (const part of day.parts) part.meta = metaOf(part, day);
+  return day;
+};
+const coreUnlimited = (n) => {
+  const u = unlimitedPuzzle(n);
+  u.meta = metaOf(u);
+  return u;
+};
 
 // FablesCore is a plain script; in this ES-module package it attaches itself to the global object.
-await import('../site/fables-core/fables.js');
+await import('../fables-core/fables.js');
 const { Fables } = globalThis;
 const today = '2026-11-23';
 
@@ -64,36 +76,40 @@ describe('the store adapter reads existing saved data faithfully', () => {
 
   it('maps IDs, parts and practice the way the core expects', () => {
     const r = toCoreRecord(history[recordKey('2026-11-15', 'audit')]);
-    assert.deepEqual(r, { id: 'df-4b', serial: 4, track: 'daily', date: '2026-11-15', onTime: true, at: '2026-11-15T12:00:00',
-      solved: false, attempts: 2, maxAttempts: 2, category: 'audit', set: 'df-4', part: 'b', parts: 3 });
+    assert.deepEqual(r, { id: 'df-d-0004b', serial: 4, track: 'daily', date: '2026-11-15', onTime: true, at: '2026-11-15T12:00:00',
+      solved: false, attempts: 2, maxAttempts: 2, category: 'audit', set: 'df-d-0004', part: 'b', parts: 3 });
     assert.equal(toCoreRecord(history[recordKey('2026-11-14', 'find')]).onTime, false);
-    assert.equal(toCoreRecord(history['U-7']).id, 'df-u-7');
+    // Results from the retired Unlimited pool keep counting, under IDs the new puzzles never use.
+    assert.equal(toCoreRecord(history['U-7']).id, 'df-u1-7');
+    assert.equal(toCoreRecord({ ...history['U-7'], edition: 2 }).id, 'df-u-7');
   });
 
   it('drops an old single-table record once that day\'s set has been played', () => {
     const ids = toCoreRecords(history).map((r) => r.id);
-    assert.ok(!ids.includes('df-1') && !ids.includes('df-2'));
-    assert.ok(ids.includes('df-1a'));
+    assert.ok(!ids.includes('df-d-0001') && !ids.includes('df-d-0002'));
+    assert.ok(ids.includes('df-d-0001a'));
   });
 });
 
 describe('the store adapter writes records the way DataFables always has', () => {
-  const day = toCoreDay(generateDay('2026-11-23', { number: 12, config: { firstPuzzle: '2026-11-12', dailySetFrom: '2026-11-12', generatorV2From: '2026-11-12', columnWideFormatFrom: '2026-11-12' } }));
+  const day = coreDay(generateDay('2026-11-23', { number: 12, config: { firstPuzzle: '2026-11-12', dailySetFrom: '2026-11-12', generatorV2From: '2026-11-12', columnWideFormatFrom: '2026-11-12' } }));
 
   it('a finished daily table becomes a history record under date/slot', () => {
     const part = day.parts[1];
-    const entry = { id: part.id, serial: 12, track: 'daily', date: '2026-11-23', onTime: true, solved: true, attempts: 1, maxAttempts: 2, at: '2026-11-23T08:00:00Z', classCode: 'CS101' };
+    const entry = { id: part.id, serial: 12, track: 'daily', date: '2026-11-23', onTime: true, solved: true, attempts: 1, maxAttempts: 2, at: '2026-11-23T08:00:00Z' };
     const { key, record } = fromCoreRecord(entry, part.meta);
     assert.equal(key, '2026-11-23/audit');
-    assert.deepEqual(record, { date: '2026-11-23', number: 12, slot: 'audit', mode: 'audit', category: 'audit', solved: true, guesses: 1, max: 2, difficulty: part.meta.difficulty, classCode: 'CS101', scored: true });
+    assert.deepEqual(record, { date: '2026-11-23', number: 12, slot: 'audit', mode: 'audit', category: 'audit', solved: true, guesses: 1, max: 2, difficulty: part.meta.difficulty, scored: true });
     // ...and reads back as the same core record.
-    assert.deepEqual(toCoreRecord({ ...record, playedAt: entry.at }), { ...entry, category: 'audit', part: 'b', set: 'df-12', parts: 3 });
+    assert.deepEqual(toCoreRecord({ ...record, playedAt: entry.at }), { ...entry, category: 'audit', part: 'b', set: 'df-d-0012', parts: 3 });
   });
 
-  it('a finished Unlimited puzzle becomes a U-n record', () => {
-    const u = toCoreUnlimited(generateUnlimited(312, { config: { unlimitedV2From: 1 } }));
+  it('a finished Unlimited puzzle becomes a U2-n record, apart from the retired pool\'s U-n', () => {
+    const u = coreUnlimited(312);
     const { key, record } = fromCoreRecord({ id: u.id, track: 'unlimited', date: today, solved: false, attempts: 4, maxAttempts: 4, at: 'T' }, u.meta);
-    assert.equal(key, 'U-312');
+    assert.equal(key, 'U2-312');
+    assert.equal(record.edition, 2);
+    assert.equal(toCoreRecord(record).id, 'df-u-312');
     assert.equal(record.series, 'unlimited');
     assert.equal(record.scored, false);
     assert.equal(record.playedAt, 'T');
@@ -101,15 +117,25 @@ describe('the store adapter writes records the way DataFables always has', () =>
 
   it('saved games keep their old keys', () => {
     assert.equal(gameKeyFor(day.parts[2].id, day.parts[2].meta), '2026-11-23/rule');
-    assert.equal(gameKeyFor('df-u-44', null), 'U-44');
+    assert.equal(gameKeyFor('df-u-44', null), 'U2-44');
+  });
+
+  it('a repeat of a daily table is saved apart from its first play', () => {
+    const part = day.parts[0];
+    assert.equal(gameKeyFor(`${part.id}@2`, part.meta), '2026-11-23/find@2');
+    const entry = { id: `${part.id}@2`, serial: 12, track: 'daily', date: '2027-12-08', onTime: true, solved: true, attempts: 1, maxAttempts: 4, at: '2027-12-08T08:00:00Z' };
+    const { key, record } = fromCoreRecord(entry, part.meta);
+    assert.equal(key, '2026-11-23/find@2');
+    assert.equal(record.date, '2027-12-08');
+    assert.deepEqual([toCoreRecord(record).id, toCoreRecord(record).set], [`${part.id}@2`, 'df-d-0012@2']);
   });
 });
 
 describe('puzzles in the core\'s shape', () => {
   it('a daily set becomes a three-part day the core accepts', () => {
     const file = generateDay('2026-11-23', { number: 12, config: { firstPuzzle: '2026-11-12', dailySetFrom: '2026-11-12', generatorV2From: '2026-11-12', columnWideFormatFrom: '2026-11-12' } });
-    const day = toCoreDay(file);
-    assert.deepEqual(day.parts.map((p) => [p.id, p.label, p.maxAttempts]), [['df-12a', 'Find', 4], ['df-12b', 'Audit', 2], ['df-12c', 'Rule', 2]]);
+    const day = coreDay(file);
+    assert.deepEqual(day.parts.map((p) => [p.id, p.label, p.maxAttempts]), [['df-d-0012a', 'Find', 4], ['df-d-0012b', 'Audit', 2], ['df-d-0012c', 'Rule', 2]]);
     assert.deepEqual(Fables.validateBank({ daily: [day] }, { ramp: false }), { ok: true, errors: [] });
     assert.equal(day.parts[0].moral, decodePuzzleAnswer(file.tables[0]).rule);
   });

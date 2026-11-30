@@ -32,6 +32,8 @@ export function encodePuzzleAnswer(answer, { date, number, slot, series }) {
 }
 
 export function decodePuzzleAnswer(puzzle) {
+  // The puzzle bank stores answers in plain text (from 2026-11-30); generated tables still encode them.
+  if (puzzle.answer && typeof puzzle.answer === 'object') return puzzle.answer;
   if (puzzle.answerEncoding !== KEYED_ENCODING) return decodeAnswer(puzzle.answer);
   const scope = puzzle.series ?? puzzle.date;
   return JSON.parse(new TextDecoder().decode(xorWithKey(fromBase64(puzzle.answer), scope, puzzle.number, puzzle.slot)));

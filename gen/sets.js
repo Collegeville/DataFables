@@ -26,9 +26,3 @@ export function setProgress(done) {
   });
   return { steps, current, complete: current === null };
 }
-
-// A class code tags records so a student can export stats for an instructor. No server sees it.
-export function parseClassCode(raw) {
-  const code = (raw ?? '').trim();
-  return /^[A-Za-z0-9_-]{1,32}$/.test(code) ? code : null;
-}

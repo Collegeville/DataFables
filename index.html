@@ -14,10 +14,12 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="fables-core/fables.css">
-  <link rel="stylesheet" href="styles.css">
-  <!-- FablesCore is a plain script that sets window.Fables; app.js is a module and runs after it. -->
+  <link rel="stylesheet" href="game.css">
+  <!-- FablesCore and the bank are plain scripts (window.Fables, window.DATAFABLES_BANK); game.js
+       is a module, so it runs after both. -->
   <script src="fables-core/fables.js" defer></script>
-  <script type="module" src="app.js"></script>
+  <script src="puzzles/bank.js" defer></script>
+  <script type="module" src="game.js"></script>
 </head>
 <body>
   <noscript>DataFables needs JavaScript.</noscript>

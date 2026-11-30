@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { encodeAnswer } from '../site/core/answer.js';
-import { ALL_ANSWER_TYPES } from '../site/core/defect-types.js';
-import { DOMAINS } from '../site/core/domains.js';
-import { grade } from '../site/core/grade.js';
-import { generatePuzzle } from '../site/core/puzzle.js';
-import { decodePuzzleAnswer } from '../site/core/answer.js';
-import { addDays } from '../site/core/dates.js';
+import { encodeAnswer } from '../gen/answer.js';
+import { ALL_ANSWER_TYPES } from '../gen/defect-types.js';
+import { DOMAINS } from '../gen/domains.js';
+import { grade } from '../gen/grade.js';
+import { generatePuzzle } from '../gen/puzzle.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { addDays } from '../gen/dates.js';
 import {
   currentRecords,
   byCategory, currentStreak, maxStreak, points, shareText, strengths, summary, weekly,
-} from '../site/core/stats.js';
+} from '../gen/stats.js';
 
 const rec = (date, solved, extra = {}) => ({
   date, mode: 'find', category: 'sentinel_value', solved, guesses: solved ? 2 : 4, max: 4, difficulty: 2, scored: true, ...extra,

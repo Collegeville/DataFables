@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Renders the app icon (a small table with one flagged cell) to PNG and SVG with no dependencies.
-// Run after changing the design: node scripts/make-icons.js
+// Run after changing the design: node tools/make-icons.js
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-const OUT = resolve(import.meta.dirname, '../site/icons');
+const OUT = resolve(import.meta.dirname, '../icons');
 const BG = [0x0e, 0x7c, 0x86];
 const PAPER = [0xfa, 0xf7, 0xf0];
 const HEADER = [0xd5, 0xec, 0xee];

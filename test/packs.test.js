@@ -3,17 +3,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../site/core/answer.js';
-import { checkTable, nearDefects } from '../site/core/checks.js';
-import { addDays, dayNumber } from '../site/core/dates.js';
-import { DEFECT_TYPES } from '../site/core/defect-types.js';
-import { DOMAINS, GENERAL } from '../site/core/domains.js';
-import { PACKS, PACK_DOMAINS } from '../site/core/packs.js';
-import { buildPuzzle, domainsFor, generateDay, generateUnlimited, packsOn, puzzleNumber, unlimitedIndex, unlimitedWave } from '../site/core/puzzle.js';
-import { AUDIT_MISTAKE_IDS, DOMAIN_IDS, dailyDomains, planPackDomains, waveDomains } from '../site/core/schedule.js';
-import { pickAtLevel } from '../site/game/provider.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { checkTable, nearDefects } from '../gen/checks.js';
+import { addDays, dayNumber } from '../gen/dates.js';
+import { DEFECT_TYPES } from '../gen/defect-types.js';
+import { DOMAINS, GENERAL } from '../gen/domains.js';
+import { PACKS, PACK_DOMAINS } from '../gen/packs.js';
+import { buildPuzzle, domainsFor, generateDay, generateUnlimited, packsOn, puzzleNumber, unlimitedIndex, unlimitedWave } from '../gen/puzzle.js';
+import { AUDIT_MISTAKE_IDS, DOMAIN_IDS, dailyDomains, planPackDomains, waveDomains } from '../gen/schedule.js';
 
-const config = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
 const without = { ...config, packWaves: undefined };
 const firstDaily = config.packWaves[0].dailyFrom;
 const firstUnlimited = config.packWaves[0].unlimitedFrom;
@@ -180,25 +179,5 @@ describe('domain packs', () => {
       }
       for (const [tier, domains] of seen) assert.equal(domains.size, waveDomains(wave).length, `level ${tier}`);
     });
-  });
-
-  it('are offered in turn with the general puzzles, until a group runs out', () => {
-    const index = unlimitedIndex(config.unlimitedPoolSize, config);
-    const played = new Set();
-    const order = [];
-    for (let i = 0; i < 6; i++) {
-      const { number } = pickAtLevel(index, played, 1);
-      order.push(number);
-      played.add(number);
-    }
-    assert.deepEqual(order, [1, 1001, 2001, 6, 1006, 2006]);
-    const all = index.tiers[1];
-    assert.equal(pickAtLevel(index, new Set(all.filter((n) => n < 1001)), 1).number, 1001);
-    assert.equal(pickAtLevel(index, new Set(all.filter((n) => n >= 1001)), 1).number, 1);
-    // A player partway through meets the new groups at once.
-    assert.equal(pickAtLevel(index, new Set([1, 6, 11, 1001, 1006]), 1).number, 2001);
-    // Indexes from before waves, and from before packs, still work.
-    assert.equal(pickAtLevel({ packsFrom: 1001, tiers: { 1: [1, 6, 1001] } }, new Set([1]), 1).number, 1001);
-    assert.equal(pickAtLevel({ tiers: { 1: [1, 6] } }, new Set([1]), 1).number, 6);
   });
 });

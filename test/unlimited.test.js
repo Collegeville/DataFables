@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../site/core/answer.js';
-import { detectAll } from '../site/core/detectors.js';
-import { DOMAINS, domainOf } from '../site/core/domains.js';
-import { UNLIMITED_TIERS, generateUnlimited, unlimitedIndex, unlimitedTier } from '../site/core/puzzle.js';
-import { currentStreak, puzzleName, shareText, summary } from '../site/core/stats.js';
-import { LOW_POOL, pickNext, runs, tierForRun, unlimitedKey } from '../site/core/unlimited.js';
+import { decodePuzzleAnswer } from '../gen/answer.js';
+import { detectAll } from '../gen/detectors.js';
+import { DOMAINS, domainOf } from '../gen/domains.js';
+import { UNLIMITED_TIERS, generateUnlimited, unlimitedIndex, unlimitedTier } from '../gen/puzzle.js';
+import { currentStreak, puzzleName, shareText, summary } from '../gen/stats.js';
+import { LOW_POOL, pickNext, runs, tierForRun, unlimitedKey } from '../gen/unlimited.js';
 
 const POOL = 500;
 
@@ -78,7 +78,7 @@ describe('stored Unlimited puzzles never change', () => {
   // Players share ?u= links and keep history against these, so snapshots pin them.
   // unlimited-v1.json pins the retired version 1 pool (U-1 to U-500 as first published);
   // unlimited-v2.json pins the live pool, which reissued U-1 to U-500 with generator version 2.
-  const liveConfig = JSON.parse(readFileSync(new URL('../datafables.config.json', import.meta.url), 'utf8'));
+  const liveConfig = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
   const snapshot = (n, config) => {
     const p = generateUnlimited(n, { config });
     return { rows: p.rows, domain: p.domain, tier: p.tier, answer: decodePuzzleAnswer(p) };

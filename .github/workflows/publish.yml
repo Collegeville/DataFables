@@ -1,8 +1,7 @@
-name: Publish daily puzzle
+name: Publish
 
-# Midnight US Central is 05:00 UTC in daylight time and 06:00 UTC in standard time.
-# Running at both is harmless: the build always publishes through today's date in
-# datafables.config.json's time zone, never later.
+# Just after midnight US Central every day, on every push to main, and on demand: test, build,
+# and deploy to GitHub Pages. Only daily puzzles through today are published.
 on:
   schedule:
     - cron: '2 5 * * *'
@@ -22,27 +21,16 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # the game version counts the day's changes
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm test
-      # Builds every puzzle and fails if any table disagrees with the game's own rules
-      # or (for generator version 2) shows a near-defect.
-      - name: Build with quality gate
-        run: node scripts/build.js
-        env:
-          DATAFABLES_SALT: ${{ secrets.DATAFABLES_SALT }}
-      # Rebuilds a sample of puzzles already live and fails if this code would change any of them.
-      # A site outage only warns, so the daily publish is never blocked by network trouble.
-      - name: Check published puzzles still reproduce
-        run: node scripts/reproduce.js --check-live https://collegeville.github.io/DataFables/ --sample 15
-        env:
-          DATAFABLES_SALT: ${{ secrets.DATAFABLES_SALT }}
+      - run: node tools/build-site.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -50,7 +38,7 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
