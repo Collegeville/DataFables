@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  const VERSION = '0.11.0';
+  const VERSION = '0.11.1';
 
   // ---------------------------------------------------------------- dates
   // Dates are ISO strings (YYYY-MM-DD). Arithmetic is done in UTC day numbers so results never
@@ -1591,8 +1591,9 @@
       });
     }
 
-    // Practice it: an unplayed puzzle of the weakest kind from the Archive, or else Unlimited's Pick
-    // mode set to that concept.
+    // Practice it: an unplayed puzzle of the weakest kind from the Archive; or else, for Unlimited
+    // made on demand, the first unplayed one of that kind (making them is quick); or else Unlimited's
+    // Pick mode set to that concept.
     async function practice(concept, button) {
       button.disabled = true;
       button.textContent = 'Finding a puzzle…';
@@ -1605,6 +1606,16 @@
         if (k >= 0) {
           root.location.href = `?archive=${date}${p.parts ? `&t=${partLetter(k)}` : ''}`;
           return;
+        }
+      }
+      const gen = options.unlimitedGenerator;
+      if (gen) {
+        for (let n = 1; n <= 1000; n++) {
+          const q = gen.make(n);
+          if (!finished.has(q.id) && conceptOf(q) === concept) {
+            root.location.href = `?p=${encodeURIComponent(q.id)}#unlimited`;
+            return;
+          }
         }
       }
       if ((provider.concepts?.() ?? []).includes(concept)) {
