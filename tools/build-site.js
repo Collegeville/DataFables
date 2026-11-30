@@ -23,7 +23,7 @@ const { siteBuilder } = loadCommonJs(join(ROOT, 'fables-core', 'build-site.js'))
 export const builder = siteBuilder({
   root: ROOT,
   bank: 'DATAFABLES_BANK',
-  files: ['index.html', 'game.js', 'game.css', 'manifest.webmanifest', 'sw.js', 'icons', 'fables-core', 'gen', 'game'],
+  files: ['index.html', 'game.js', 'game.css', 'sw.js', 'icons', 'fables-core', 'gen', 'game'],
 });
 
 if (process.argv[1] === import.meta.filename) {

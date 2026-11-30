@@ -1,5 +1,7 @@
 # Moving DataFables onto FablesCore
 
+**Done, and kept for the record.** This plan was carried out from 2026-11-23. On 2026-11-30 DataFables moved further, to a committed puzzle bank and Unlimited made on demand like the other Fables games, and its class codes were removed, so the parts below about the provider, puzzle files, the Unlimited pool and class codes no longer describe the code. The [README](../README.md) describes the game as it is now.
+
 **Decided by Mike, 2026-11-23:** rebuild DataFables on the full FablesCore shell (`Fables.start`), so it looks and works like the rest of the family, rather than borrowing a few core pieces. Players' streaks and saved progress must come through untouched.
 
 This plan lists everything DataFables does today, where each piece lives after the move, the decisions that shape it, and the order of work. Nothing changes for players until the last phase is merged.

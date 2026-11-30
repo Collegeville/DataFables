@@ -4,20 +4,20 @@
 // stored in plain text, like every Fables game's: the repo's README carries the spoiler notice.
 // Used by tools/build-bank.js to write puzzles/bank.js, and by the game in the browser to make
 // Unlimited puzzles on demand.
-import { decodePuzzleAnswer } from './answer.js';
 import { CONFIG } from './config.js';
 import { maxGuesses } from './grade.js';
 import { tableId, unlimitedId, unlimitedSerial } from './ids.js';
 import { makeUnlimited, unlimitedTier, UNLIMITED_TIERS } from './puzzle.js';
 import { SLOT_LABELS } from './sets.js';
 
-// Fields of a generated table that the bank keeps elsewhere (on the day) or no longer needs.
+// Fields of a generated table that the bank keeps elsewhere (on the day), and two that only
+// tables published before 2026-11-30 carried.
 const DROP = ['id', 'version', 'answerEncoding', 'answer', 'date', 'number', 'puzzleVersion'];
 
 // One generated table as a bank puzzle: the game's own fields, plus its guess limit, its
 // explanation and its moral (the one-line rule every Fables puzzle ends with), and the answer.
 function toBankTable(t, id) {
-  const answer = t.answerEncoding || typeof t.answer === 'string' ? decodePuzzleAnswer(t) : t.answer;
+  const { answer } = t;
   const fields = Object.fromEntries(Object.entries(t).filter(([k]) => !DROP.includes(k)));
   return {
     id,

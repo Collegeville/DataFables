@@ -1,4 +1,3 @@
-import { decodePuzzleAnswer } from './answer.js';
 import { domainOf } from './domains.js';
 import { QUIET_RULE_MORALS, pickPhrase } from './phrasing.js';
 import { applyRule, overlaps, rulePool, ruleText } from './rules.js';
@@ -76,7 +75,7 @@ function buildCleanRuleDay({ rng, previous, variant = 0 }) {
 
 // Builds a rule puzzle from a find puzzle: yesterday's on single-table days, or table a of a daily set.
 export function buildRuleDay({ rng, previous, variant = 0 }) {
-  const prev = decodePuzzleAnswer(previous);
+  const prev = previous.answer;
   if (prev.type === 'clean' && previous.slot) return buildCleanRuleDay({ rng, previous, variant });
   if (!prev.ruleSpec) throw new Error(`Rule day needs a defect day before it; ${previous.date} has none`);
   const correct = prev.ruleSpec;

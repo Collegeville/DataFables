@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { encodeAnswer } from '../gen/answer.js';
-import { ALL_ANSWER_TYPES } from '../gen/defect-types.js';
-import { DOMAINS } from '../gen/domains.js';
-import { grade } from '../gen/grade.js';
-import { generatePuzzle } from '../gen/puzzle.js';
-import { decodePuzzleAnswer } from '../gen/answer.js';
-import { addDays } from '../gen/dates.js';
 import {
-  currentRecords,
-  byCategory, currentStreak, maxStreak, points, shareText, strengths, summary, weekly,
+  currentRecords, byCategory, currentStreak, maxStreak, points, strengths, summary, weekly,
 } from '../gen/stats.js';
 
 const rec = (date, solved, extra = {}) => ({
@@ -87,62 +79,6 @@ describe('skills', () => {
     const w = weekly(records, '2026-11-08');
     assert.equal(w.played, 2);
     assert.equal(w.practice, 1);
-  });
-});
-
-describe('share text', () => {
-  const secretWords = [
-    ...ALL_ANSWER_TYPES.flatMap((t) => [t.id, t.label.toLowerCase()]),
-    'row ', 'column', 'cell',
-    ...Object.values(DOMAINS).flatMap((d) => d.columns.map((c) => c.name)),
-  ];
-
-  function playAndShare(date) {
-    const puzzle = generatePuzzle(date);
-    const answer = decodePuzzleAnswer(puzzle);
-    const guesses = puzzle.mode === 'find'
-      ? [{ type: 'out_of_range', target: { kind: 'cell', row: 0, col: 1 } }, { type: answer.type, target: answer.targets[0] ?? null }]
-      : [{ choice: (answer.correct + 1) % 4 }, { choice: answer.correct }];
-    const results = guesses.map((g) => grade(answer, g));
-    return { puzzle, answer, text: shareText({ puzzle, results, solved: true, max: 4, streak: 3, scored: true }) };
-  }
-
-  it('never names the answer type, location, column or value', () => {
-    for (let i = 0; i < 60; i++) {
-      const { puzzle, text } = playAndShare(addDays('2026-11-01', i));
-      const lower = text.toLowerCase();
-      for (const word of secretWords) assert.ok(!lower.includes(word), `${puzzle.date}: share text mentions "${word}"\n${text}`);
-      for (const row of puzzle.rows) {
-        for (const value of row) if (value.length > 3) assert.ok(!text.includes(value), `${puzzle.date}: leaks "${value}"`);
-      }
-    }
-  });
-
-  it('reads as a ledger with streak and mode', () => {
-    const puzzle = { date: '2026-11-12', mode: 'find', answer: encodeAnswer({}) };
-    const text = shareText({
-      puzzle,
-      results: [{ location: 'near', type: 'right', solved: false }, { location: 'exact', type: 'right', solved: true }],
-      solved: true, max: 4, streak: 5, scored: true, url: 'https://example.org/datafables/',
-    });
-    assert.equal(text, [
-      'DataFables · Nov 12 · Find day',
-      'Solved in 2/4',
-      '  guess 1: near · right type',
-      '  guess 2: exact · right type',
-      'Streak: 5 days',
-      'https://example.org/datafables/',
-    ].join('\n'));
-  });
-
-  it('marks practice games and omits the streak', () => {
-    const text = shareText({
-      puzzle: { date: '2026-11-01', mode: 'audit' },
-      results: [{ location: 'miss', type: 'wrong', solved: false }, { location: 'miss', type: 'wrong', solved: false }],
-      solved: false, max: 2, streak: 9, scored: false,
-    });
-    assert.ok(text.startsWith('DataFables · Nov 1 · Audit day (practice)'));
-    assert.ok(!text.includes('Streak'));
   });
 });
 

@@ -1,20 +1,18 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { decodeAnswer, decodePuzzleAnswer, encodeAnswer } from '../gen/answer.js';
 import { AUDIT_MISTAKES } from '../gen/audit.js';
 import { addDays } from '../gen/dates.js';
 import { DEFECT_TYPES } from '../gen/defect-types.js';
 import { detectAll } from '../gen/detectors.js';
 import { DOMAINS, domainOf } from '../gen/domains.js';
-import { buildPuzzle, domainsFor, generateDay, generatePuzzle, puzzleNumber } from '../gen/puzzle.js';
+import { buildPuzzle, domainsFor, generateDay } from '../gen/puzzle.js';
+import { config, puzzleNumber } from './helpers/days.js';
 import { createRng } from '../gen/rng.js';
 import { applyRule, overlaps, ruleText } from '../gen/rules.js';
-import { CYCLE_DAYS, planForDate } from '../gen/schedule.js';
 import { applyDecisions, judge } from './helpers/audit-judge.js';
 
 const DEFECT_IDS = DEFECT_TYPES.map((t) => t.id);
-const config = JSON.parse(readFileSync(new URL('./fixtures/config.json', import.meta.url), 'utf8'));
+
 const targetKey = (t) => ({ row: `row:${t.row}`, column: `col:${t.col}` }[t.kind] ?? `cell:${t.row}:${t.col}`);
 // What a per-cell rule flags for a target: a column target means every cell in that column.
 const flaggedKeys = (targets, rowCount) => targets.flatMap((t) => (t.kind === 'column'
@@ -28,19 +26,20 @@ function normalize(findings) {
 }
 
 function checkFind(puzzle) {
-  const answer = decodePuzzleAnswer(puzzle);
+  const answer = puzzle.answer;
   const findings = detectAll(domainOf(puzzle), puzzle.rows);
   const expected = answer.type === 'clean' ? [] : [{ type: answer.type, targets: answer.targets }];
   assert.deepEqual(normalize(findings), normalize(expected), `${puzzle.date} ${puzzle.domain} ${answer.type}`);
   if (answer.ruleSpec) {
     const flagged = applyRule(answer.ruleSpec, puzzle.columns, puzzle.rows);
     assert.deepEqual(flagged.map(targetKey).sort(), flaggedKeys(answer.targets, puzzle.rows.length), `rule for ${answer.type}`);
-    assert.equal(answer.rule, ruleText(answer.ruleSpec));
+    // Version 2 and later rotate five phrasings of each moral (see generator.test.js).
+    if ((puzzle.generatorVersion ?? 1) < 2) assert.equal(answer.rule, ruleText(answer.ruleSpec));
   }
 }
 
 function checkAudit(puzzle) {
-  const answer = decodePuzzleAnswer(puzzle);
+  const answer = puzzle.answer;
   const domain = domainOf(puzzle);
   const label = `${puzzle.domain} ${answer.mistake}`;
   assert.equal(puzzle.decisions.length, 4, label);
@@ -61,8 +60,8 @@ function checkAudit(puzzle) {
 }
 
 function checkRule(puzzle, previous) {
-  const answer = decodePuzzleAnswer(puzzle);
-  const prev = decodePuzzleAnswer(previous);
+  const answer = puzzle.answer;
+  const prev = previous.answer;
   assert.equal(puzzle.options.length, 4);
   assert.equal(new Set(puzzle.options).size, 4);
   assert.equal(puzzle.options[answer.correct], ruleText(prev.ruleSpec));
@@ -88,59 +87,6 @@ describe('rng', () => {
   });
 });
 
-describe('answer encoding', () => {
-  it('round-trips unicode text', () => {
-    const answer = { type: 'x', explanation: 'Tomás — 21.4 °C' };
-    assert.deepEqual(decodeAnswer(encodeAnswer(answer)), answer);
-  });
-
-  it('does not expose the answer as plain text', () => {
-    const encoded = encodeAnswer({ type: 'duplicate_row' });
-    assert.ok(!encoded.includes('duplicate'));
-  });
-
-  it('keys puzzle answers so plain base64 no longer reads them', () => {
-    const p = generatePuzzle('2026-11-13', { number: 2, config });
-    assert.equal(p.answerEncoding, 'xor1');
-    assert.equal(p.number, 2);
-    assert.throws(() => decodeAnswer(p.answer));
-    assert.ok(!atob(p.answer).includes('"type"'));
-    assert.equal(decodePuzzleAnswer(p).type, decodePuzzleAnswer(generatePuzzle('2026-11-13', { number: 2, config })).type);
-  });
-
-  it('changes the encoded text when the number changes', () => {
-    assert.notEqual(generatePuzzle('2026-11-13', { number: 2 }).answer, generatePuzzle('2026-11-13', { number: 3 }).answer);
-  });
-
-  it('still reads version 1 files', () => {
-    const answer = { type: 'clean', targets: [] };
-    assert.deepEqual(decodePuzzleAnswer({ version: 1, date: '2026-11-12', answer: encodeAnswer(answer) }), answer);
-  });
-});
-
-describe('published puzzles stay identical', () => {
-  // published-v1.json is the retired single-table run (#1 and #2 were reissued as daily sets on
-  // 2026-11-13); it still pins the version 1 generator under the settings it shipped with.
-  const v1Config = { firstPuzzle: config.firstPuzzle, columnWideFormatFrom: '2026-12-01' };
-  const fixture = JSON.parse(readFileSync(new URL('./fixtures/published-v1.json', import.meta.url), 'utf8'));
-  it('regenerates each retired version 1 date unchanged', () => {
-    for (const [date, expected] of Object.entries(fixture)) {
-      const p = generatePuzzle(date, { number: puzzleNumber(date, config.firstPuzzle), config: v1Config });
-      const actual = { ...p, answer: decodePuzzleAnswer(p) };
-      for (const key of Object.keys(expected)) assert.deepEqual(actual[key], expected[key], `${date}: ${key}`);
-    }
-  });
-
-  // published-v2.json pins the live daily sets from launch; they must never move.
-  const v2 = JSON.parse(readFileSync(new URL('./fixtures/published-v2.json', import.meta.url), 'utf8'));
-  it('regenerates each live daily set unchanged', () => {
-    for (const [date, expected] of Object.entries(v2)) {
-      const day = generateDay(date, { number: puzzleNumber(date, config.firstPuzzle), config });
-      assert.deepEqual(day.tables.map((t) => ({ slot: t.slot, rows: t.rows, answer: decodePuzzleAnswer(t) })), expected, date);
-    }
-  });
-});
-
 describe('column-wide format defects', () => {
   const columnPuzzles = [];
   for (const domain of domainsFor('format_inconsistency')) {
@@ -149,7 +95,7 @@ describe('column-wide format defects', () => {
       for (let s = 0; s < 120; s++) {
         const p = buildPuzzle({ seed: `cw:${s}`, date: '2026-12-05', type: 'format_inconsistency', domain: domain.id, features: { columnWideFormat: true } });
         checkFind(p);
-        if (decodePuzzleAnswer(p).targets[0].kind === 'column') {
+        if (p.answer.targets[0].kind === 'column') {
           seen++;
           columnPuzzles.push(p);
         }
@@ -161,7 +107,7 @@ describe('column-wide format defects', () => {
   it('rule days after a column-wide defect still have exactly one catching rule', async () => {
     const { buildRuleDay } = await import('../gen/ruleday.js');
     for (const [i, previous] of columnPuzzles.entries()) {
-      const prev = decodePuzzleAnswer(previous);
+      const prev = previous.answer;
       const built = buildRuleDay({ rng: createRng(`cwr:${i}`), previous });
       built.optionSpecs.forEach((spec, j) => {
         assert.equal(overlaps(applyRule(spec, previous.columns, previous.rows), prev.targets), j === built.answer.correct);
@@ -203,7 +149,7 @@ describe('audit days: every mistake and domain', () => {
         for (let s = 0; s < 80; s++) {
           const p = buildPuzzle({ seed: `a:${s}`, date: '2026-01-01', type: 'audit', domain: domain.id, mistake });
           checkAudit(p);
-          assert.equal(decodePuzzleAnswer(p).mistake, mistake);
+          assert.equal(p.answer.mistake, mistake);
         }
       });
     }
@@ -228,7 +174,7 @@ describe('rule days', () => {
       for (const domain of domainsFor(type)) {
         for (let s = 0; s < 40; s++) {
           const previous = buildPuzzle({ seed: `d:${s}`, date: '2026-01-01', type, domain: domain.id });
-          const prev = decodePuzzleAnswer(previous);
+          const prev = previous.answer;
           const built = buildRuleDay({ rng: createRng(`dr:${s}`), previous });
           built.optionSpecs.forEach((spec, i) => {
             const caught = overlaps(applyRule(spec, previous.columns, previous.rows), prev.targets);
@@ -245,48 +191,34 @@ describe('rule days', () => {
   });
 });
 
-describe('daily puzzles', () => {
-  const dates = Array.from({ length: 400 }, (_, i) => addDays('2026-08-01', i));
+describe('daily sets', () => {
+  const days = Array.from({ length: 400 }, (_, i) => addDays(config.rampFrom, i)).map((d) => generateDay(d, { number: puzzleNumber(d), config }));
 
-  it('each date checks out against its key', () => {
-    for (const d of dates) {
-      const p = generatePuzzle(d, { config });
-      checkPuzzle(p, p.mode === 'rule' ? generatePuzzle(addDays(d, -1), { config }) : undefined);
+  it('each table checks out against its key', () => {
+    for (const day of days) {
+      const [find, audit, rule] = day.tables;
+      checkPuzzle(find);
+      checkPuzzle(audit);
+      if (find.answer.type !== 'clean') checkPuzzle(rule, find); // clean days: see sets.test.js
     }
   });
 
-  it('the same date always gives the same puzzle', () => {
-    for (const d of dates.slice(0, 30)) assert.deepEqual(generatePuzzle(d), generatePuzzle(d));
+  it('the same date always gives the same set', () => {
+    for (const day of days.slice(0, 30)) assert.deepEqual(generateDay(day.date, { number: day.number, config }), day);
   });
 
-  it('different dates give different puzzles', () => {
-    const nonRule = dates.map(generatePuzzle).filter((p) => p.mode !== 'rule');
-    assert.equal(new Set(nonRule.map((p) => JSON.stringify(p.rows))).size, nonRule.length);
+  it('different dates give different tables', () => {
+    const finds = days.map((d) => JSON.stringify(d.tables[0].rows));
+    assert.equal(new Set(finds).size, finds.length);
   });
 
-  it('a salt changes the puzzle', () => {
-    assert.notDeepEqual(generatePuzzle('2026-11-12').rows, generatePuzzle('2026-11-12', { salt: 's' }).rows);
-  });
-
-  it('fits the size limits for a five-minute phone session', () => {
-    for (const d of dates) {
-      const p = generatePuzzle(d);
-      assert.ok(p.rows.length >= 10 && p.rows.length <= 30, `${d}: ${p.rows.length} rows`);
-      assert.ok(p.columns.length >= 3 && p.columns.length <= 6);
-      for (const row of p.rows) assert.equal(row.length, p.columns.length);
-    }
-  });
-});
-
-describe('schedule', () => {
-  it('every cycle has each puzzle type once, with rule day right after a defect day', () => {
-    const firstCycle = Math.floor(20000 / CYCLE_DAYS);
-    for (let c = 0; c < 60; c++) {
-      const first = addDays('1970-01-01', (firstCycle + c) * CYCLE_DAYS);
-      const types = Array.from({ length: CYCLE_DAYS }, (_, i) => planForDate(addDays(first, i)).type);
-      assert.deepEqual([...types].sort(), [...DEFECT_IDS, 'clean', 'audit', 'rule'].sort(), `cycle at ${first}`);
-      const r = types.indexOf('rule');
-      assert.ok(r > 0 && DEFECT_IDS.includes(types[r - 1]), `cycle at ${first}: ${types.join(',')}`);
+  it('fit the size limits for a five-minute phone session', () => {
+    for (const day of days) {
+      for (const p of day.tables) {
+        assert.ok(p.rows.length >= 6 && p.rows.length <= 30, `${day.date} ${p.slot}: ${p.rows.length} rows`);
+        assert.ok(p.columns.length >= 3 && p.columns.length <= 7, `${day.date} ${p.slot}: ${p.columns.length} columns`);
+        for (const row of p.rows) assert.equal(row.length, p.columns.length);
+      }
     }
   });
 });

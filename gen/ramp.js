@@ -27,19 +27,19 @@ export function levelFor(date) {
 
 export const mondayOf = (date) => addDays(date, -(levelFor(date) === CAPSTONE ? 6 : levelFor(date) - 1));
 
-const weekDays = (monday, salt) => createRng(`${salt}datafables-ramp-week:${monday}`).shuffle([...DEFECT_TYPES.map((t) => t.id), 'clean']);
+const weekDays = (monday) => createRng(`datafables-ramp-week:${monday}`).shuffle([...DEFECT_TYPES.map((t) => t.id), 'clean']);
 
 // The find type for every day of the week containing `date`. Monday to Saturday is a shuffle of
 // every defect type and one clean table. The Sunday capstone goes to the week's defect type that
 // has waited longest since its last capstone (never Saturday's), so capstones rotate evenly.
 // `rampFrom` is the ramp's first Monday; capstones are counted from there.
-export function weekPlan(date, salt = '', rampFrom = mondayOf(date)) {
+export function weekPlan(date, rampFrom = mondayOf(date)) {
   const target = mondayOf(date);
   const lastCapstone = new Map(DEFECT_TYPES.map((t, i) => [t.id, -1 - i]));
   let days;
   let capstone;
   for (let monday = mondayOf(rampFrom), w = 0; dayNumber(monday) <= dayNumber(target); monday = addDays(monday, 7), w++) {
-    days = weekDays(monday, salt);
+    days = weekDays(monday);
     capstone = DEFECT_TYPES.map((t) => t.id).filter((t) => t !== days[5])
       .sort((a, b) => lastCapstone.get(a) - lastCapstone.get(b))[0];
     lastCapstone.set(capstone, w);
@@ -49,10 +49,10 @@ export function weekPlan(date, salt = '', rampFrom = mondayOf(date)) {
 
 // How many times `type` has been the find type on ramp days before `date`. Each type's wording
 // advances once per appearance, so it comes back only after every variant has been used.
-export function appearancesBefore(type, date, rampFrom, salt = '') {
+export function appearancesBefore(type, date, rampFrom) {
   let count = 0;
   for (let monday = rampFrom; dayNumber(monday) <= dayNumber(date); monday = addDays(monday, 7)) {
-    const { types } = weekPlan(monday, salt, rampFrom);
+    const { types } = weekPlan(monday, rampFrom);
     types.forEach((t, i) => {
       if (t === type && dayNumber(addDays(monday, i)) < dayNumber(date)) count++;
     });
@@ -60,13 +60,13 @@ export function appearancesBefore(type, date, rampFrom, salt = '') {
   return count;
 }
 
-export function rampPlan(date, salt = '', rampFrom = date, phrasings = 5) {
+export function rampPlan(date, rampFrom = date, phrasings = 5) {
   const level = levelFor(date);
-  const { types } = weekPlan(date, salt, mondayOf(rampFrom));
+  const { types } = weekPlan(date, mondayOf(rampFrom));
   const findType = types[level - 1];
   return {
     level, capstone: level === CAPSTONE, findType, ...findKnobs(level),
-    phrasing: appearancesBefore(findType, date, mondayOf(rampFrom), salt) % phrasings,
+    phrasing: appearancesBefore(findType, date, mondayOf(rampFrom)) % phrasings,
   };
 }
 

@@ -108,7 +108,6 @@ export function helpSections({ siteUrl, today, rerender }) {
     h('section', { class: 'fables-help' }, unlimitedHelp()),
     h('section', { class: 'fables-help' },
       h('h2', {}, 'Make it a habit'),
-      h('p', {}, 'Install DataFables to your home screen from your browser menu (Share → Add to Home Screen on iPhone) so it opens like an app.'),
       h('p', {}, reminderButton(siteUrl, today))),
     h('section', { class: 'fables-help' },
       h('h2', {}, 'Difficulty log'),

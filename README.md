@@ -73,7 +73,8 @@ DataFables is written as JavaScript modules, which browsers won't load from a pa
 - `game/`: DataFables' pieces for the core: `records.js` (the storage adapter), `render.js` (the tables and sheets), `sections.js` (Stats and Help sections), `store.js` (local storage).
 - `gen/`: the generator and the puzzle rules, as plain ES modules that run in Node and in the browser. `bank.js` turns generated tables into bank puzzles and makes Unlimited ones; `config.js` holds the dates each generator change and domain pack took effect.
 - `puzzles/bank.js`: the bank. `puzzles/past.json`: the days published before the bank.
-- `tools/build-bank.js`, `tools/build-site.js` (FablesCore's site builder, which publishes daily puzzles only through today), `tools/serve.js` (preview), `tools/make-icons.js`, `tools/freeze-live.js` (used once).
+- `tools/build-bank.js`, `tools/build-site.js` (FablesCore's site builder, which publishes daily puzzles only through today), `tools/serve.js` (preview), `tools/freeze-live.js` (used once).
+- `icon.json`: the icon, in the family style (a small table with one flagged cell). To redraw it, run `node tools/make-icon.js ../DataFables/icon.json` from FablesCore; it writes every size into `icons/`, plus `alt.txt`.
 
 ## Publishing
 

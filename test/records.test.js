@@ -2,7 +2,6 @@
 // players already have. These tests build saved data the way the pre-core app wrote it.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { decodePuzzleAnswer } from '../gen/answer.js';
 import { metaOf, toBankDay, unlimitedPuzzle } from '../gen/bank.js';
 import { generateDay } from '../gen/puzzle.js';
 import { recordKey } from '../gen/sets.js';
@@ -137,7 +136,7 @@ describe('puzzles in the core\'s shape', () => {
     const day = coreDay(file);
     assert.deepEqual(day.parts.map((p) => [p.id, p.label, p.maxAttempts]), [['df-d-0012a', 'Find', 4], ['df-d-0012b', 'Audit', 2], ['df-d-0012c', 'Rule', 2]]);
     assert.deepEqual(Fables.validateBank({ daily: [day] }, { ramp: false }), { ok: true, errors: [] });
-    assert.equal(day.parts[0].moral, decodePuzzleAnswer(file.tables[0]).rule);
+    assert.equal(day.parts[0].moral, file.tables[0].answer.rule);
   });
 
   it('share marks: solved is green, right place or family is yellow, else red', () => {

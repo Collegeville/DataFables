@@ -1,5 +1,7 @@
 # DataFables — Daily Data-Cleaning Puzzle Spec
 
+The original design for DataFables, kept as its design record. Where the game has since changed, the [README](../README.md) describes it as it is now. Every Fables game also follows the [Fables standards](https://collegeville.github.io/games/build/#standards).
+
 ## Purpose
 
 A daily puzzle that builds the skill of certifying data quality: spotting defects, exercising judgment about ambiguous values, and auditing cleaning done by a machine. The goal is trust-building instinct through short, spaced, daily reps rather than a single large cleaning project.
@@ -39,10 +41,9 @@ A daily puzzle that builds the skill of certifying data quality: spotting defect
 
 ## Minimal tech
 
-- Static single-page web app (HTML/JS), PWA-installable, no backend required for v1.
-- Puzzles pre-generated as JSON, one file per date.
-- Local storage for streaks and stats.
-- Later: classroom mode with a shared leaderboard and an instructor view of class-wide weak spots.
+- Static single-page web app (HTML/JS), no backend.
+- Puzzles pre-generated into one committed puzzle bank, like every Fables game.
+- Local storage for streaks and stats, on the player's device only. No shared leaderboards.
 
 ## Daily workflow and delivery
 
@@ -50,10 +51,8 @@ The website is the destination; reminders are just doors to it.
 
 - One fixed URL that always shows today's puzzle. No per-day links, no login.
 - The day rolls over at midnight in the player's local time. Everyone gets the same puzzle for a given date.
-- Installable to the phone home screen as a PWA so it opens like an app.
 - One scored puzzle per day. Earlier puzzles are playable from an archive as practice and do not affect the streak.
-- Reminders in v1 need no backend: the instructor posts the link where the course already lives (Canvas, Slack), and the site offers a downloadable recurring calendar reminder (.ics) containing the link.
-- Reminders in v2 (needs a backend): opt-in daily email or push notification. Do not build this in v1.
+- Reminders need no backend: the link can be posted wherever a course or team already meets, and the site offers a downloadable recurring calendar reminder (.ics) containing the link. No email or push notifications.
 - First visit shows a short onboarding screen: how to play, and why the game exists (see the purpose line below).
 
 ## Honor system and cheating resistance
@@ -61,12 +60,12 @@ The website is the destination; reminders are just doors to it.
 Design principle: playing must be cheaper than cheating. The game relies on design, not detection.
 
 - Fast: a session fits in five minutes on a phone. Treat this as a hard requirement when choosing table size and guess count.
-- Near-zero stakes: nothing in the app grades correctness. If an instructor gives credit, it is for participation only.
+- Near-zero stakes: nothing in the app grades correctness. Fables games are for fun and for practice, not for grading.
 - Explicit purpose: the onboarding screen and each coach explanation carry one plain line, along the lines of "You are building the instinct you will need to judge a machine's cleaning."
 - The streak and personal stats are the reward. They live in local storage and belong to the player.
-- Results are self-reported: the share text (colored grid plus streak, no spoilers) is what a student pastes to an instructor or a class channel. No server verification.
+- Sharing is the player's choice: the share text (colored grid plus streak, no spoilers) is copied or sent from the phone's share sheet. Nothing is sent anywhere else.
 - No login, no lockdown, no monitoring, no cheat detection in v1.
-- The answer key ships with the puzzle file, so a determined student can read it. Accept this. Encode the answer lightly (for example base64) only to prevent accidental spoilers; do not build anything stronger.
+- The puzzles and their answers are open content in the game's public repo, so a determined player can read them. Accept this. The README carries a plain spoiler notice; do not build anything stronger.
 - Do not expose future puzzles: a daily scheduled job (for example a GitHub Action) publishes that day's puzzle file, so tomorrow's is not on the site today.
 
 ## Build order for Claude Code
@@ -75,7 +74,7 @@ Design principle: playing must be cheaper than cheating. The game relies on desi
 2. Game UI for one defect type end to end: table, guess input, feedback, coach explanation.
 3. Remaining defect types, then decoy day, audit day and rule day.
 4. Streak, stats and share text in local storage; archive of past puzzles.
-5. Onboarding screen, PWA manifest and service worker, calendar reminder file.
+5. Onboarding screen and calendar reminder file.
 6. Scheduled daily publish of the puzzle file.
 
 ## Acceptance criteria
@@ -90,7 +89,7 @@ Design principle: playing must be cheaper than cheating. The game relies on desi
 
 ## Stretch ideas
 
-- Adversarial mode: players craft a dirty table to fool classmates or the AI.
+- Adversarial mode: players craft a dirty table to fool each other or the AI.
 - Multi-defect "hard mode."
 - Domain packs once the generic version works. (Added, November 2026: sensor data, survey data, health records, finance and lab experiments.)
 
