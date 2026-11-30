@@ -2,7 +2,7 @@
 //
 // DataFables keeps its storage exactly as it was (datafables:* keys, history records keyed
 // "date/slot", saved games with their guesses). Nothing is copied or converted: the core reads and
-// writes through this adapter, so every streak, point and saved game carries over.
+// writes through this adapter, so every streak and saved game carries over.
 //
 // Unlimited: until 2026-11-30 DataFables served a fixed pool (records keyed "U-312"). From
 // 2026-12-01 Unlimited puzzles are made on demand, and U-312 is a new puzzle. Its results are

@@ -15,10 +15,6 @@ export const CATEGORY_LABELS = {
   rule: 'Choosing validation rules',
 };
 
-export function points(record) {
-  return record.solved ? (record.max - record.guesses + 1) * (record.difficulty ?? 2) : 0;
-}
-
 // Days that keep a streak going. A daily set counts once all three tables were played that day,
 // solved or not. A single-table day (no slot) counts exactly as it always did: solved that day.
 export function streakDays(records) {
@@ -84,7 +80,6 @@ export function summary(all, today) {
     winRate: scored.length ? Math.round((100 * solved.length) / scored.length) : 0,
     currentStreak: currentStreak(records, today),
     maxStreak: maxStreak(records),
-    points: scored.reduce((sum, r) => sum + points(r), 0),
     setsCompleted: setsCompleted(records),
     distribution,
   };

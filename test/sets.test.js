@@ -132,13 +132,11 @@ describe('streaks across the switch to daily sets', () => {
       legacy('2026-11-20', true), legacy('2026-11-21', false),
       legacy('2026-11-22', true), legacy('2026-11-23', true), legacy('2026-11-24', true),
     ];
-    // Values Phase 1 computes for this history: four solved days at (4 - 2 + 1) * 2 points each.
+    // Values Phase 1 computes for this history.
     const phase1Streak = 3;
-    const phase1Points = 24;
     assert.equal(currentStreak(history, '2026-11-25'), phase1Streak);
     assert.equal(currentStreak(history, '2026-11-24'), phase1Streak);
     assert.equal(maxStreak(history), 3);
-    assert.equal(summary(history, '2026-11-25').points, phase1Points);
   });
 
   it('continues a legacy streak into daily sets', () => {
@@ -149,7 +147,6 @@ describe('streaks across the switch to daily sets', () => {
   it('counts a set day when all three tables were played, solved or not', () => {
     const history = [...fullSet('2026-12-01', [false, false, false]), ...fullSet('2026-12-02', [true, false, true])];
     assert.equal(currentStreak(history, '2026-12-02'), 2);
-    assert.equal(summary(history, '2026-12-02').points, 0 + 8 + 4);
   });
 
   it('does not count a set day with a table left unplayed', () => {

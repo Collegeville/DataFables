@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  currentRecords, byCategory, currentStreak, maxStreak, points, strengths, summary, weekly,
+  currentRecords, byCategory, currentStreak, maxStreak, strengths, summary, weekly,
 } from '../gen/stats.js';
 
 const rec = (date, solved, extra = {}) => ({
@@ -36,14 +36,7 @@ describe('streaks', () => {
   });
 });
 
-describe('summary and points', () => {
-  it('rewards fewer guesses and harder puzzles', () => {
-    assert.equal(points(rec('2026-11-12', true, { guesses: 1 })), 8);
-    assert.equal(points(rec('2026-11-12', true, { guesses: 4 })), 2);
-    assert.equal(points(rec('2026-11-12', true, { guesses: 1, difficulty: 3 })), 12);
-    assert.equal(points(rec('2026-11-12', false)), 0);
-  });
-
+describe('summary', () => {
   it('summarizes scored games only', () => {
     const s = summary([rec('2026-11-11', true), rec('2026-11-12', false), rec('2026-11-01', true, { scored: false })], '2026-11-12');
     assert.equal(s.played, 2);

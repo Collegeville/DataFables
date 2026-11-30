@@ -39,7 +39,7 @@ describe('storage migration', () => {
     assert.equal(data.games['2026-11-13'].schemaVersion, 1);
   });
 
-  it('keeps streak, points and in-progress guesses exactly as they were', () => {
+  it('keeps streak, stats and in-progress guesses exactly as they were', () => {
     const store = legacy();
     const before = readData(store);
     migrateStorage(store);

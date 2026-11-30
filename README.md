@@ -16,7 +16,7 @@ Each date has three tables played in order, labeled #47a, #47b, #47c:
 | b. Audit | A cleaning script changed a table; find its one wrong decision. 2 guesses. |
 | c. Rule | Back to table a: pick the validation rule that would have caught its defect. If table a was clean, pick the one rule that would not flag any of its good data. 2 guesses. |
 
-Each table unlocks when the previous one is finished. A day counts toward the streak when all three tables are played, solved or not; points count solves.
+Each table unlocks when the previous one is finished. A day counts toward the streak when all three tables are played, solved or not.
 
 From Monday 2026-11-30 the **weekly ramp** applies (generator version 3, `gen/ramp.js`):
 
@@ -41,7 +41,7 @@ Answers are stored in plain text, as in every Fables game. IDs follow the family
 
 The Unlimited tab serves extra find tables, made on demand in the browser by the same generator (`gen/bank.js`, and `makeUnlimited` in `gen/puzzle.js`), numbered on their own sequence (U-1, U-2, …) without end. U-n is always the same table, so `?p=df-u-312` can be shared. Levels rotate 1 to 5. Within a level, each run of six holds every defect type and one clean table, and the data topic rotates through the general domains and each wave of domain packs in turn.
 
-A run is the number of Unlimited tables solved in a row. Every three solves raises the level (1 to 5): more rows, subtler defects, and more decoys, which are unusual but valid values that look suspicious. The player gets the lowest-numbered unplayed table at their level. Runs are kept apart from the daily game: they never change the streak or points, but they count toward skill stats.
+A run is the number of Unlimited tables solved in a row. Every three solves raises the level (1 to 5): more rows, subtler defects, and more decoys, which are unusual but valid values that look suspicious. The player gets the lowest-numbered unplayed table at their level. Runs are kept apart from the daily game: they never change the streak, but they count toward skill stats.
 
 Until 2026-11-30 Unlimited was a fixed pool of 3000 pre-made tables. Those are no longer served. Their results still count toward a player's runs and skills, under retired IDs (`df-u1-312`), so they never mix with the new tables of the same number (`game/records.js`).
 
@@ -49,7 +49,7 @@ Until 2026-11-30 Unlimited was a fixed pool of 3000 pre-made tables. Those are n
 
 DataFables runs on [FablesCore](https://github.com/Collegeville/FablesCore), the shared framework for the Fables games. The core draws the page (tabs, the a, b, c steps, feedback, sharing, the streak, Stats, Archive, Unlimited runs, and the problem-report link on every puzzle); DataFables supplies its puzzles, its table screens and its own Stats and Help sections. The core's copy lives in `fables-core` (see its `VERSION`). The **Update FablesCore** workflow checks weekly for a new release and opens a pull request with it. One-time setup: **Settings > Actions > General > Workflow permissions**, tick **Allow GitHub Actions to create and approve pull requests**.
 
-Saved data did not move: the core reads and writes DataFables' existing storage through `game/records.js`, so streaks, points, history and saved games carry over. `test/records.test.js` checks that the core sees exactly the same streaks, runs and totals as before. See [docs/MIGRATION.md](docs/MIGRATION.md).
+Saved data did not move: the core reads and writes DataFables' existing storage through `game/records.js`, so streaks, history and saved games carry over. `test/records.test.js` checks that the core sees exactly the same streaks, runs and totals as before. See [docs/MIGRATION.md](docs/MIGRATION.md).
 
 Old links still work: `?p=df-47` and `?p=df-47b` open that day (now `df-d-0047`), `?u=312` opens Unlimited U-312, and `?n=47` or `?date=YYYY-MM-DD` for a past day opens it from the Archive as practice.
 

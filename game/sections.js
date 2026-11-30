@@ -1,6 +1,6 @@
 // DataFables' own sections, given to FablesCore through its hooks: the first-visit cards, the
 // extra Help sections (rules, habit, difficulty log, your data) and the extra Stats
-// sections (points, this week, skills, practice your weakest). Same content as before the move.
+// sections (days played, this week, skills, practice your weakest).
 import { addDays } from '../gen/dates.js';
 import { reminderIcs } from '../gen/ics.js';
 import { CATEGORY_LABELS, byCategory, strengths, summary, weekly } from '../gen/stats.js';
@@ -72,7 +72,7 @@ export function unlimitedHelp() {
       h('li', {}, 'Solve tables in a row to build a run. A miss starts a new run.'),
       h('li', {}, 'Every three solves in a run raises the level, up to 5: bigger tables, subtler problems, and more decoys ',
         '(unusual values that are still valid).'),
-      h('li', {}, 'Runs never touch your daily streak or points, but they count toward your skills on the Stats page.')),
+      h('li', {}, 'Runs never touch your daily streak, but they count toward your skills on the Stats page.')),
     h('p', { class: 'purpose' }, PURPOSE),
   ];
 }
@@ -193,13 +193,11 @@ export function statsSections({ today, bank }) {
   const { reliable, needsWork, weakest } = strengths(records);
   const names = (list) => list.map((c) => c.label).join(', ');
   return [
-    h('h2', {}, 'Points'),
+    h('h2', {}, 'Daily sets'),
     h('div', { class: 'fables-tiles' },
-      h('div', { class: 'fables-tile' }, h('span', { class: 'fables-tile-value' }, String(s.points)), h('span', { class: 'fables-tile-label' }, 'Points')),
       h('div', { class: 'fables-tile' }, h('span', { class: 'fables-tile-value' }, String(s.setsCompleted)), h('span', { class: 'fables-tile-label' }, 'Days played'))),
     h('p', { class: 'fables-notice' },
-      h('strong', {}, 'Your streak'), ' counts days you play all three tables of the daily set, solved or not. ',
-      h('strong', {}, 'Points'), ' count solves: fewer guesses earn more.'),
+      h('strong', {}, 'Your streak'), ' counts days you play all three tables of the daily set, solved or not.'),
     h('h2', {}, 'This week'),
     h('p', {}, `${week.setsCompleted} of 7 daily sets completed. `,
       `${week.solved} of ${week.played} tables solved${week.practice ? `, plus ${week.practice} practice` : ''}.`),

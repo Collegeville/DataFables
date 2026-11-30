@@ -1,5 +1,5 @@
 // Unlimited mode: numbered puzzles (U-1, U-2, …) played as a run of consecutive solves.
-// Runs never touch the daily streak or points; results feed skill stats like practice does.
+// Runs never touch the daily streak; results feed skill stats like practice does.
 
 export const isUnlimitedRecord = (r) => r.series === 'unlimited';
 
