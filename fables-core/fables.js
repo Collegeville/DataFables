@@ -892,7 +892,11 @@
     const archive = game.archive === false ? null : { days: 60, ...(game.archive ?? {}) };
     // true by default; false for no ramp; { from: 'YYYY-MM-DD' } for a ramp that starts on a Monday.
     const ramp = game.weeklyRamp === false ? false : game.weeklyRamp?.from ?? options.bank?.rampFrom ?? true;
-    const runMode = game.unlimitedLevels === 'run';
+    // Unlimited offers two ways to play in every game: Run (the level rises with solves in a row) and
+    // Pick (choose a level or concept, or a random mix). unlimitedLevels: 'run' makes Run the default.
+    const MODE_KEY = '__unlimited:mode';
+    const defaultMode = game.unlimitedLevels === 'run' ? 'run' : 'pick';
+    const unlimitedMode = () => store.loadState(MODE_KEY) ?? defaultMode;
     // A game may plug in its own storage (see README, "Store adapter"); otherwise the core's.
     const store = options.store ?? createStore(game.id, undefined, options.migrations);
     const shell = mountShell(game);
@@ -1109,9 +1113,12 @@
       root.scrollTo({ top: 0 });
     }
 
-    // A first-visit card for a tab, shown once with a "Got it" button.
+    // A first-visit card for a tab, shown once with a "Got it" button. A game may supply its own
+    // (`intro: { today, unlimited }`); otherwise Today's card is the game's "How to play" help.
+    // `intro: false` turns them off.
     function intro(tab) {
-      const content = options.intro?.[tab];
+      const fallback = tab === 'today' && game.help ? `${game.help}<p class="fables-notice">This is always under Help.</p>` : null;
+      const content = options.intro === false ? null : options.intro ? options.intro[tab] : fallback;
       if (!content || store.loadState(`__intro:${tab}`)) return null;
       const card = h('section', { class: 'fables-intro', 'aria-label': 'How to play' },
         typeof content === 'string' ? h('div', { html: content }) : content,
@@ -1200,6 +1207,16 @@
     const CURRENT_KEY = '__unlimited:current';
     const finishedIds = () => new Set(store.records().filter((r) => r.track === 'unlimited').map((r) => r.id));
 
+    // The level a run has earned: every `perLevel` solves in a row climbs one step through the game's
+    // levels, in order; a miss starts again at the first.
+    function runLevel() {
+      const levels = [...(provider.levels?.() ?? [])].sort((a, b) => a - b);
+      const steps = Math.min(game.runLevels?.levels ?? levels.length, levels.length) || 1;
+      const run = unlimitedRuns(store.records());
+      const step = levelForRun(run.current, { levels: steps, perLevel: game.runLevels?.perLevel ?? 3 });
+      return { ...run, step, steps, level: levels[step - 1] ?? null };
+    }
+
     async function chooseUnlimited() {
       // Resume a puzzle that was started and not finished.
       const saved = store.loadState(CURRENT_KEY);
@@ -1207,10 +1224,7 @@
         const found = await provider.byId(saved);
         if (found?.track === 'unlimited') return { puzzle: found.puzzle };
       }
-      if (runMode) {
-        const level = levelForRun(unlimitedRuns(store.records()).current, game.runLevels);
-        return provider.unlimited({ level, mode: 'next', avoid: finishedIds() });
-      }
+      if (unlimitedMode() === 'run') return provider.unlimited({ level: runLevel().level, mode: 'next', avoid: finishedIds() });
       // Prefer puzzles not played yet, then ones missed, and repeat solved ones only after that.
       const played = finishedIds();
       const first = await provider.unlimited({ ...unlimitedFilter, avoid: played });
@@ -1239,13 +1253,30 @@
       }
       if (!checkOne(current, 'unlimited')) return;
       const labels = game.conceptLabels ?? {};
+      const mode = unlimitedMode();
+      const restart = () => {
+        current = null;
+        store.saveState(CURRENT_KEY, null); // a new choice starts fresh rather than resuming
+        showUnlimited(++nav);
+      };
+      const modeChoice = h('div', { class: 'fables-modes', role: 'radiogroup', 'aria-label': 'How to play Unlimited' },
+        [['run', 'Run'], ['pick', 'Pick']].map(([value, text]) => h('label', {},
+          h('input', {
+            type: 'radio', name: 'fables-mode', value, checked: mode === value,
+            onchange: () => {
+              store.saveState(MODE_KEY, value);
+              restart();
+            },
+          }), ` ${text}`)));
       let header;
-      if (runMode) {
-        const r = unlimitedRuns(store.records());
-        const level = levelForRun(r.current, game.runLevels);
+      if (mode === 'run') {
+        const r = runLevel();
+        const label = game.levelLabels?.[r.level];
+        const where = r.level == null ? '' : label ? ` · ${label} (step ${r.step} of ${r.steps})` : r.level === r.step ? ` · level ${r.level} of ${r.steps}` : ` · level ${r.level} (step ${r.step} of ${r.steps})`;
         header = h('div', { class: 'fables-picker fables-run' },
-          h('p', {}, h('strong', {}, `Run ${r.current}`), ` · best ${r.best} · level ${level} of ${game.runLevels?.levels ?? 5}. `,
-            'Unlimited runs are separate from your daily streak.'),
+          modeChoice,
+          h('p', {}, h('strong', {}, `Run ${r.current}`), ` · best ${r.best}${where}. `,
+            'Every three solves in a row moves up a level; a miss starts again. Runs never change your daily streak.'),
           unlimitedNotice && h('p', { class: 'fables-notice' }, unlimitedNotice));
       } else {
         const select = (name, label, values, value, text) => h('label', {}, label, ' ',
@@ -1254,13 +1285,12 @@
             onchange: (e) => {
               const v = e.target.value;
               unlimitedFilter = { ...unlimitedFilter, [name]: v === '' ? null : name === 'level' ? Number(v) : v };
-              current = null;
-              store.saveState(CURRENT_KEY, null); // a new choice starts fresh rather than resuming
-              showUnlimited(++nav);
+              restart();
             },
           }, h('option', { value: '' }, name === 'concept' ? 'Any concept' : 'Any level'),
           values.map((v) => h('option', { value: v, selected: value === v }, text(v)))));
         header = h('form', { class: 'fables-picker', onsubmit: (e) => e.preventDefault() },
+          modeChoice,
           (provider.concepts?.() ?? []).length > 0 && select('concept', 'Concept', provider.concepts(), unlimitedFilter.concept, (v) => labels[v] ?? v),
           select('level', 'Level', provider.levels?.() ?? [], unlimitedFilter.level, (v) => game.levelLabels?.[v] ?? `Level ${v}`),
           h('label', {}, h('input', {
@@ -1268,15 +1298,13 @@
             checked: unlimitedFilter.mode === 'random',
             onchange: (e) => {
               unlimitedFilter = { ...unlimitedFilter, mode: e.target.checked ? 'random' : 'next' };
-              current = null;
-              store.saveState(CURRENT_KEY, null);
-              showUnlimited(++nav);
+              restart();
             },
           }), ' Random mix'),
           unlimitedNotice && h('p', { class: 'fables-notice' }, unlimitedNotice));
       }
       if (!current) {
-        shell.main.replaceChildren(...[intro('unlimited'), header, h('p', { class: 'fables-notice' }, runMode
+        shell.main.replaceChildren(...[intro('unlimited'), header, h('p', { class: 'fables-notice' }, mode === 'run'
           ? "You've played every Unlimited puzzle there is. New ones arrive with the next update."
           : 'No unlimited puzzles match these choices.')].filter(Boolean));
         return;
@@ -1548,9 +1576,7 @@
         dist(daily),
         h('h2', {}, 'Unlimited'),
         h('p', { class: 'fables-notice' }, 'Unlimited puzzles have their own numbers and never change your daily streak.'),
-        runMode
-          ? h('div', { class: 'fables-tiles' }, tile(runs.current, 'Current run'), tile(runs.best, 'Best run'), tile(unlimited.played, 'Played'), tile(`${unlimited.winRate}%`, 'Solved'))
-          : h('div', { class: 'fables-tiles' }, tile(unlimited.played, 'Played'), tile(`${unlimited.winRate}%`, 'Solved')),
+        h('div', { class: 'fables-tiles' }, tile(runs.current, 'Current run'), tile(runs.best, 'Best run'), tile(unlimited.played, 'Played'), tile(`${unlimited.winRate}%`, 'Solved')),
         dist(unlimited),
         ...[].concat(options.stats?.(ctx()) ?? []),
         h('p', { class: 'fables-notice' }, 'Your progress is saved on this device only. Nothing is sent anywhere.'),
@@ -1649,9 +1675,7 @@
       if (rampOn(ramp, day)) week += ` They get harder from Monday to Saturday, and Sunday brings a capstone that mixes the week’s ideas.`;
       else if (typeof ramp === 'string') week += ` Starting ${WEEKDAYS[weekday(ramp)].slice(0, 3)} ${shortDate(ramp)}, ${climb}`;
       week += ' Finish the day’s puzzle, solved or not, to keep your streak going.';
-      const unlimitedText = runMode
-        ? ' Unlimited has as many extra puzzles as you like. Solve them in a row to build a run; the level rises as the run grows. Runs never touch your daily streak.'
-        : ' Unlimited mode has as many extra puzzles as you like, with their own numbers, and never touches your streak.';
+      const unlimitedText = ' Unlimited has as many extra puzzles as you like, with their own numbers, and never touches your streak. In Run, solve them in a row and the level rises as the run grows; in Pick, choose a level or a random mix.';
       shell.main.replaceChildren(...[
         h('section', { class: 'fables-help', html: game.help ?? '' }),
         h('section', { class: 'fables-help' },

@@ -83,6 +83,8 @@ export function markFor(result) {
 // ---------- the store adapter
 
 const CURRENT_UNLIMITED = 'datafables:unlimited-current';
+// Anything else FablesCore keeps about how the player uses the game (its IDs start with __).
+const CORE_STATE = 'datafables:core:';
 
 // `store` is game/store.js; `known(id)` gives the game's facts about a puzzle (gen/bank.js metaOf);
 // `today` is the player's date; `onFinished(entry, meta)` lets the game log extras (difficulty log).
@@ -121,6 +123,7 @@ export function createAdapter({ store, known, today, onFinished }) {
       if (id === '__intro:today') return store.hasSeenIntro() || null;
       if (id === '__intro:unlimited') return store.hasSeenUnlimitedIntro() || null;
       if (id === '__unlimited:current') return read(CURRENT_UNLIMITED);
+      if (id.startsWith('__')) return read(`${CORE_STATE}${id.slice(2)}`); // other core choices, such as Run or Pick
       const meta = known(id);
       const key = gameKeyFor(id, meta);
       const saved = key && store.loadGame(key);
@@ -134,6 +137,7 @@ export function createAdapter({ store, known, today, onFinished }) {
       if (id === '__intro:today') return state && store.markIntroSeen();
       if (id === '__intro:unlimited') return state && store.markUnlimitedIntroSeen();
       if (id === '__unlimited:current') return write(CURRENT_UNLIMITED, state);
+      if (id.startsWith('__')) return write(`${CORE_STATE}${id.slice(2)}`, state);
       const meta = known(id);
       const key = gameKeyFor(id, meta);
       if (!key) return false;

@@ -347,6 +347,9 @@ body.fables {
 }
 .fables-button.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
 .fables-button:disabled { opacity: 0.5; cursor: default; }
+/* Unlimited: Run or Pick. */
+.fables-modes { display: flex; gap: 16px; margin-bottom: 8px; font-weight: 600; }
+.fables-modes label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 /* "Your data" in Help: the import button is a label for a hidden file input. */
 .fables-data-buttons label.fables-button { display: inline-block; }
 .fables-data-buttons input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
