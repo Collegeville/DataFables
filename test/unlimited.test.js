@@ -79,11 +79,10 @@ describe('runs', () => {
     assert.deepEqual(runs(records), { current: 0, best: 4, played: 5, solved: 4 });
   });
 
-  it('never touch the daily streak or points', () => {
+  it('never touch the daily streak', () => {
     const daily = { date: '2026-11-19', mode: 'find', category: 'clean', solved: true, guesses: 2, max: 4, difficulty: 2, scored: true };
     const withUnlimited = [daily, rec(1, true, 1), rec(6, true, 2), rec(11, true, 3)];
     assert.equal(currentStreak(withUnlimited, '2026-11-20'), currentStreak([daily], '2026-11-20'));
-    assert.equal(summary(withUnlimited, '2026-11-20').points, summary([daily], '2026-11-20').points);
     assert.equal(summary(withUnlimited, '2026-11-20').played, 1);
   });
 });

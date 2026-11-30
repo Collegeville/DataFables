@@ -15,10 +15,6 @@ export const CATEGORY_LABELS = {
   rule: 'Choosing validation rules',
 };
 
-export function points(record) {
-  return record.solved ? (record.max - record.guesses + 1) * (record.difficulty ?? 2) : 0;
-}
-
 // Days that keep a streak going. A daily set counts once all three tables were played that day,
 // solved or not. A single-table day (no slot) counts exactly as it always did: solved that day.
 export function streakDays(records) {
@@ -84,33 +80,8 @@ export function summary(all, today) {
     winRate: scored.length ? Math.round((100 * solved.length) / scored.length) : 0,
     currentStreak: currentStreak(records, today),
     maxStreak: maxStreak(records),
-    points: scored.reduce((sum, r) => sum + points(r), 0),
     setsCompleted: setsCompleted(records),
     distribution,
-  };
-}
-
-// Skill tracking uses every game, practice included.
-export function byCategory(records) {
-  const map = new Map();
-  for (const r of records) {
-    const c = map.get(r.category) ?? { category: r.category, attempts: 0, solved: 0, firstTry: 0 };
-    c.attempts++;
-    if (r.solved) c.solved++;
-    if (r.solved && r.guesses === 1) c.firstTry++;
-    map.set(r.category, c);
-  }
-  return [...map.values()]
-    .map((c) => ({ ...c, accuracy: c.solved / c.attempts, label: CATEGORY_LABELS[c.category] ?? c.category }))
-    .sort((a, b) => b.accuracy - a.accuracy || b.attempts - a.attempts);
-}
-
-export function strengths(records) {
-  const cats = byCategory(records);
-  return {
-    reliable: cats.filter((c) => c.attempts >= 2 && c.accuracy >= 0.75),
-    needsWork: cats.filter((c) => c.accuracy < 0.5),
-    weakest: cats.length ? [...cats].sort((a, b) => a.accuracy - b.accuracy || b.attempts - a.attempts)[0] : null,
   };
 }
 
@@ -124,7 +95,6 @@ export function weekly(all, today) {
     solved: scored.filter((r) => r.solved).length,
     practice: week.length - scored.length,
     setsCompleted: setsCompleted(week),
-    ...strengths(week),
   };
 }
 

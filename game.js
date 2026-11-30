@@ -6,7 +6,7 @@ import { metaOf, unlimitedGenerator, unlimitedPuzzle } from './gen/bank.js';
 import { localToday } from './gen/dates.js';
 import { grade } from './gen/grade.js';
 import { currentId } from './gen/ids.js';
-import { puzzleTag } from './gen/stats.js';
+import { CATEGORY_LABELS } from './gen/stats.js';
 import * as store from './game/store.js';
 import { createAdapter, markFor } from './game/records.js';
 import { h, renderPuzzle, verdictFor } from './game/render.js';
@@ -14,7 +14,6 @@ import { PURPOSE, helpSections, intro, statsSections } from './game/sections.js'
 
 const Fables = window.Fables;
 const bank = window.DATAFABLES_BANK;
-const SITE_URL = `${location.origin}${location.pathname}`;
 
 store.runMigrations();
 const today = localToday();
@@ -86,27 +85,10 @@ function rewriteLegacyLinks() {
   if (changed) history.replaceState(null, '', url);
 }
 
-// The opt-in difficulty log, kept on this device only.
-function logCalibration(entry, meta) {
-  if (!store.loadSettings().calibrate) return;
-  store.logCalibration(entry.id, {
-    puzzle: meta.series === 'unlimited' ? `U-${meta.number}` : puzzleTag({ number: meta.number, slot: meta.slot }) || meta.date,
-    mode: meta.mode,
-    generatorVersion: meta.generatorVersion ?? 1,
-    knobs: meta.knobs ?? null,
-    difficulty: meta.difficulty,
-    tier: meta.tier ?? null,
-    solved: entry.solved,
-    guesses: entry.attempts,
-    max: entry.maxAttempts,
-    at: entry.at,
-  });
-}
-
 // ---------- start
 
 rewriteLegacyLinks();
-const game = Fables.start({
+Fables.start({
   game: {
     id: 'datafables',
     name: 'DataFables',
@@ -120,10 +102,9 @@ const game = Fables.start({
     feedbackUrl: 'https://github.com/Collegeville/DataFables/issues/new?title=Puzzle%20{id}%20({serial})',
     version: bank?.version, // stamped by the site builder
     weeklyRamp: { from: bank?.rampFrom ?? '2026-11-30' },
-    archive: { days: 60 },
     unlimitedLevels: 'run',
     runLevels: { levels: 5, perLevel: 3 },
-    conceptLabels: { find: 'Find' },
+    conceptLabels: { find: 'Find', ...CATEGORY_LABELS }, // Skills (FablesCore) groups results by these
     about: `
       <h2>Why these puzzles</h2>
       <p>DataFables is a daily puzzle about data quality. Each day brings three small tables: find what is wrong with one, or decide that nothing is; judge a cleaning job someone else did; then pick the rule that would have caught the problem.</p>
@@ -142,7 +123,9 @@ const game = Fables.start({
   },
   bank,
   unlimitedGenerator: unlimitedGenerator(makeUnlimited),
-  store: createAdapter({ store, known: knownFor, today, onFinished: logCalibration }),
+  store: createAdapter({ store, known: knownFor, today }),
+  // The difficulty log (FablesCore, opt-in under Help) also notes each table's settings.
+  logDetails: (p) => ({ mode: p.mode, generatorVersion: p.generatorVersion, knobs: p.knobs, ...(p.tier && { tier: p.tier }) }),
   render: renderPuzzle,
   check(puzzle, guess) {
     const result = grade(puzzle.meta.answer, guess);
@@ -150,6 +133,8 @@ const game = Fables.start({
   },
   intro: intro(),
   resultNote: (puzzle) => [h('p', { class: 'df-verdict' }, verdictFor(puzzle)), h('p', { class: 'purpose' }, PURPOSE)],
-  stats: () => statsSections({ today, bank }),
-  help: () => helpSections({ siteUrl: SITE_URL, today, rerender: () => game.rerender() }),
+  // Skills group tables by kind: the defect type of a find table, or audit or rule.
+  conceptOf: (puzzle) => puzzle.meta?.category ?? null,
+  stats: () => statsSections({ today }),
+  help: helpSections,
 });

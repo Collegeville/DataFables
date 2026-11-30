@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  const VERSION = '0.10.0';
+  const VERSION = '0.11.0';
 
   // ---------------------------------------------------------------- dates
   // Dates are ISO strings (YYYY-MM-DD). Arithmetic is done in UTC day numbers so results never
@@ -360,6 +360,27 @@
     return { puzzle, repeat: !fresh.length };
   }
 
+  // Skills: how often each kind of puzzle (its concept) is solved, across every result, practice and
+  // Unlimited included. Moved from DataFables. `labels` names the concepts.
+  function skillsOf(records, labels = {}) {
+    const map = new Map();
+    for (const r of records) {
+      if (!r.concept) continue;
+      const s = map.get(r.concept) ?? { concept: r.concept, label: labels[r.concept] ?? r.concept, attempts: 0, solved: 0 };
+      s.attempts++;
+      if (r.solved) s.solved++;
+      map.set(r.concept, s);
+    }
+    const list = [...map.values()].map((s) => ({ ...s, accuracy: s.solved / s.attempts }))
+      .sort((a, b) => b.accuracy - a.accuracy || b.attempts - a.attempts);
+    return {
+      list,
+      reliable: list.filter((s) => s.attempts >= 2 && s.accuracy >= 0.75),
+      needsWork: list.filter((s) => s.accuracy < 0.5),
+      weakest: list.length ? [...list].sort((a, b) => a.accuracy - b.accuracy || b.attempts - a.attempts)[0] : null,
+    };
+  }
+
   // Unlimited runs: solves in a row, in the order played. A miss starts a new run.
   function unlimitedRuns(records) {
     const list = records.filter((r) => r.track === 'unlimited').sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')));
@@ -430,6 +451,65 @@
         return n ? { puzzle: gen.make(n) } : null;
       },
     };
+  }
+
+  // ---------------------------------------------------------------- calendar reminder
+  // A small calendar file (RFC 5545) with a daily event that links to the game, offered under
+  // "Make it a habit" in Help. The time is the calendar's own local time (floating), so it follows
+  // the player across time zones. Nothing is sent anywhere. Moved from DataFables.
+
+  const CRLF = '\r\n';
+  const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  // Lines over 75 octets continue on the next line after a single space.
+  function icsFold(line) {
+    const size = (s) => new TextEncoder().encode(s).length;
+    if (size(line) <= 75) return line;
+    const parts = [];
+    let current = '';
+    let n = 0;
+    for (const ch of line) {
+      const k = size(ch);
+      if (n + k > (parts.length ? 74 : 75)) {
+        parts.push(current);
+        current = '';
+        n = 0;
+      }
+      current += ch;
+      n += k;
+    }
+    parts.push(current);
+    return parts.join(`${CRLF} `);
+  }
+
+  function reminderIcs({ id, name, url, description = '', startDate, time = '08:00', now = new Date() }) {
+    const compact = (iso) => iso.replace(/-/g, '');
+    const [hh, mm] = time.split(':').map(Number);
+    const endMinutes = Math.min(hh * 60 + mm + 10, 23 * 60 + 59);
+    const end = `${String(Math.floor(endMinutes / 60)).padStart(2, '0')}${String(endMinutes % 60).padStart(2, '0')}00`;
+    const title = `Today's ${name} puzzle`;
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      `PRODID:-//${name}//Daily reminder//EN`,
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      `UID:${id}-daily-${compact(startDate)}-${time.replace(':', '')}@${id}`,
+      `DTSTAMP:${now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
+      `DTSTART:${compact(startDate)}T${time.replace(':', '')}00`,
+      `DTEND:${compact(startDate)}T${end}`,
+      'RRULE:FREQ=DAILY',
+      `SUMMARY:${icsText(title)}`,
+      `DESCRIPTION:${icsText(description ? `${description} ${url}` : url)}`,
+      `URL:${url}`,
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${icsText(title)}`,
+      'TRIGGER:PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ];
+    return lines.map(icsFold).join(CRLF) + CRLF;
   }
 
   // ---------------------------------------------------------------- progress and streaks
@@ -507,6 +587,8 @@
       getItem: (k) => (map.has(k) ? map.get(k) : null),
       setItem: (k, v) => map.set(k, String(v)),
       removeItem: (k) => map.delete(k),
+      key: (i) => [...map.keys()][i] ?? null,
+      get length() { return map.size; },
     };
   }
 
@@ -560,6 +642,47 @@
       saveState: (id, state) => write(`state:${id}`, state),
       settings: () => ({ sound: false, ...read('settings', {}) }),
       saveSettings: (s) => write('settings', s),
+      // Everything this game keeps on the device, for a player moving to another phone or browser:
+      // finished puzzles, puzzles in progress and settings (see "Your data" in Help).
+      exportData() {
+        const prefix = key('state:');
+        const states = {};
+        for (let i = 0; i < (backing.length ?? 0); i++) {
+          const k = backing.key(i);
+          if (k?.startsWith(prefix)) states[k.slice(prefix.length)] = read(k.slice(key('').length), null);
+        }
+        return { schema: read('schema', SCHEMA), records: read('records', {}), states, settings: read('settings', {}) };
+      },
+      // Adds what is missing and never replaces a solved puzzle with an unsolved one; this device's
+      // settings win. Returns how many results were added, how many became solved, and how many
+      // puzzles in progress came across.
+      importData(data) {
+        if (!data || typeof data.records !== 'object' || Array.isArray(data.records)) throw new Error('That file is not saved progress for this game.');
+        if ((data.schema ?? SCHEMA) > read('schema', SCHEMA)) throw new Error('That file is from a newer version of this game. Reload the page and try again.');
+        const all = read('records', {});
+        let added = 0;
+        let upgraded = 0;
+        for (const [id, r] of Object.entries(data.records)) {
+          if (!all[id]) {
+            all[id] = r;
+            added++;
+          } else if (!all[id].solved && r?.solved) {
+            all[id] = r;
+            upgraded++;
+          }
+        }
+        write('records', all);
+        let inProgress = 0;
+        for (const [id, s] of Object.entries(data.states ?? {})) {
+          const mine = read(`state:${id}`, null);
+          if (mine == null || (s?.answers?.length ?? 0) > (mine?.answers?.length ?? 0)) {
+            write(`state:${id}`, s);
+            if (s?.answers?.length && !all[id]) inProgress++;
+          }
+        }
+        write('settings', { ...(data.settings ?? {}), ...read('settings', {}) });
+        return { added, upgraded, inProgress };
+      },
       read,
       write,
     };
@@ -786,9 +909,18 @@
     const day = isValidDate(params.get('date')) ? params.get('date') : today(new Date(), game.timeZone);
     const bank = options.bank ? withRepeats(options.bank, day) : null;
     const maxAttempts = game.maxAttempts ?? 3;
+    // What kind of puzzle this is, for Skills: the game's own conceptOf, or the puzzle's (or its
+    // day's) concept.
+    const conceptOf = (p, set) => options.conceptOf?.(p, set) ?? p?.concept ?? set?.concept ?? null;
+    // The Archive tab (past days as practice) is on by default, for the last 60 days; false turns it off.
+    const archive = game.archive === false ? null : { days: 60, ...(game.archive ?? {}) };
     // true by default; false for no ramp; { from: 'YYYY-MM-DD' } for a ramp that starts on a Monday.
     const ramp = game.weeklyRamp === false ? false : game.weeklyRamp?.from ?? options.bank?.rampFrom ?? true;
-    const runMode = game.unlimitedLevels === 'run';
+    // Unlimited offers two ways to play in every game: Run (the level rises with solves in a row) and
+    // Pick (choose a level or concept, or a random mix). unlimitedLevels: 'run' makes Run the default.
+    const MODE_KEY = '__unlimited:mode';
+    const defaultMode = game.unlimitedLevels === 'run' ? 'run' : 'pick';
+    const unlimitedMode = () => store.loadState(MODE_KEY) ?? defaultMode;
     // A game may plug in its own storage (see README, "Store adapter"); otherwise the core's.
     const store = options.store ?? createStore(game.id, undefined, options.migrations);
     const shell = mountShell(game);
@@ -819,13 +951,13 @@
     let unlimitedNotice = null;
     let viewingPart = params.get('t') ? params.get('t').charCodeAt(0) - 97 : null;
     let linkedId = params.get('p'); // a shared link (?p=<id>) opens that puzzle once
-    const archiveDate = game.archive && isValidDate(params.get('archive')) && dayNumber(params.get('archive')) < dayNumber(day)
+    const archiveDate = archive && isValidDate(params.get('archive')) && dayNumber(params.get('archive')) < dayNumber(day)
       ? params.get('archive') : null;
     let nav = 0; // bumped on every route, so a slow load never draws over a newer view
     let justFinished = null; // { puzzle, track } handed to the results screen by the last answer
     let firstRoute = true;
 
-    if (game.archive) {
+    if (archive) {
       shell.tabs.querySelector('[data-view="unlimited"]').after(h('a', { href: '#archive', 'data-view': 'archive' }, 'Archive'));
     }
 
@@ -876,7 +1008,7 @@
       }
       if (target) return showResults(target);
       if (view === 'unlimited') return showUnlimited(token);
-      if (view === 'archive' && game.archive) return showArchive(token);
+      if (view === 'archive' && archive) return showArchive(token);
       if (view === 'stats') return showStats();
       if (view === 'help') return showHelp();
       if (view === 'about' && game.about) return showAbout();
@@ -1005,9 +1137,12 @@
       root.scrollTo({ top: 0 });
     }
 
-    // A first-visit card for a tab, shown once with a "Got it" button.
+    // A first-visit card for a tab, shown once with a "Got it" button. A game may supply its own
+    // (`intro: { today, unlimited }`); otherwise Today's card is the game's "How to play" help.
+    // `intro: false` turns them off.
     function intro(tab) {
-      const content = options.intro?.[tab];
+      const fallback = tab === 'today' && game.help ? `${game.help}<p class="fables-intro-note">This is always under Help.</p>` : null;
+      const content = options.intro === false ? null : options.intro ? options.intro[tab] : fallback;
       if (!content || store.loadState(`__intro:${tab}`)) return null;
       const card = h('section', { class: 'fables-intro', 'aria-label': 'How to play' },
         typeof content === 'string' ? h('div', { html: content }) : content,
@@ -1096,6 +1231,18 @@
     const CURRENT_KEY = '__unlimited:current';
     const finishedIds = () => new Set(store.records().filter((r) => r.track === 'unlimited').map((r) => r.id));
 
+    // The level a run has earned: every `perLevel` solves in a row climbs one step through the game's
+    // levels, in order; a miss starts again at the first.
+    function runLevel() {
+      // The game's levels in order; a provider that doesn't list them counts 1 to runLevels.levels.
+      const listed = [...(provider.levels?.() ?? [])].sort((a, b) => a - b);
+      const levels = listed.length ? listed : Array.from({ length: game.runLevels?.levels ?? 5 }, (_, i) => i + 1);
+      const steps = Math.min(game.runLevels?.levels ?? levels.length, levels.length) || 1;
+      const run = unlimitedRuns(store.records());
+      const step = levelForRun(run.current, { levels: steps, perLevel: game.runLevels?.perLevel ?? 3 });
+      return { ...run, step, steps, level: levels[step - 1] ?? null };
+    }
+
     async function chooseUnlimited() {
       // Resume a puzzle that was started and not finished.
       const saved = store.loadState(CURRENT_KEY);
@@ -1103,10 +1250,7 @@
         const found = await provider.byId(saved);
         if (found?.track === 'unlimited') return { puzzle: found.puzzle };
       }
-      if (runMode) {
-        const level = levelForRun(unlimitedRuns(store.records()).current, game.runLevels);
-        return provider.unlimited({ level, mode: 'next', avoid: finishedIds() });
-      }
+      if (unlimitedMode() === 'run') return provider.unlimited({ level: runLevel().level, mode: 'next', avoid: finishedIds() });
       // Prefer puzzles not played yet, then ones missed, and repeat solved ones only after that.
       const played = finishedIds();
       const first = await provider.unlimited({ ...unlimitedFilter, avoid: played });
@@ -1135,13 +1279,30 @@
       }
       if (!checkOne(current, 'unlimited')) return;
       const labels = game.conceptLabels ?? {};
+      const mode = unlimitedMode();
+      const restart = () => {
+        current = null;
+        store.saveState(CURRENT_KEY, null); // a new choice starts fresh rather than resuming
+        showUnlimited(++nav);
+      };
+      const modeChoice = h('div', { class: 'fables-modes', role: 'radiogroup', 'aria-label': 'How to play Unlimited' },
+        [['run', 'Run'], ['pick', 'Pick']].map(([value, text]) => h('label', {},
+          h('input', {
+            type: 'radio', name: 'fables-mode', value, checked: mode === value,
+            onchange: () => {
+              store.saveState(MODE_KEY, value);
+              restart();
+            },
+          }), ` ${text}`)));
       let header;
-      if (runMode) {
-        const r = unlimitedRuns(store.records());
-        const level = levelForRun(r.current, game.runLevels);
+      if (mode === 'run') {
+        const r = runLevel();
+        const label = game.levelLabels?.[r.level];
+        const where = r.level == null ? '' : label ? ` · ${label} (step ${r.step} of ${r.steps})` : r.level === r.step ? ` · level ${r.level} of ${r.steps}` : ` · level ${r.level} (step ${r.step} of ${r.steps})`;
         header = h('div', { class: 'fables-picker fables-run' },
-          h('p', {}, h('strong', {}, `Run ${r.current}`), ` · best ${r.best} · level ${level} of ${game.runLevels?.levels ?? 5}. `,
-            'Unlimited runs are separate from your daily streak.'),
+          modeChoice,
+          h('p', {}, h('strong', {}, `Run ${r.current}`), ` · best ${r.best}${where}. `,
+            'Every three solves in a row moves up a level; a miss starts again. Runs never change your daily streak.'),
           unlimitedNotice && h('p', { class: 'fables-notice' }, unlimitedNotice));
       } else {
         const select = (name, label, values, value, text) => h('label', {}, label, ' ',
@@ -1150,13 +1311,12 @@
             onchange: (e) => {
               const v = e.target.value;
               unlimitedFilter = { ...unlimitedFilter, [name]: v === '' ? null : name === 'level' ? Number(v) : v };
-              current = null;
-              store.saveState(CURRENT_KEY, null); // a new choice starts fresh rather than resuming
-              showUnlimited(++nav);
+              restart();
             },
           }, h('option', { value: '' }, name === 'concept' ? 'Any concept' : 'Any level'),
           values.map((v) => h('option', { value: v, selected: value === v }, text(v)))));
         header = h('form', { class: 'fables-picker', onsubmit: (e) => e.preventDefault() },
+          modeChoice,
           (provider.concepts?.() ?? []).length > 0 && select('concept', 'Concept', provider.concepts(), unlimitedFilter.concept, (v) => labels[v] ?? v),
           select('level', 'Level', provider.levels?.() ?? [], unlimitedFilter.level, (v) => game.levelLabels?.[v] ?? `Level ${v}`),
           h('label', {}, h('input', {
@@ -1164,15 +1324,13 @@
             checked: unlimitedFilter.mode === 'random',
             onchange: (e) => {
               unlimitedFilter = { ...unlimitedFilter, mode: e.target.checked ? 'random' : 'next' };
-              current = null;
-              store.saveState(CURRENT_KEY, null);
-              showUnlimited(++nav);
+              restart();
             },
           }), ' Random mix'),
           unlimitedNotice && h('p', { class: 'fables-notice' }, unlimitedNotice));
       }
       if (!current) {
-        shell.main.replaceChildren(...[intro('unlimited'), header, h('p', { class: 'fables-notice' }, runMode
+        shell.main.replaceChildren(...[intro('unlimited'), header, h('p', { class: 'fables-notice' }, mode === 'run'
           ? "You've played every Unlimited puzzle there is. New ones arrive with the next update."
           : 'No unlimited puzzles match these choices.')].filter(Boolean));
         return;
@@ -1194,7 +1352,7 @@
       loading();
       const all = await provider.dates();
       if (token !== nav) return;
-      const days = game.archive.days ?? 60;
+      const { days } = archive;
       const past = [...new Set(all)].filter((d) => dayNumber(d) < dayNumber(day)).sort((a, b) => dayNumber(b) - dayNumber(a)).slice(0, days);
       const records = store.records().filter((r) => r.track === 'daily');
       const statusOf = (d) => {
@@ -1277,8 +1435,10 @@
             onTime: track === 'daily' ? day0.date === day : undefined,
             solved: !!state.solved, attempts: state.answers.length, maxAttempts, at: new Date().toISOString(),
             ...(inSet && { set: inSet.set.id, part: partLetter(inSet.k), parts: inSet.set.parts.length }),
+            ...(conceptOf(puzzle, inSet?.set) && { concept: conceptOf(puzzle, inSet?.set) }),
             ...(options.tagRecord && options.tagRecord()),
           });
+          logDifficulty(puzzle, track, day0, inSet, state, maxAttempts, version);
           // Redraw the a/b/c steps so the next part unlocks.
           if (inSet) {
             const navEl = stepsNav(inSet.set, inSet.k);
@@ -1420,6 +1580,66 @@
       ...(bank ? [...(bank.daily ?? []), ...(bank.unlimited ?? [])].flatMap((p) => [p, ...(p.parts ?? [])]).map((p) => p.maxAttempts ?? 0) : []),
       ...store.records().map((r) => r.maxAttempts ?? 0));
 
+    // Results from before records noted their concept get it from the bank.
+    function withConcepts(records) {
+      return records.map((r) => {
+        if (r.concept || !bank) return r;
+        const found = findPuzzle(bank, String(r.id).replace(/@\d+$/, ''));
+        if (!found) return r;
+        const concept = found.part != null ? conceptOf(found.puzzle.parts[found.part], found.puzzle) : conceptOf(found.puzzle);
+        return concept ? { ...r, concept } : r;
+      });
+    }
+
+    // Practice it: an unplayed puzzle of the weakest kind from the Archive, or else Unlimited's Pick
+    // mode set to that concept.
+    async function practice(concept, button) {
+      button.disabled = true;
+      button.textContent = 'Finding a puzzle…';
+      const finished = new Set(store.records().map((r) => r.id));
+      const past = archive ? [...new Set(await provider.dates())].filter((d) => dayNumber(d) < dayNumber(day)).sort((a, b) => dayNumber(b) - dayNumber(a)).slice(0, archive.days) : [];
+      for (const date of past) {
+        const p = await provider.daily(date).catch(() => null);
+        if (!p) continue;
+        const k = (p.parts ?? [p]).findIndex((q) => !finished.has(q.id) && conceptOf(q, p.parts ? p : null) === concept);
+        if (k >= 0) {
+          root.location.href = `?archive=${date}${p.parts ? `&t=${partLetter(k)}` : ''}`;
+          return;
+        }
+      }
+      if ((provider.concepts?.() ?? []).includes(concept)) {
+        store.saveState(MODE_KEY, 'pick');
+        unlimitedFilter = { concept, level: null, mode: 'next' };
+        current = null;
+        store.saveState(CURRENT_KEY, null);
+        root.location.hash = '#unlimited';
+        return;
+      }
+      button.textContent = 'No unplayed puzzle of that kind yet';
+    }
+
+    function skillsSection(records) {
+      const skills = skillsOf(withConcepts(records), game.conceptLabels);
+      if (skills.list.length < 2) return null;
+      const names = (list) => list.map((s) => s.label).join(', ');
+      const pct = (s) => Math.round(100 * s.accuracy);
+      return h('section', { class: 'fables-skills' },
+        h('h2', {}, 'Skills'),
+        h('p', { class: 'fables-notice' }, 'How often you solve each kind of puzzle, practice and Unlimited included.'),
+        skills.reliable.length > 0 && h('p', {}, h('strong', {}, 'Reliable: '), names(skills.reliable)),
+        skills.needsWork.length > 0 && h('p', {}, h('strong', {}, 'Needs work: '), names(skills.needsWork)),
+        h('table', {},
+          h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Kind'), h('th', { scope: 'col' }, 'Solved'), h('th', { scope: 'col' }, h('span', { class: 'fables-sr' }, 'Share solved')))),
+          h('tbody', {}, skills.list.map((s) => h('tr', {},
+            h('th', { scope: 'row' }, s.label),
+            h('td', { class: 'fables-num' }, `${s.solved}/${s.attempts}`),
+            h('td', { class: 'fables-bar-cell' }, h('span', { class: 'fables-bar-track', role: 'img', 'aria-label': `${pct(s)}% solved` },
+              pct(s) > 0 && h('span', { class: 'fables-bar-fill', style: `width:${pct(s)}%` }))))))),
+        skills.weakest && skills.weakest.accuracy < 1 && h('p', { class: 'fables-practice-it' },
+          h('span', { class: 'fables-notice' }, `Weakest so far: ${skills.weakest.label}. `),
+          h('button', { type: 'button', class: 'fables-button secondary', onclick: (e) => practice(skills.weakest.concept, e.currentTarget) }, 'Practice it')));
+    }
+
     function showStats() {
       const records = store.records();
       const daily = trackStats(records, 'daily');
@@ -1444,10 +1664,9 @@
         dist(daily),
         h('h2', {}, 'Unlimited'),
         h('p', { class: 'fables-notice' }, 'Unlimited puzzles have their own numbers and never change your daily streak.'),
-        runMode
-          ? h('div', { class: 'fables-tiles' }, tile(runs.current, 'Current run'), tile(runs.best, 'Best run'), tile(unlimited.played, 'Played'), tile(`${unlimited.winRate}%`, 'Solved'))
-          : h('div', { class: 'fables-tiles' }, tile(unlimited.played, 'Played'), tile(`${unlimited.winRate}%`, 'Solved')),
+        h('div', { class: 'fables-tiles' }, tile(runs.current, 'Current run'), tile(runs.best, 'Best run'), tile(unlimited.played, 'Played'), tile(`${unlimited.winRate}%`, 'Solved')),
         dist(unlimited),
+        skillsSection(records),
         ...[].concat(options.stats?.(ctx()) ?? []),
         h('p', { class: 'fables-notice' }, 'Your progress is saved on this device only. Nothing is sent anywhere.'),
       ].filter(Boolean));
@@ -1464,6 +1683,135 @@
             h('a', { href: game.gamesUrl ?? GAMES_URL }, 'Play more Fables?'))));
     }
 
+    // ---- Difficulty log (opt-in, under Help): for each finished puzzle, its difficulty and how many
+    // tries it took, kept on this device to help tune difficulty scores against real play. A game
+    // may add its own details with logDetails(puzzle, day). Moved from DataFables.
+    const LOG_KEY = '__difficulty-log';
+    const difficultyLog = () => store.loadState(LOG_KEY) ?? {};
+    function logDifficulty(puzzle, track, day0, inSet, state, max, version) {
+      if (!store.settings().calibrate) return;
+      const log = difficultyLog();
+      if (log[puzzle.id]) return; // once per puzzle, like its result
+      log[puzzle.id] = {
+        id: puzzle.id, serial: day0.serial, track, ...(inSet && { part: partLetter(inSet.k) }),
+        date: track === 'daily' ? day0.date : day, puzzleVersion: version,
+        concept: conceptOf(puzzle, inSet?.set), level: puzzle.level ?? day0.level ?? null,
+        difficulty: puzzle.difficulty ?? day0.difficulty ?? null,
+        solved: !!state.solved, attempts: state.answers.length, maxAttempts: max, at: new Date().toISOString(),
+        ...(options.logDetails?.(puzzle, inSet?.set) ?? {}),
+      };
+      store.saveState(LOG_KEY, log);
+    }
+
+    function difficultyLogSection() {
+      const settings = store.settings();
+      const count = Object.keys(difficultyLog()).length;
+      const download = () => {
+        const saved = { format: 'fables-difficulty-log', game: game.id, exportedAt: new Date().toISOString(), entries: Object.values(difficultyLog()) };
+        const link = h('a', { href: root.URL.createObjectURL(new root.Blob([JSON.stringify(saved, null, 2)], { type: 'application/json' })), download: `${game.id}-difficulty-log-${day}.json` });
+        doc.body.append(link);
+        link.click();
+        link.remove();
+      };
+      return h('section', { class: 'fables-help' },
+        h('h2', {}, 'Difficulty log'),
+        h('p', {}, h('button', {
+          type: 'button',
+          class: 'fables-button secondary',
+          'aria-pressed': String(!!settings.calibrate),
+          onclick: () => {
+            store.saveSettings({ ...store.settings(), calibrate: !store.settings().calibrate });
+            showHelp();
+          },
+        }, `Difficulty log: ${settings.calibrate ? 'on' : 'off'}`)),
+        h('p', { class: 'fables-notice' }, 'When it is on, this keeps a private log of how many tries each puzzle took, with its difficulty, to help tune future puzzles. It stays on this device and is never sent anywhere; download it only if you choose to share it.'),
+        (settings.calibrate || count > 0) && h('p', { class: 'fables-data-buttons' },
+          h('button', { type: 'button', class: 'fables-button secondary', onclick: download }, `Download log (${count})`),
+          ' ',
+          h('button', {
+            type: 'button',
+            class: 'fables-button secondary',
+            onclick: () => {
+              store.saveState(LOG_KEY, {});
+              showHelp();
+            },
+          }, 'Clear log')));
+    }
+
+    // "Your data" in Help: results live only on this device, so a player can download them to keep
+    // a copy or move to another phone or browser, and import the file there. A game with its own
+    // storage supplies exportData and importData on its store adapter.
+    function makeItAHabit() {
+      if (!game.url) return null;
+      const time = '08:00';
+      return h('section', { class: 'fables-help' },
+        h('h2', {}, 'Make it a habit'),
+        h('p', {}, h('button', {
+          type: 'button',
+          class: 'fables-button secondary',
+          onclick: () => {
+            const text = reminderIcs({ id: game.id, name: game.name, url: game.url, description: game.tagline, startDate: addDays(day, 1), time });
+            const link = h('a', { href: root.URL.createObjectURL(new root.Blob([text], { type: 'text/calendar' })), download: `${game.id}-daily-reminder.ics` });
+            doc.body.append(link);
+            link.click();
+            link.remove();
+          },
+        }, 'Add a daily 8:00 AM reminder to your calendar')),
+        h('p', { class: 'fables-notice' }, 'It downloads a small calendar file with a daily event that links here. Your calendar app does the reminding; nothing is sent anywhere.'));
+    }
+
+    function yourData() {
+      if (typeof store.exportData !== 'function' || typeof store.importData !== 'function') return null;
+      const status = h('p', { class: 'fables-data-status', role: 'status' });
+      const input = h('input', {
+        type: 'file', id: 'fables-import', accept: 'application/json,.json', class: 'fables-sr',
+        onchange: async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            let saved;
+            try {
+              saved = JSON.parse(await file.text());
+            } catch {
+              throw new Error('That file is not saved progress for this game.');
+            }
+            if (saved?.format === 'fables-progress' && saved.game !== game.id) throw new Error(`That file is saved progress for another game (${saved.game}).`);
+            const { added = 0, upgraded = 0, inProgress = 0 } = store.importData(saved?.format === 'fables-progress' ? saved.data : saved);
+            const parts = [
+              added && `${added} new ${added === 1 ? 'result' : 'results'}`,
+              upgraded && `${upgraded} now solved`,
+              inProgress && `${inProgress} ${inProgress === 1 ? 'puzzle' : 'puzzles'} in progress`,
+            ].filter(Boolean);
+            status.textContent = parts.length ? `Imported: ${parts.join(', ')}.` : 'Nothing new to import: this device already has everything in that file.';
+          } catch (err) {
+            status.textContent = err.message;
+          }
+        },
+      });
+      return h('section', { class: 'fables-help' },
+        h('h2', {}, 'Your data'),
+        h('p', {}, 'Your results are saved only on this device. To keep a copy, or to move to another phone or browser, download them here and import the file there. Importing adds what is missing and never replaces a solved puzzle with an unsolved one.'),
+        h('p', { class: 'fables-data-buttons' },
+          h('button', {
+            type: 'button',
+            class: 'fables-button secondary',
+            onclick: () => {
+              const saved = { format: 'fables-progress', game: game.id, exportedAt: new Date().toISOString(), data: store.exportData() };
+              const blob = new root.Blob([JSON.stringify(saved, null, 2)], { type: 'application/json' });
+              const link = h('a', { href: root.URL.createObjectURL(blob), download: `${game.id}-progress-${day}.json` });
+              doc.body.append(link);
+              link.click();
+              link.remove();
+              status.textContent = 'Downloaded.';
+            },
+          }, 'Download my results'),
+          ' ',
+          input,
+          h('label', { class: 'fables-button secondary', for: 'fables-import' }, 'Import results')),
+        status);
+    }
+
     function showHelp() {
       const settings = store.settings();
       const climb = 'they get harder from Monday to Saturday, and Sunday brings a capstone that mixes the week’s ideas.';
@@ -1471,15 +1819,16 @@
       if (rampOn(ramp, day)) week += ` They get harder from Monday to Saturday, and Sunday brings a capstone that mixes the week’s ideas.`;
       else if (typeof ramp === 'string') week += ` Starting ${WEEKDAYS[weekday(ramp)].slice(0, 3)} ${shortDate(ramp)}, ${climb}`;
       week += ' Finish the day’s puzzle, solved or not, to keep your streak going.';
-      const unlimitedText = runMode
-        ? ' Unlimited has as many extra puzzles as you like. Solve them in a row to build a run; the level rises as the run grows. Runs never touch your daily streak.'
-        : ' Unlimited mode has as many extra puzzles as you like, with their own numbers, and never touches your streak.';
+      const unlimitedText = ' Unlimited has as many extra puzzles as you like, with their own numbers, and never touches your streak. In Run, solve them in a row and the level rises as the run grows; in Pick, choose a level or a random mix.';
       shell.main.replaceChildren(...[
         h('section', { class: 'fables-help', html: game.help ?? '' }),
         h('section', { class: 'fables-help' },
           h('h2', {}, ramp !== false ? 'How the week works' : 'Daily and Unlimited'),
-          h('p', {}, week + unlimitedText + (game.archive ? ' Past days are in the Archive as practice.' : ''))),
+          h('p', {}, week + unlimitedText + (archive ? ' Past days are in the Archive as practice.' : ''))),
         ...[].concat(options.help?.(ctx()) ?? []),
+        makeItAHabit(),
+        yourData(),
+        difficultyLogSection(),
         h('section', { class: 'fables-help' },
           h('h2', {}, 'Settings'),
           h('p', {}, h('button', {
@@ -1658,7 +2007,7 @@
     // browser helper for games' hooks
     el: (...args) => h(...args),
     // progress
-    createStore, memoryStorage, streakDays, currentStreak, maxStreak, trackStats,
+    createStore, memoryStorage, reminderIcs, skillsOf, streakDays, currentStreak, maxStreak, trackStats,
     // sharing
     MARKS, shareParts, shareText, shareUrl, feedbackLink, drawShareCard,
     // results screen

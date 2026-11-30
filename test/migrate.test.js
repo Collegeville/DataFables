@@ -39,7 +39,7 @@ describe('storage migration', () => {
     assert.equal(data.games['2026-11-13'].schemaVersion, 1);
   });
 
-  it('keeps streak, points and in-progress guesses exactly as they were', () => {
+  it('keeps streak, stats and in-progress guesses exactly as they were', () => {
     const store = legacy();
     const before = readData(store);
     migrateStorage(store);
@@ -103,8 +103,8 @@ describe('export and import', () => {
   });
 
   it('rejects files that are not exports', () => {
-    assert.throws(() => parseImport('not json'), /not a DataFables/);
-    assert.throws(() => parseImport('{"hello":1}'), /not a DataFables/);
+    assert.throws(() => parseImport('not json'), /not saved DataFables/);
+    assert.throws(() => parseImport('{"hello":1}'), /not saved DataFables/);
     assert.throws(() => parseImport(JSON.stringify({ format: 'datafables-stats', schemaVersion: 99, history: {} })), /newer version/);
   });
 
