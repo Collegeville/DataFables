@@ -6,7 +6,7 @@ import { metaOf, unlimitedGenerator, unlimitedPuzzle } from './gen/bank.js';
 import { localToday } from './gen/dates.js';
 import { grade } from './gen/grade.js';
 import { currentId } from './gen/ids.js';
-import { CATEGORY_LABELS, puzzleTag } from './gen/stats.js';
+import { CATEGORY_LABELS } from './gen/stats.js';
 import * as store from './game/store.js';
 import { createAdapter, markFor } from './game/records.js';
 import { h, renderPuzzle, verdictFor } from './game/render.js';
@@ -85,27 +85,10 @@ function rewriteLegacyLinks() {
   if (changed) history.replaceState(null, '', url);
 }
 
-// The opt-in difficulty log, kept on this device only.
-function logCalibration(entry, meta) {
-  if (!store.loadSettings().calibrate) return;
-  store.logCalibration(entry.id, {
-    puzzle: meta.series === 'unlimited' ? `U-${meta.number}` : puzzleTag({ number: meta.number, slot: meta.slot }) || meta.date,
-    mode: meta.mode,
-    generatorVersion: meta.generatorVersion ?? 1,
-    knobs: meta.knobs ?? null,
-    difficulty: meta.difficulty,
-    tier: meta.tier ?? null,
-    solved: entry.solved,
-    guesses: entry.attempts,
-    max: entry.maxAttempts,
-    at: entry.at,
-  });
-}
-
 // ---------- start
 
 rewriteLegacyLinks();
-const game = Fables.start({
+Fables.start({
   game: {
     id: 'datafables',
     name: 'DataFables',
@@ -140,7 +123,9 @@ const game = Fables.start({
   },
   bank,
   unlimitedGenerator: unlimitedGenerator(makeUnlimited),
-  store: createAdapter({ store, known: knownFor, today, onFinished: logCalibration }),
+  store: createAdapter({ store, known: knownFor, today }),
+  // The difficulty log (FablesCore, opt-in under Help) also notes each table's settings.
+  logDetails: (p) => ({ mode: p.mode, generatorVersion: p.generatorVersion, knobs: p.knobs, ...(p.tier && { tier: p.tier }) }),
   render: renderPuzzle,
   check(puzzle, guess) {
     const result = grade(puzzle.meta.answer, guess);
@@ -151,5 +136,5 @@ const game = Fables.start({
   // Skills group tables by kind: the defect type of a find table, or audit or rule.
   conceptOf: (puzzle) => puzzle.meta?.category ?? null,
   stats: () => statsSections({ today }),
-  help: () => helpSections({ today, rerender: () => game.rerender() }),
+  help: helpSections,
 });

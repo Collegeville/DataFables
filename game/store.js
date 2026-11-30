@@ -60,16 +60,6 @@ export function saveRecord(record, key = recordKey(record.date, record.slot)) {
 
 const DEFAULT_SETTINGS = { sound: false, calibrate: false };
 
-// Opt-in difficulty log: guess counts per table and its generator knobs, kept on this device only.
-const CALIBRATION = 'datafables:calibration';
-export const loadCalibration = () => read(CALIBRATION, {});
-export function logCalibration(key, entry) {
-  const log = loadCalibration();
-  if (log[key]) return;
-  log[key] = entry;
-  write(CALIBRATION, log);
-}
-export const clearCalibration = () => write(CALIBRATION, {});
 export const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) });
 export const saveSettings = (settings) => write(KEYS.settings, settings);
 

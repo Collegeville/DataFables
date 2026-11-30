@@ -1436,6 +1436,7 @@
             ...(conceptOf(puzzle, inSet?.set) && { concept: conceptOf(puzzle, inSet?.set) }),
             ...(options.tagRecord && options.tagRecord()),
           });
+          logDifficulty(puzzle, track, day0, inSet, state, maxAttempts, version);
           // Redraw the a/b/c steps so the next part unlocks.
           if (inSet) {
             const navEl = stepsNav(inSet.set, inSet.k);
@@ -1680,6 +1681,61 @@
             h('a', { href: game.gamesUrl ?? GAMES_URL }, 'Play more Fables?'))));
     }
 
+    // ---- Difficulty log (opt-in, under Help): for each finished puzzle, its difficulty and how many
+    // tries it took, kept on this device to help tune difficulty scores against real play. A game
+    // may add its own details with logDetails(puzzle, day). Moved from DataFables.
+    const LOG_KEY = '__difficulty-log';
+    const difficultyLog = () => store.loadState(LOG_KEY) ?? {};
+    function logDifficulty(puzzle, track, day0, inSet, state, max, version) {
+      if (!store.settings().calibrate) return;
+      const log = difficultyLog();
+      if (log[puzzle.id]) return; // once per puzzle, like its result
+      log[puzzle.id] = {
+        id: puzzle.id, serial: day0.serial, track, ...(inSet && { part: partLetter(inSet.k) }),
+        date: track === 'daily' ? day0.date : day, puzzleVersion: version,
+        concept: conceptOf(puzzle, inSet?.set), level: puzzle.level ?? day0.level ?? null,
+        difficulty: puzzle.difficulty ?? day0.difficulty ?? null,
+        solved: !!state.solved, attempts: state.answers.length, maxAttempts: max, at: new Date().toISOString(),
+        ...(options.logDetails?.(puzzle, inSet?.set) ?? {}),
+      };
+      store.saveState(LOG_KEY, log);
+    }
+
+    function difficultyLogSection() {
+      const settings = store.settings();
+      const count = Object.keys(difficultyLog()).length;
+      const download = () => {
+        const saved = { format: 'fables-difficulty-log', game: game.id, exportedAt: new Date().toISOString(), entries: Object.values(difficultyLog()) };
+        const link = h('a', { href: root.URL.createObjectURL(new root.Blob([JSON.stringify(saved, null, 2)], { type: 'application/json' })), download: `${game.id}-difficulty-log-${day}.json` });
+        doc.body.append(link);
+        link.click();
+        link.remove();
+      };
+      return h('section', { class: 'fables-help' },
+        h('h2', {}, 'Difficulty log'),
+        h('p', {}, h('button', {
+          type: 'button',
+          class: 'fables-button secondary',
+          'aria-pressed': String(!!settings.calibrate),
+          onclick: () => {
+            store.saveSettings({ ...store.settings(), calibrate: !store.settings().calibrate });
+            showHelp();
+          },
+        }, `Difficulty log: ${settings.calibrate ? 'on' : 'off'}`)),
+        h('p', { class: 'fables-notice' }, 'When it is on, this keeps a private log of how many tries each puzzle took, with its difficulty, to help tune future puzzles. It stays on this device and is never sent anywhere; download it only if you choose to share it.'),
+        (settings.calibrate || count > 0) && h('p', { class: 'fables-data-buttons' },
+          h('button', { type: 'button', class: 'fables-button secondary', onclick: download }, `Download log (${count})`),
+          ' ',
+          h('button', {
+            type: 'button',
+            class: 'fables-button secondary',
+            onclick: () => {
+              store.saveState(LOG_KEY, {});
+              showHelp();
+            },
+          }, 'Clear log')));
+    }
+
     // "Your data" in Help: results live only on this device, so a player can download them to keep
     // a copy or move to another phone or browser, and import the file there. A game with its own
     // storage supplies exportData and importData on its store adapter.
@@ -1770,6 +1826,7 @@
         ...[].concat(options.help?.(ctx()) ?? []),
         makeItAHabit(),
         yourData(),
+        difficultyLogSection(),
         h('section', { class: 'fables-help' },
           h('h2', {}, 'Settings'),
           h('p', {}, h('button', {

@@ -1,21 +1,12 @@
 // DataFables' own sections, given to FablesCore through its hooks: the first-visit cards, the
-// extra Help sections (rules, difficulty log) and the extra Stats
+// extra Help sections (the rules) and the extra Stats
 // sections (days played, this week). Skills come from FablesCore.
 import { summary, weekly } from '../gen/stats.js';
 
-import {
-  clearCalibration, loadCalibration, loadHistory, loadSettings, saveSettings,
-} from './store.js';
+import { loadHistory } from './store.js';
 import { h, locationMark, typeMark } from './render.js';
 
 export const PURPOSE = "You are building the instinct you will need to judge a machine's cleaning.";
-export function download(filename, text, type) {
-  const link = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: filename });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
 
 // How a find table works; both Today (table a) and Unlimited use it.
 function findRules() {
@@ -69,44 +60,10 @@ export const intro = () => ({ today: h('div', {}, dailyHelp()), unlimited: h('di
 
 // ---------- Help
 
-export function helpSections({ today, rerender }) {
-  const settings = loadSettings();
-  const calibrationCount = Object.keys(loadCalibration()).length;
-  return [
-    h('section', { class: 'fables-help' }, dailyHelp()),
-    h('section', { class: 'fables-help' }, unlimitedHelp()),
-    h('section', { class: 'fables-help' },
-      h('h2', {}, 'Difficulty log'),
-      h('label', { class: 'toggle' },
-        h('input', {
-          type: 'checkbox',
-          checked: settings.calibrate,
-          onchange: (e) => {
-            saveSettings({ ...loadSettings(), calibrate: e.currentTarget.checked });
-            rerender();
-          },
-        }),
-        ' Keep a private log of how many guesses each puzzle took'),
-      h('p', { class: 'hint' }, 'It records each finished table with its size and difficulty settings, to help tune future puzzles. ',
-        'It stays on this device and is never sent anywhere; download it only if you choose to share it.'),
-      (settings.calibrate || calibrationCount > 0) && h('div', { class: 'share-buttons' },
-        h('button', {
-          type: 'button',
-          class: 'fables-button secondary',
-          onclick: () => download(`datafables-difficulty-log-${today}.json`, JSON.stringify({
-            format: 'datafables-difficulty-log', exportedAt: new Date().toISOString(), tables: Object.values(loadCalibration()),
-          }, null, 2), 'application/json'),
-        }, `Download log (${calibrationCount})`),
-        h('button', {
-          type: 'button',
-          class: 'fables-button secondary',
-          onclick: () => {
-            clearCalibration();
-            rerender();
-          },
-        }, 'Clear log'))),
-  ].filter(Boolean);
-}
+export const helpSections = () => [
+  h('section', { class: 'fables-help' }, dailyHelp()),
+  h('section', { class: 'fables-help' }, unlimitedHelp()),
+];
 
 // ---------- Stats
 
