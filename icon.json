@@ -1,0 +1,20 @@
+{
+  "color": "#0e7c86",
+  "accent": "#e06a2b",
+  "out": "icons",
+  "alt": "DataFables icon: a small table with one flagged cell",
+  "symbol": [
+    { "rect": [0.22, 0.24, 0.168, 0.109], "fill": "soft" },
+    { "rect": [0.416, 0.24, 0.168, 0.109], "fill": "soft" },
+    { "rect": [0.612, 0.24, 0.168, 0.109], "fill": "soft" },
+    { "rect": [0.22, 0.377, 0.168, 0.109], "fill": "paper" },
+    { "rect": [0.416, 0.377, 0.168, 0.109], "fill": "paper" },
+    { "rect": [0.612, 0.377, 0.168, 0.109], "fill": "paper" },
+    { "rect": [0.22, 0.514, 0.168, 0.109], "fill": "paper" },
+    { "rect": [0.416, 0.514, 0.168, 0.109], "fill": "accent" },
+    { "rect": [0.612, 0.514, 0.168, 0.109], "fill": "paper" },
+    { "rect": [0.22, 0.651, 0.168, 0.109], "fill": "paper" },
+    { "rect": [0.416, 0.651, 0.168, 0.109], "fill": "paper" },
+    { "rect": [0.612, 0.651, 0.168, 0.109], "fill": "paper" }
+  ]
+}

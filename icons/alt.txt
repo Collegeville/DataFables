@@ -1,0 +1,1 @@
+DataFables icon: a small table with one flagged cell
