@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  const VERSION = '0.12.0';
+  const VERSION = '0.12.1';
 
   // ---------------------------------------------------------------- dates
   // Dates are ISO strings (YYYY-MM-DD). Arithmetic is done in UTC day numbers so results never
@@ -459,7 +459,7 @@
   // the player across time zones. Nothing is sent anywhere. Moved from DataFables.
 
   const CRLF = '\r\n';
-  const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   // Lines over 75 octets continue on the next line after a single space.
   function icsFold(line) {
     const size = (s) => new TextEncoder().encode(s).length;
