@@ -52,6 +52,11 @@
       const covers = written.filter((e) => !e.rest && e.at >= at - 1e-9 && e.at < at + dur - 1e-9).map((e) => e.i);
       out.push({ kind: percussion ? 'click' : 'note', at: start + at, dur, midi, index: index++, events: covers.length ? covers : [first?.i] });
     }
+    // Notes that start together share the loudness of one, so a chord is no louder than a note and
+    // no voice drowns out the others.
+    const together = new Map();
+    for (const e of out) if (e.kind === 'note') together.set(e.at, (together.get(e.at) ?? 0) + 1);
+    for (const e of out) if (e.kind === 'note' && together.get(e.at) > 1) e.voices = together.get(e.at);
     const end = start + piece.bars.length * bar;
     return { events: out.sort((a, b) => a.at - b.at), bpm, start, end };
   }
@@ -171,7 +176,7 @@
             else if (e.kind === 'count' || e.kind === 'tick') tick(when, e.accent);
             else if (e.kind === 'click') woodblock(when);
             else if (voice === 'click') woodblock(when);
-            else piano(e.midi, when, e.dur * sec);
+            else piano(e.midi, when, e.dur * sec, e.voices ? 0.32 * 1.4 / Math.sqrt(e.voices * 2) : undefined);
             if (onNote && (e.kind === 'note' || e.kind === 'click')) {
               const delay = Math.max(0, (when - c.currentTime) * 1000);
               root.setTimeout(() => { if (id === session) onNote(e); }, delay);

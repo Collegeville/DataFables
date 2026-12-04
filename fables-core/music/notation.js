@@ -31,7 +31,9 @@
     + `<path d="M${r1(x - 3)} ${r1(y + 4.5)}c5.5 -3.2 7.8 -7.2 5.6 -9.2c-1.8 -1.6 -4 -0.4 -5.6 1.6v1.8c1.6 -1.8 3.4 -2.4 4.2 -1.4c1.2 1.6 -1 4.6 -4.2 6.4z" fill="currentColor"/>`;
   const natural = (x, y) => `<path d="M${r1(x - 2.6)} ${r1(y - 11)}v14.5M${r1(x + 2.6)} ${r1(y - 3.5)}v14.5" stroke="currentColor" stroke-width="1.2"/>`
     + `<path d="M${r1(x - 2.6)} ${r1(y - 2.2)}l5.2 -2v3l-5.2 2zM${r1(x - 2.6)} ${r1(y + 4.4)}l5.2 -2v3l-5.2 2z" fill="currentColor"/>`;
-  const ACCIDENTAL = { 1: sharp, '-1': flat, 0: natural };
+  const doubleSharp = (x, y) => `<path d="M${r1(x - 3.8)} ${r1(y - 3.8)}L${r1(x + 3.8)} ${r1(y + 3.8)}M${r1(x + 3.8)} ${r1(y - 3.8)}L${r1(x - 3.8)} ${r1(y + 3.8)}" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>`;
+  const doubleFlat = (x, y) => flat(x - 3.5, y) + flat(x + 3.5, y);
+  const ACCIDENTAL = { 1: sharp, '-1': flat, 0: natural, 2: doubleSharp, '-2': doubleFlat };
 
   function notehead(x, y, dur) {
     if (dur >= 4) {
@@ -100,6 +102,7 @@
   }
 
   function renderScore(piece, opts = {}) {
+    if (piece.bass || piece.bars.some((bar) => bar.some(M.isChord))) return renderChords(piece, opts);
     const perc = !!opts.percussion;
     const barsPerLine = opts.barsPerLine ?? (piece.bars.length <= 2 ? piece.bars.length : 4);
     const W = opts.width ?? (barsPerLine >= 4 ? 760 : 130 + 170 * barsPerLine);
@@ -283,6 +286,188 @@
     const H = lines.length * SYSTEM + (perc ? -36 : 0);
     const label = opts.label ? ` role="img" aria-label="${esc(opts.label)}"` : ' aria-hidden="true" focusable="false"';
     return `<svg class="fm-score${perc ? ' fm-percussion' : ''}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"${label}>${out.join('')}</svg>`;
+  }
+
+  // ---------------------------------------------------------------- chords and the grand staff
+  // Stacked noteheads with one stem, seconds set beside the stem, accidentals in columns so they
+  // never collide, a bass clef, and the grand staff (treble and bass joined by a brace). Chords
+  // here are quarters or longer, so there are no beams or flags. `opts.annotations` holds lines of
+  // text to print under each top-staff event (chord symbols and Roman numerals, after a puzzle).
+  const BASS_SHIFT = 12; // the bass staff's steps sit 12 below the treble's (G2 bottom line, A3 top line)
+  const BASS_CLEF = (x, yF) => `<circle cx="${r1(x + 5)}" cy="${r1(yF)}" r="3.6" fill="currentColor"/>`
+    + `<path d="M${r1(x + 3)} ${r1(yF - 1)}C${r1(x + 3)} ${r1(yF - 12)} ${r1(x + 21)} ${r1(yF - 14)} ${r1(x + 23)} ${r1(yF - 2)}C${r1(x + 24)} ${r1(yF + 10)} ${r1(x + 13)} ${r1(yF + 21)} ${r1(x + 2)} ${r1(yF + 28)}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`
+    + `<circle cx="${r1(x + 29)}" cy="${r1(yF - 5)}" r="1.9" fill="currentColor"/><circle cx="${r1(x + 29)}" cy="${r1(yF + 5)}" r="1.9" fill="currentColor"/>`;
+
+  // Which accidental each pitch shows, staff by staff: the key signature holds until a pitch in the
+  // bar changes a letter in that octave, and that holds to the end of the bar.
+  function chordAccidentals(bars, key) {
+    return bars.map((bar) => {
+      const state = {};
+      return bar.map((e) => M.pitchesOf(e).map((p) => {
+        const q = M.parsePitch(p.name);
+        const slot = `${q.letter}${q.octave}`;
+        const current = slot in state ? state[slot] : M.signatureAlter(key, q.letter);
+        state[slot] = q.alter;
+        return current === q.alter ? null : q.alter;
+      }));
+    });
+  }
+
+  // Draws one chord (or a single note, or a rest) on a staff. Returns the SVG and how far left of
+  // the head column it reaches, so the caller can space things.
+  function drawChord(e, accs, x, top, clefShift, dur) {
+    const mid = MIDDLE_STEP - clefShift;
+    const yOf = (step) => top + 4 * SP - (step - (BOTTOM_LINE_STEP - clefShift)) * (SP / 2);
+    if (e.rest) return restGlyph(x, top, dur);
+    const notes = M.pitchesOf(e).map((p, k) => ({ step: M.stepOf(p.name), acc: accs[k] })).sort((a, b) => a.step - b.step);
+    const lo = notes[0].step;
+    const hi = notes[notes.length - 1].step;
+    const up = (hi - mid) <= (mid - lo); // the stem goes away from the note farthest from the middle line
+    // Seconds: the note of a second farther from the stem's start goes to the other side.
+    const side = new Array(notes.length).fill(0);
+    if (up) {
+      for (let k = 1; k < notes.length; k++) if (notes[k].step - notes[k - 1].step === 1 && side[k - 1] === 0) side[k] = 1;
+    } else {
+      for (let k = notes.length - 2; k >= 0; k--) if (notes[k + 1].step - notes[k].step === 1 && side[k + 1] === 0) side[k] = -1;
+    }
+    const HEAD = 12.2;
+    let out = '';
+    // ledger lines, wide enough for heads set to either side
+    const minX = x - 10 + (side.includes(-1) ? -HEAD : 0);
+    const maxX = x + 10 + (side.includes(1) ? HEAD : 0);
+    for (let st = BOTTOM_LINE_STEP - clefShift - 2; st >= lo; st -= 2) out += `<path d="M${r1(minX)} ${r1(yOf(st))}H${r1(maxX)}" stroke="currentColor" stroke-width="1.2"/>`;
+    for (let st = BOTTOM_LINE_STEP - clefShift + 10; st <= hi; st += 2) out += `<path d="M${r1(minX)} ${r1(yOf(st))}H${r1(maxX)}" stroke="currentColor" stroke-width="1.2"/>`;
+    // accidentals: top to bottom, each in the first column with room (6 steps apart)
+    const cols = [];
+    const left = x - 6.5 + (side.includes(-1) ? -HEAD : 0);
+    for (let k = notes.length - 1; k >= 0; k--) {
+      if (notes[k].acc == null) continue;
+      let c = 0;
+      while ((cols[c] ?? []).some((st) => Math.abs(st - notes[k].step) < 6)) c++;
+      (cols[c] = cols[c] ?? []).push(notes[k].step);
+      out += ACCIDENTAL[notes[k].acc](left - 9 - c * 10, yOf(notes[k].step));
+    }
+    notes.forEach((n, k) => {
+      const hx = x + side[k] * HEAD;
+      out += notehead(hx, yOf(n.step), dur);
+      if ([3, 1.5, 0.75].includes(dur)) {
+        const dy = n.step % 2 === 0 ? -SP / 2 : 0;
+        out += `<circle cx="${r1(x + (side.includes(1) ? HEAD : 0) + 10.5)}" cy="${r1(yOf(n.step) + dy)}" r="1.9" fill="currentColor"/>`;
+      }
+    });
+    if (dur < 4) {
+      const sx = up ? x + 5.6 : x - 5.6;
+      const from = yOf(up ? lo : hi);
+      const to = up ? Math.min(yOf(hi) - 34, yOf(mid)) : Math.max(yOf(lo) + 34, yOf(mid));
+      out += `<path d="M${r1(sx)} ${r1(from + (up ? -1.5 : 1.5))}V${r1(to)}" stroke="currentColor" stroke-width="1.3"/>`;
+    }
+    return out;
+  }
+
+  function renderChords(piece, opts = {}) {
+    const grand = !!piece.bass;
+    const barsPerLine = opts.barsPerLine ?? (piece.bars.length <= 2 ? piece.bars.length : 4);
+    // Chords need less width than melodies, so the drawing is narrower and scales up larger.
+    const W = opts.width ?? (barsPerLine >= 4 ? 640 : 110 + 125 * barsPerLine);
+    const notes = opts.annotations ? Math.max(0, ...opts.annotations.map((a) => (a ? a.length : 0))) : 0;
+    const GAP = 54; // from the treble staff's bottom line to the bass staff's top line
+    const SYS = (grand ? 4 * SP + GAP + 4 * SP + 62 : SYSTEM) + (notes ? 30 + notes * 18 : 0);
+    const accT = chordAccidentals(piece.bars, piece.key);
+    const accB = grand ? chordAccidentals(piece.bass, piece.key) : null;
+    const nTop = piece.bars.reduce((s, bar) => s + bar.length, 0);
+    const lines = [];
+    for (let b = 0; b < piece.bars.length; b += barsPerLine) lines.push(Array.from({ length: Math.min(barsPerLine, piece.bars.length - b) }, (_, k) => b + k));
+    const out = [];
+    let topIndex = 0;
+    let bassIndex = nTop;
+    const staffLines = (t, end) => Array.from({ length: 5 }, (_, i) => `<path d="M0 ${t + i * SP}H${end}" stroke="currentColor" stroke-width="1"/>`).join('');
+    for (const [li, line] of lines.entries()) {
+      const top = 14 + li * SYS + 18;
+      const btop = top + 4 * SP + GAP;
+      let x = grand ? 14 : 6;
+      out.push(`<path d="${TREBLE}" transform="translate(${x} ${top})" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="${x + 9.4}" cy="${top + 47.6}" r="3.4" fill="currentColor"/>`);
+      if (grand) out.push(BASS_CLEF(x, btop + SP));
+      x += 34;
+      const n = Math.abs(piece.key.fifths);
+      for (let k = 0; k < n; k++) {
+        const step = (piece.key.fifths > 0 ? SHARP_STEPS : FLAT_STEPS)[k];
+        const glyph = piece.key.fifths > 0 ? sharp : flat;
+        out.push(glyph(x + 5, top + 4 * SP - (step - BOTTOM_LINE_STEP) * (SP / 2)));
+        if (grand) out.push(glyph(x + 5, btop + 4 * SP - (step - 14 - (BOTTOM_LINE_STEP - BASS_SHIFT)) * (SP / 2)));
+        x += 10;
+      }
+      if (n) x += 4;
+      if (li === 0) {
+        const [a, b] = piece.time;
+        const ts = (t) => `<g font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="25" text-anchor="middle" fill="currentColor"><text x="${x + 10}" y="${t + 18.5}">${a}</text><text x="${x + 10}" y="${t + 38.5}">${b}</text></g>`;
+        out.push(ts(top));
+        if (grand) out.push(ts(btop));
+        x += 28;
+      }
+      x += 8;
+      // Each bar's slots are the start times on either staff; a slot is as wide as its widest event.
+      const slotsOf = (b) => {
+        const starts = new Map();
+        const add = (bar, accs) => bar.forEach((e, i) => {
+          const accCols = accs[i]?.filter((a) => a != null).length ?? 0;
+          const w = WIDTH[e.dur] + 12 + Math.min(accCols, 3) * 10 + ([3, 1.5].includes(e.dur) ? 6 : 0) + (M.isChord(e) ? 8 : 0);
+          starts.set(e.start, Math.max(starts.get(e.start) ?? 0, w, notes ? 46 : 0));
+        });
+        add(piece.bars[b], accT[b]);
+        if (grand) add(piece.bass[b], accB[b]);
+        return [...starts.entries()].sort((p, q) => p[0] - q[0]);
+      };
+      const need = line.map((b) => 14 + slotsOf(b).reduce((s, [, w]) => s + w, 0));
+      const fullLine = li < lines.length - 1 || line.length === barsPerLine;
+      const avail = W - x - 2;
+      const scale = fullLine ? avail / need.reduce((s, v) => s + v, 0) : Math.min(1.6, avail / need.reduce((s, v) => s + v, 0));
+      for (const [k, b] of line.entries()) {
+        const bx = x;
+        const bw = need[k] * scale;
+        const xs = new Map();
+        let cx = bx + 8 * scale;
+        for (const [start, w] of slotsOf(b)) {
+          xs.set(start, cx + w * scale * 0.55);
+          cx += w * scale;
+        }
+        piece.bars[b].forEach((e, i) => {
+          const ex = xs.get(e.start);
+          let g = drawChord(e, accT[b][i] ?? [], ex, top, 0, e.dur);
+          const ann = opts.annotations?.[topIndex];
+          if (ann) {
+            const ty = (grand ? btop + 4 * SP : top + 4 * SP) + 52; // below any stem pointing down
+            g += ann.map((t, j) => `<text x="${r1(ex)}" y="${r1(ty + j * 18)}" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="${j ? 15 : 16}" font-weight="${j ? 400 : 700}" fill="currentColor">${esc(t)}</text>`).join('');
+          }
+          out.push(`<g class="fm-ev" data-i="${topIndex++}">${g}</g>`);
+        });
+        if (grand) {
+          piece.bass[b].forEach((e, i) => {
+            out.push(`<g class="fm-ev" data-i="${bassIndex++}">${drawChord(e, accB[b][i] ?? [], xs.get(e.start), btop, BASS_SHIFT, e.dur)}</g>`);
+          });
+        }
+        x = bx + bw;
+        const last = b === piece.bars.length - 1;
+        const y1 = top;
+        const y2 = grand ? btop + 4 * SP : top + 4 * SP;
+        out.push(last
+          ? `<path d="M${r1(x - 7)} ${y1}V${y2}" stroke="currentColor" stroke-width="1.2"/><rect x="${r1(x - 4)}" y="${y1}" width="4" height="${y2 - y1}" fill="currentColor"/>`
+          : `<path d="M${r1(x - 0.6)} ${y1}V${y2}" stroke="currentColor" stroke-width="1.2"/>`);
+      }
+      const end = fullLine ? W : r1(x);
+      out.push(staffLines(top, end));
+      if (grand) {
+        out.push(staffLines(btop, end));
+        // The brace and the line that joins the two staves.
+        const y1 = top;
+        const y2 = btop + 4 * SP;
+        const m = (y1 + y2) / 2;
+        out.push(`<path d="M10 ${y1}V${y2}" stroke="currentColor" stroke-width="1.4"/>`
+          + `<path d="M8 ${y1}C2 ${y1 + 10} 7 ${m - 14} 1.5 ${m}C7 ${m + 14} 2 ${y2 - 10} 8 ${y2}" fill="none" stroke="currentColor" stroke-width="2.2"/>`);
+      }
+    }
+    const H = lines.length * SYS;
+    const label = opts.label ? ` role="img" aria-label="${esc(opts.label)}"` : ' aria-hidden="true" focusable="false"';
+    return `<svg class="fm-score fm-chords${grand ? ' fm-grand' : ''}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"${label}>${out.join('')}</svg>`;
   }
 
   return { renderScore };
