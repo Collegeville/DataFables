@@ -9,6 +9,8 @@
  *
  * `answer` is only used once the puzzle is done (to show which card was right).
  * `sound` is { voice, countIn, intro, metronome } for the puzzle's playback.
+ * `labels` (optional): for each choice, lines of text under each chord (chord symbols and Roman
+ * numerals), shown only after the puzzle is done. `unit` names what the highlight shows ('chord').
  * © 2026 Michael A. Heroux. MIT License (code).
  */
 (function (root, factory) {
@@ -120,8 +122,10 @@
     const cards = choices.map((piece, i) => {
       const tried = play.answers.includes(i);
       const isAnswer = done && i === answer;
-      const label = done ? M.describe(piece, { percussion }) : null;
-      const svg = M.renderScore(piece, { percussion, barsPerLine, label });
+      // Labels under each chord (opts.labels[i], one list of lines per chord) give the answer away,
+      // so they appear only once the puzzle is done; so does the spoken description.
+      const label = done ? `${M.describe(piece, { percussion })}${opts.labels?.[i] ? ` Chords: ${opts.labels[i].map((l) => l.join(', ')).join('; ')}.` : ''}` : null;
+      const svg = M.renderScore(piece, { percussion, barsPerLine, label, annotations: done ? opts.labels?.[i] : undefined });
       const state = isAnswer ? 'is-answer' : tried ? 'is-tried' : sel === i ? 'is-selected' : '';
       const badge = isAnswer
         ? el('span', { class: 'fm-badge ok' }, el('span', { 'aria-hidden': 'true' }, '✓ '), play.solved ? 'The answer' : 'This was the answer')
@@ -174,7 +178,7 @@
       const toggle = el('label', { class: 'fm-toggle' }, el('input', {
         type: 'checkbox', checked: playheadOn,
         onchange: (e) => { playheadOn = e.target.checked; setNum('fables-music:playhead', playheadOn ? 1 : 0); },
-      }), ' Show each note as it plays');
+      }), ` Show each ${opts.unit ?? 'note'} as it plays`);
       parts.push(el('p', { class: 'fm-prompt' }, 'Hear each choice to find what changed.'), toggle, list);
     }
     area.append(...parts);

@@ -12,6 +12,11 @@
  *   Key    { tonic: 'D', mode: 'major' | 'minor', fifths: 2 }
  *
  * A percussion piece uses notes with `name: 'x'` (no pitch); `midi` is ignored.
+ *
+ * Chords and the grand staff:
+ *   Chord  { pitches: [{ name, midi }, ...], start, dur }   pitches from low to high, one stem
+ *   Piece  { ..., bass: [[event, ...], ...] }   a second staff (bass clef), bar for bar
+ * A piece without chords or `bass` is exactly as before.
  */
 (function (root, factory) {
   const api = factory();
@@ -98,11 +103,19 @@
   // ---------------------------------------------------------------- pieces
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const isRest = (e) => !!e.rest;
+  const isChord = (e) => Array.isArray(e.pitches);
+  // The pitches an event sounds: none for a rest, all of a chord's, or the one note.
+  const pitchesOf = (e) => (isRest(e) ? [] : isChord(e) ? e.pitches : [{ name: e.name, midi: e.midi }]);
+  const makeChord = (names, start, dur) => ({
+    pitches: names.map((n) => ({ name: n, midi: parsePitch(n).midi })).sort((a, b) => a.midi - b.midi), start, dur,
+  });
 
-  // Every note with its absolute start (in quarters from the start of the piece).
+  // Every event with its absolute start (in quarters from the start of the piece): the top staff's,
+  // then the bass staff's, if there is one.
   function events(piece) {
     const len = barLength(piece.time);
-    return piece.bars.flatMap((bar, b) => bar.map((e) => ({ ...e, bar: b, at: b * len + e.start })));
+    const staff = (bars, name) => bars.flatMap((bar, b) => bar.map((e) => ({ ...e, bar: b, at: b * len + e.start, ...(name && { staff: name }) })));
+    return piece.bass ? [...staff(piece.bars), ...staff(piece.bass, 'bass')] : staff(piece.bars);
   }
 
   // Puts events with absolute times into bars, splitting anything that crosses a barline into
@@ -172,6 +185,7 @@
   // joined and rests gone. Two pieces sound the same exactly when these are equal. With
   // `{ onsets: true }` it is just the onset times, which is all a percussive click carries.
   function audible(piece, { onsets = false } = {}) {
+    if (piece.bass || piece.bars.some((bar) => bar.some(isChord))) return audibleChords(piece, { onsets });
     const out = [];
     let open = null;
     for (const e of events(piece)) {
@@ -186,6 +200,38 @@
       if (!e.tie) open = null;
     }
     return onsets ? out.map((n) => n.at) : out.map((n) => [n.at, n.dur, n.midi]);
+  }
+  // With chords or two staves: every sounding pitch, sorted by onset, then pitch. (Chord pieces
+  // don't use ties.) A pitch sounded twice at once, on both staves, sounds once.
+  function audibleChords(piece, { onsets = false } = {}) {
+    const seen = new Set();
+    const out = [];
+    for (const e of events(piece)) {
+      for (const p of pitchesOf(e)) {
+        const k = `${e.at}:${p.midi}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push([e.at, e.dur, p.midi]);
+      }
+    }
+    out.sort((a, b) => a[0] - b[0] || a[2] - b[2]);
+    return onsets ? [...new Set(out.map((n) => n[0]))] : out;
+  }
+  // What a listener hears of harmony: at each onset, the lowest sounding note, the set of pitch
+  // classes above it, and how long it lasts. Two voicings of the same chord in the same inversion
+  // that differ only in octave doublings are the same here.
+  function harmonicForm(piece) {
+    const at = new Map();
+    for (const [t, dur, midi] of audibleChords(piece)) {
+      const g = at.get(t) ?? { t, dur, midis: [] };
+      g.dur = Math.max(g.dur, dur);
+      g.midis.push(midi);
+      at.set(t, g);
+    }
+    return [...at.values()].sort((a, b) => a.t - b.t).map((g) => {
+      const bass = Math.min(...g.midis);
+      return [g.t, g.dur, bass, [...new Set(g.midis.map((m) => ((m % 12) + 12) % 12))].sort((a, b) => a - b)];
+    });
   }
   const sameToTheEar = (a, b, opts) => JSON.stringify(audible(a, opts)) === JSON.stringify(audible(b, opts));
   // What a listener can pick out: where notes start and what they are, without lengths.
@@ -268,25 +314,32 @@
   // ---------------------------------------------------------------- compact text form
   // One token per event: pitch (or x for a click, r for a rest), a colon, the written value, and
   // ~ when tied to the next note. Bars are separated by |. "D4:q E4:e F#4:e~ | F#4:h r:q"
+  // A chord is [C4 E4 G4]:w. A grand staff is the top staff, then ||, then the bass staff.
+  const encodeBars = (bars) => bars.map((bar) => bar.map((e) => `${isRest(e) ? 'r' : isChord(e) ? `[${e.pitches.map((p) => p.name).join(' ')}]` : e.name}:${codeOf(e.dur)}${e.tie ? '~' : ''}`).join(' ')).join(' | ');
   function encode(piece) {
-    return piece.bars.map((bar) => bar.map((e) => `${isRest(e) ? 'r' : e.name}:${codeOf(e.dur)}${e.tie ? '~' : ''}`).join(' ')).join(' | ');
+    return piece.bass ? `${encodeBars(piece.bars)} || ${encodeBars(piece.bass)}` : encodeBars(piece.bars);
   }
-  function decode(text, { key, time, tempo }) {
-    const bars = text.split('|').map((bt) => {
+  function decodeBars(text) {
+    return text.split('|').map((bt) => {
       let start = 0;
-      return bt.trim().split(/\s+/).filter(Boolean).map((tok) => {
-        const m = /^([^:]+):([a-z.]+)(~?)$/.exec(tok);
+      const toks = bt.trim().match(/\[[^\]]*\]:[a-z.]+~?|\S+/g) ?? [];
+      return toks.map((tok) => {
+        const m = /^(\[[^\]]*\]|[^:]+):([a-z.]+)(~?)$/.exec(tok);
         if (!m || !VALUES[m[2]]) throw new Error(`Bad token: ${tok}`);
         const dur = VALUES[m[2]];
         let e;
         if (m[1] === 'r') e = { rest: true, start, dur };
         else if (m[1] === 'x') e = { name: 'x', midi: 0, start, dur, tie: !!m[3] };
+        else if (m[1].startsWith('[')) e = makeChord(m[1].slice(1, -1).trim().split(/\s+/), start, dur);
         else e = { name: m[1], midi: parsePitch(m[1]).midi, start, dur, tie: !!m[3] };
         start += dur;
         return e;
       });
     });
-    return { key, time, tempo, bars };
+  }
+  function decode(text, { key, time, tempo }) {
+    const [top, bass] = text.split('||');
+    return bass == null ? { key, time, tempo, bars: decodeBars(top) } : { key, time, tempo, bars: decodeBars(top), bass: decodeBars(bass) };
   }
 
   // ---------------------------------------------------------------- words, for screen readers
@@ -296,10 +349,11 @@
     const head = percussion
       ? `${NUMBER_WORDS[n] ?? n} bar${n === 1 ? '' : 's'} of rhythm in ${timeName(piece.time)}`
       : `${NUMBER_WORDS[n] ?? n} bar${n === 1 ? '' : 's'} in ${keyName(piece.key)}, ${timeName(piece.time)}`;
-    const bars = piece.bars.map((bar, b) => `bar ${b + 1}: ${bar.map((e) => {
-      const what = isRest(e) ? `${VALUE_NAMES[e.dur]} rest` : `${percussion ? 'clap' : e.name.slice(0, -1).replace('#', ' sharp').replace(/b$/, ' flat')} ${VALUE_NAMES[e.dur]}`;
-      return `${what}${e.tie ? ' tied' : ''}`;
-    }).join(', ')}`);
+    const word = (name) => name.slice(0, -1).replace('#', ' sharp').replace(/b$/, ' flat');
+    const say = (e) => (isRest(e) ? `${VALUE_NAMES[e.dur]} rest`
+      : isChord(e) ? `chord ${e.pitches.map((p) => word(p.name)).join(' ')}, ${VALUE_NAMES[e.dur]}`
+        : `${percussion ? 'clap' : word(e.name)} ${VALUE_NAMES[e.dur]}`);
+    const bars = piece.bars.map((bar, b) => `bar ${b + 1}: ${bar.map((e) => `${say(e)}${e.tie ? ' tied' : ''}`).join(', ')}${piece.bass ? `; bass ${piece.bass[b].map(say).join(', ')}` : ''}`);
     return `${head}. ${bars.join('; ')}.`;
   }
 
@@ -366,9 +420,11 @@
   // The checks every pick-the-score puzzle shares: one answer, every choice sounding different
   // from every other, no two written alike, each distractor audibly different in what a listener
   // picks out, and standard notation. `opts.onsets` judges by onsets only (percussion).
-  function choiceChecks({ onsets = false } = {}) {
-    const ear = (p) => JSON.stringify(onsets ? audible(p, { onsets: true }) : audible(p));
-    const shape = (p) => JSON.stringify(onsets ? audible(p, { onsets: true }) : heardShape(p));
+  // `opts.harmony` judges chords by what a listener hears of harmony (harmonicForm): octave
+  // doublings of the same chord in the same inversion count as the same.
+  function choiceChecks({ onsets = false, harmony = false } = {}) {
+    const ear = (p) => JSON.stringify(harmony ? harmonicForm(p) : onsets ? audible(p, { onsets: true }) : audible(p));
+    const shape = (p) => JSON.stringify(harmony ? harmonicForm(p) : onsets ? audible(p, { onsets: true }) : heardShape(p));
     return {
       solvability: (c) => (Number.isInteger(c.answer) && c.answer >= 0 && c.answer < c.choices.length ? null : 'no single answer'),
       audible: (c) => (new Set(c.choices.map(ear)).size === c.choices.length ? null : 'two choices sound the same'),
@@ -376,9 +432,11 @@
       fair: (c) => (!c.choices[c.answer] || c.choices.every((p, i) => i === c.answer || shape(p) !== shape(c.choices[c.answer])) ? null : 'a distractor differs only in note lengths a listener cannot pick out'),
       notation: (c) => {
         for (const [i, p] of c.choices.entries()) {
-          for (const [b, bar] of p.bars.entries()) {
-            const probs = notationProblems(bar, p.time);
-            if (probs.length) return `choice ${i}, bar ${b + 1}: ${probs[0]}`;
+          for (const [staff, bars] of [['', p.bars], ['bass ', p.bass ?? []]]) {
+            for (const [b, bar] of bars.entries()) {
+              const probs = notationProblems(bar, p.time);
+              if (probs.length) return `choice ${i}, ${staff}bar ${b + 1}: ${probs[0]}`;
+            }
           }
         }
         return null;
@@ -396,7 +454,7 @@
     makeKey, keyByFifths, signatureAlter, keyName, parsePitch, pitchName, stepOf, degreePitch, spell,
     barLength, beatLength, compound, timeName, codeOf,
     events, splitBars, shiftDegrees, transpose, clone,
-    audible, sameToTheEar, heardShape,
+    audible, sameToTheEar, heardShape, harmonicForm, isChord, pitchesOf, makeChord,
     notationProblems, beamGroups,
     encode, decode, describe,
     hashText, rng, generate, choiceChecks, hideAnswer, revealAnswer,
